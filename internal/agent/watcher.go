@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sync"
@@ -168,12 +169,14 @@ func (w *OutputWatcher) handleArtifact(filename string) {
 	}
 
 	if err := validateArtifactBytes(filename, raw); err != nil {
+		slog.Warn("agy_artifact_invalid", "job_id", w.jobID, "artifact", filename, "bytes", len(raw), "err", err)
 		if w.onError != nil {
 			w.onError(filename, err)
 		}
 		return
 	}
 
+	slog.Info("agy_artifact_validated", "job_id", w.jobID, "artifact", filename, "bytes", len(raw))
 	w.PublishValidated(filename, raw)
 }
 
