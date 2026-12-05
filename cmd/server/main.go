@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"athena/internal/agent"
+	"athena/internal/auth"
 	"athena/internal/config"
 	"athena/internal/domain"
 	athenahttp "athena/internal/http"
@@ -57,6 +58,14 @@ func run() error {
 	runner.Effort = cfg.AGYEffort
 	runner.Mode = cfg.AGYMode
 	appServer := athenahttp.NewServer(dbRepo, graph, runner, broker, cfg.AGYBin)
+	authMgr := &auth.Manager{
+		ClientID:           cfg.GoogleClientID,
+		ClientSecret:       config.GoogleClientSecret(),
+		RedirectURL:        cfg.GoogleRedirectURL,
+		IncludeGeminiScope: cfg.GoogleIncludeGeminiScope,
+		SessionSecret:      config.SessionSecret(),
+	}
+	appServer.SetAuth(authMgr, cfg.AGYAuthMode)
 
 	httpSrv := &http.Server{
 		Addr:              cfg.Addr(),
@@ -73,8 +82,10 @@ func run() error {
 			"agy_model", cfg.AGYModel,
 			"agy_effort", cfg.AGYEffort,
 			"agy_mode", cfg.AGYMode,
+			"agy_auth_mode", cfg.AGYAuthMode,
 			"agy_timeout", cfg.AGYTimeout.String(),
 			"gemini_api_key_set", strings.TrimSpace(os.Getenv("GEMINI_API_KEY")) != "",
+			"google_oauth_enabled", cfg.GoogleOAuthEnabled(),
 			"log_level", cfg.LogLevel,
 			"log_format", cfg.LogFormat,
 		)
