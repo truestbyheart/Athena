@@ -39,7 +39,7 @@ The first command should list the commits for that decision. The second should s
 | Interface (API, CLI, UI, other) | Web UI (`templ` + HTMX SSE) |
 | Coding agent(s) and model(s) | Antigravity (Gemini) |
 | LLM used in the agent feature | Gemini via `agy` subprocess |
-| Extensions built, if any | |
+| Extensions built, if any | Two-layer `.agents/` vs `runtime/skills/` guardrails, deterministic `PreToolUse`/`Stop`/git hooks, containerized `Dockerfile.check` harness, and `scripts/smoke_docker.sh` |
 
 ## Decisions
 
@@ -122,24 +122,6 @@ The first command should list the commits for that decision. The second should s
 - **Why:** Compile-time HTML safety, zero JS build step, single static binary, and clean context cancellation on client disconnect or container stop.
 - **Agent's role:** Coding agent built `internal/ui/`, interactive `agy` debate/tester/friction runner methods, `internal/http/`, and `cmd/server/main.go` verified in Docker.
 - **Commits:** tagged `Decision: D7`
-
----
-
-### Example
-
-*Delete this example before you submit.*
-
-### D1. Use one shared formatter config instead of editor defaults
-
-- **When:** day 1
-- **Area:** tooling
-- **Context:** files written by the agent and by me were formatted differently, which made diffs noisy.
-- **Options considered:** rely on editor defaults; add a formatter with a config file in the repo.
-- **Choice:** a formatter with a config file, run before every commit.
-- **Why:** clean diffs make the agent's changes easier to review. Trade-off: one extra setup step.
-- **Agent's role:** I asked the agent to add the config and reformat the repo, then checked that only whitespace changed.
-- **Commits:** `a1b2c3d`, `e4f5a6b`
-- **Looking back:** same choice. I'd set it up before the first commit next time.
 
 ## Anything else
 
