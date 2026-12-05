@@ -14,21 +14,26 @@ Turn the gap analysis into a single cohesive capstone micro-project broken into 
 - `@output/01_gaps.json` — classified `skip` / `diff` / `learn` concepts from `gap-analyzer`.
 - `@input/profile.json` — developer's `current_stack`, `skill_levels`, `experience`, and `target_goal`.
 - `@output/target_context.md` (optional) — extracted idioms, APIs, and constraints from `doc-analyzer` if present.
+- `@input/exam_result.json` (optional) — graded diagnostic exam (`domain.ExamResult`) containing `known_concepts`, `missing_concepts`, `concept_mastery`, `question_feedback`, and `recommended_focus`.
 
 ## Design Rules
-1. **Exclude `skip` items**: Do not generate steps for concepts classified as `skip`. Focus strictly on `diff` and `learn` items.
-2. **One Cohesive Capstone**: Frame `capstone_project` as one concrete, realistic micro-project aligned to `target_goal` where each step builds a real slice toward the final deliverable.
-3. **Sequential Micro-Sprints (`<= 20 mins` target, hard bound `1..25`)**:
+1. **Exclude `skip` items**: Do not generate steps for concepts classified as `skip` (including `known_concepts` / `mastered` concepts verified in `@input/exam_result.json`). Focus strictly on `diff` and `learn` items.
+2. **Ground in Diagnostic Exam (When `@input/exam_result.json` Is Present)**:
+   - Prioritize `missing_concepts` (`level: "missing"`) as early, high-priority `learn` steps (`kata` / `test`) with concrete drills that directly remediate the failed exam questions.
+   - Address `level: "partial"` concepts with focused `diff` / `refresh` steps that target the specific misconception cited in `concept_mastery[].evidence` and `question_feedback`.
+   - Do not re-teach `known_concepts` (`level: "mastered"`); assume mastery and build directly on top of them in later steps and the capstone.
+3. **One Cohesive Capstone**: Frame `capstone_project` as one concrete, realistic micro-project aligned to `target_goal` where each step builds a real slice toward the final deliverable.
+4. **Sequential Micro-Sprints (`<= 20 mins` target, hard bound `1..25`)**:
    - Order steps so every dependency appears before the step that relies on it.
    - Populate `prerequisites` with the exact `id`s of prior steps required (or `[]` for entry steps).
    - Assign `id`s cleanly (`"step-1"`, `"step-2"`, ...) and sequential `order` integers starting at `1`.
    - Choose accurate `type`: `"diff"`, `"kata"`, `"test"`, `"capstone"`, or `"refresh"`.
    - Set initial `status` to `"pending"` for every step.
-4. **Mental Model Note**: Every step must use the comparative format from `anti-fluff-curator`:
+5. **Mental Model Note**: Every step must use the comparative format from `anti-fluff-curator`:
    `In [Known_Stack], you write X. In [Target_Stack], you write Y because [specific runtime/compiler reason].`
-5. **Kata Prompt (`<= 15 lines`)**: Write a concrete coding task solvable in `<= 15` lines of core logic (excluding boilerplate imports/package declarations) with a clear pass/fail verification criterion.
-6. **Feynman Question (2-sentence check)**: Ask one sharp diagnostic question the learner must answer in 2 sentences to prove they grasp the underlying mechanism (not rote syntax).
-7. **Accurate Totals**: Set `total_mins` to the exact integer sum of `duration_mins` across all steps.
+6. **Kata Prompt (`<= 15 lines`)**: Write a concrete coding task solvable in `<= 15` lines of core logic (excluding boilerplate imports/package declarations) with a clear pass/fail verification criterion.
+7. **Feynman Question (2-sentence check)**: Ask one sharp diagnostic question the learner must answer in 2 sentences to prove they grasp the underlying mechanism (not rote syntax).
+8. **Accurate Totals**: Set `total_mins` to the exact integer sum of `duration_mins` across all steps.
 
 ## Output Contract (`./output/02_learning_path.json`)
 Write **raw JSON only** (no markdown fences, no stdout dump) matching `domain.LearningPath` per `schema-self-healer`:
