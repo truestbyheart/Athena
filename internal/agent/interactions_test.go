@@ -1,0 +1,356 @@
+package agent
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"athena/internal/domain"
+)
+
+func sampleLearningPath() domain.LearningPath {
+	return domain.LearningPath{
+		ID:              "path-1",
+		ProfileID:       "prof-1",
+		CapstoneProject: "Concurrent Go HTTP service",
+		TotalMins:       55,
+		Steps: []domain.LearningStep{
+			{
+				ID:              "step-1",
+				Order:           1,
+				Title:           "Go interfaces and value receivers",
+				DurationMins:    15,
+				Type:            domain.StepTypeDiff,
+				Prerequisites:   []string{},
+				MentalModelNote: "In Python duck typing is checked at runtime. In Go interfaces are satisfied implicitly at compile time.",
+				KataPrompt:      "Implement io.Reader on a custom struct in 10 lines of Go.",
+				FeynmanQuestion: "Why does Go omit an explicit implements keyword?",
+				Status:          domain.StepPending,
+			},
+			{
+				ID:              "step-2",
+				Order:           2,
+				Title:           "Goroutines and channel ownership",
+				DurationMins:    20,
+				Type:            domain.StepTypeKata,
+				Prerequisites:   []string{"step-1"},
+				MentalModelNote: "In Python asyncio tasks yield cooperatively. In Go goroutines run concurrently and communicate over channels.",
+				KataPrompt:      "Spawn 3 worker goroutines and collect results through a buffered channel.",
+				FeynmanQuestion: "Who should close a Go channel and why?",
+				Status:          domain.StepPending,
+			},
+			{
+				ID:              "step-3",
+				Order:           3,
+				Title:           "Context cancellation and graceful shutdown",
+				DurationMins:    20,
+				Type:            domain.StepTypeCapstone,
+				Prerequisites:   []string{"step-2"},
+				MentalModelNote: "Propagate context.Context as the first parameter so downstream goroutines exit cleanly on cancellation.",
+				KataPrompt:      "Cancel a worker pool with context.WithTimeout and confirm zero goroutine leaks.",
+				FeynmanQuestion: "How does context cancellation prevent goroutine leaks?",
+				Status:          domain.StepPending,
+			},
+		},
+	}
+}
+
+func TestDebateReorderSuccess(t *testing.T) {
+	mockBin := writeMockScript(t, `
+test -f output/02_learning_path.json
+test -f input/reorder_request.json
+cat <<'EOF' > output/03_mentor_debate.json
+{
+  "approved": false,
+  "risk_level": "high",
+  "argument": "Jumping to step-3 before step-2 leaves channel ownership unclear and leads to goroutine leaks on cancellation.",
+  "compromise": "Spend 5 minutes on channel closing rules before attempting context cancellation.",
+  "missing_prereqs": ["step-2"]
+}
+EOF
+`)
+
+	runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+	res, usedFallback, err := runner.DebateReorder(
+		context.Background(),
+		"user-1",
+		sampleLearningPath(),
+		[]string{"step-1", "step-3", "step-2"},
+		"Want to learn graceful shutdown first",
+	)
+	if err != nil {
+		t.Fatalf("DebateReorder() error: %v", err)
+	}
+	if usedFallback {
+		t.Fatal("expected usedFallback == false on mock agy success")
+	}
+	if res.Approved {
+		t.Fatal("expected Approved == false")
+	}
+	if res.RiskLevel != "high" {
+		t.Errorf("RiskLevel = %q, want %q", res.RiskLevel, "high")
+	}
+	if len(res.MissingPrereqs) != 1 || res.MissingPrereqs[0] != "step-2" {
+		t.Errorf("MissingPrereqs = %v, want [step-2]", res.MissingPrereqs)
+	}
+	if res.Compromise == "" {
+		t.Error("expected non-empty Compromise")
+	}
+}
+
+func TestDebateReorderFallbackPrereqViolation(t *testing.T) {
+	mockBin := writeMockScript(t, `
+echo "simulated agy outage" >&2
+exit 1
+`)
+
+	runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+
+	t.Run("prereq appears after dependent step", func(t *testing.T) {
+		res, usedFallback, err := runner.DebateReorder(
+			context.Background(),
+			"user-1",
+			sampleLearningPath(),
+			[]string{"step-2", "step-1", "step-3"},
+			"Skip ahead to goroutines",
+		)
+		if err != nil {
+			t.Fatalf("DebateReorder() error: %v", err)
+		}
+		if !usedFallback {
+			t.Fatal("expected usedFallback == true when agy exits non-zero")
+		}
+		if res.Approved {
+			t.Fatal("expected Approved == false on prerequisite violation")
+		}
+		if res.RiskLevel != "high" {
+			t.Errorf("RiskLevel = %q, want %q", res.RiskLevel, "high")
+		}
+		if len(res.MissingPrereqs) != 1 || res.MissingPrereqs[0] != "step-1" {
+			t.Errorf("MissingPrereqs = %v, want [step-1]", res.MissingPrereqs)
+		}
+		if !strings.Contains(strings.ToLower(res.Compromise), "5-minute primer") {
+			t.Errorf("expected 5-minute primer compromise, got %q", res.Compromise)
+		}
+	})
+
+	t.Run("prereq missing from proposed order", func(t *testing.T) {
+		res, usedFallback, err := runner.DebateReorder(
+			context.Background(),
+			"user-1",
+			sampleLearningPath(),
+			[]string{"step-1", "step-3"},
+			"Drop step-2 completely",
+		)
+		if err != nil {
+			t.Fatalf("DebateReorder() error: %v", err)
+		}
+		if !usedFallback {
+			t.Fatal("expected usedFallback == true")
+		}
+		if res.Approved {
+			t.Fatal("expected Approved == false when prerequisite is omitted")
+		}
+		if res.RiskLevel != "high" {
+			t.Errorf("RiskLevel = %q, want %q", res.RiskLevel, "high")
+		}
+		if len(res.MissingPrereqs) != 1 || res.MissingPrereqs[0] != "step-2" {
+			t.Errorf("MissingPrereqs = %v, want [step-2]", res.MissingPrereqs)
+		}
+	})
+}
+
+func TestDebateReorderFallbackValidOrderAndInvalidJSON(t *testing.T) {
+	mockBin := writeMockScript(t, `
+echo '{ invalid json' > output/03_mentor_debate.json
+`)
+
+	runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+	res, usedFallback, err := runner.DebateReorder(
+		context.Background(),
+		"user-1",
+		sampleLearningPath(),
+		[]string{"step-1", "step-2", "step-3"},
+		"Keep prerequisites intact",
+	)
+	if err != nil {
+		t.Fatalf("DebateReorder() error: %v", err)
+	}
+	if !usedFallback {
+		t.Fatal("expected usedFallback == true on invalid JSON")
+	}
+	if !res.Approved {
+		t.Fatalf("expected Approved == true for valid order, got %+v", res)
+	}
+	if res.RiskLevel != "low" {
+		t.Errorf("RiskLevel = %q, want %q", res.RiskLevel, "low")
+	}
+	if len(res.MissingPrereqs) != 0 {
+		t.Errorf("MissingPrereqs = %v, want empty", res.MissingPrereqs)
+	}
+}
+
+func TestTestSkillSuccess(t *testing.T) {
+	mockBin := writeMockScript(t, `
+test -f input/submission.json
+cat <<'EOF' > output/04_skill_test.json
+{
+  "passed": true,
+  "feedback": "Accurate explanation: Go checks interface satisfaction implicitly at compile time, decoupling packages."
+}
+EOF
+`)
+
+	step := sampleLearningPath().Steps[0]
+	runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+	res, usedFallback, err := runner.TestSkill(
+		context.Background(),
+		"user-1",
+		step,
+		"Go uses implicit interfaces verified at compile time so callers can define small contracts without coupling to implementations.",
+	)
+	if err != nil {
+		t.Fatalf("TestSkill() error: %v", err)
+	}
+	if usedFallback {
+		t.Fatal("expected usedFallback == false on mock agy success")
+	}
+	if !res.Passed {
+		t.Fatalf("expected Passed == true, got %+v", res)
+	}
+	if res.Feedback == "" {
+		t.Error("expected non-empty Feedback")
+	}
+}
+
+func TestTestSkillFallbackPassAndFail(t *testing.T) {
+	mockBin := writeMockScript(t, `
+exit 1
+`)
+
+	step := sampleLearningPath().Steps[0]
+	runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+
+	t.Run("substantive submission referencing concept passes", func(t *testing.T) {
+		res, usedFallback, err := runner.TestSkill(
+			context.Background(),
+			"user-1",
+			step,
+			"Go interfaces are satisfied implicitly at compile time without needing an explicit implements keyword.",
+		)
+		if err != nil {
+			t.Fatalf("TestSkill() error: %v", err)
+		}
+		if !usedFallback {
+			t.Fatal("expected usedFallback == true")
+		}
+		if !res.Passed {
+			t.Fatalf("expected Passed == true, got %+v", res)
+		}
+		if res.Feedback == "" {
+			t.Error("expected non-empty Feedback")
+		}
+	})
+
+	t.Run("short submission fails with targeted hint", func(t *testing.T) {
+		res, usedFallback, err := runner.TestSkill(
+			context.Background(),
+			"user-1",
+			step,
+			"too short",
+		)
+		if err != nil {
+			t.Fatalf("TestSkill() error: %v", err)
+		}
+		if !usedFallback {
+			t.Fatal("expected usedFallback == true")
+		}
+		if res.Passed {
+			t.Fatalf("expected Passed == false, got %+v", res)
+		}
+		if res.Hint == "" || !strings.Contains(res.Hint, "duck typing") {
+			t.Errorf("expected targeted hint derived from MentalModelNote, got %q", res.Hint)
+		}
+	})
+
+	t.Run("off-topic submission fails with targeted hint", func(t *testing.T) {
+		res, usedFallback, err := runner.TestSkill(
+			context.Background(),
+			"user-1",
+			step,
+			"Bananas and apples taste great together in a morning smoothie bowl.",
+		)
+		if err != nil {
+			t.Fatalf("TestSkill() error: %v", err)
+		}
+		if !usedFallback {
+			t.Fatal("expected usedFallback == true")
+		}
+		if res.Passed {
+			t.Fatalf("expected Passed == false for off-topic submission, got %+v", res)
+		}
+		if res.Hint == "" {
+			t.Error("expected non-empty Hint")
+		}
+	})
+}
+
+func TestUnblockFrictionFileStdoutAndFallback(t *testing.T) {
+	step := sampleLearningPath().Steps[1]
+
+	t.Run("reads hint from output/05_friction_hint.txt", func(t *testing.T) {
+		mockBin := writeMockScript(t, `
+test -f input/friction.json
+echo "Buffer the channel to match worker count or wait in a separate goroutine before closing. Check which goroutine owns the send side." > output/05_friction_hint.txt
+`)
+		runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+		hint, usedFallback, err := runner.UnblockFriction(context.Background(), "user-1", step, "deadlock on channel send")
+		if err != nil {
+			t.Fatalf("UnblockFriction() error: %v", err)
+		}
+		if usedFallback {
+			t.Fatal("expected usedFallback == false when hint file is written")
+		}
+		if !strings.Contains(hint, "Buffer the channel") {
+			t.Errorf("unexpected hint: %q", hint)
+		}
+	})
+
+	t.Run("falls back to stdout when hint file not written", func(t *testing.T) {
+		mockBin := writeMockScript(t, `
+echo "Only the sender should close a channel; use a WaitGroup to close after all workers finish."
+`)
+		runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+		hint, usedFallback, err := runner.UnblockFriction(context.Background(), "user-1", step, "panic: send on closed channel")
+		if err != nil {
+			t.Fatalf("UnblockFriction() error: %v", err)
+		}
+		if usedFallback {
+			t.Fatal("expected usedFallback == false when stdout has hint")
+		}
+		if !strings.Contains(hint, "WaitGroup") {
+			t.Errorf("unexpected stdout hint: %q", hint)
+		}
+	})
+
+	t.Run("deterministic fallback on timeout", func(t *testing.T) {
+		mockBin := writeMockScript(t, `
+sleep 5
+`)
+		runner := NewRunner(t.TempDir(), "", mockBin, 120*time.Millisecond, nil)
+		hint, usedFallback, err := runner.UnblockFriction(context.Background(), "user-1", step, "goroutine never exits")
+		if err != nil {
+			t.Fatalf("UnblockFriction() error: %v", err)
+		}
+		if !usedFallback {
+			t.Fatal("expected usedFallback == true on timeout")
+		}
+		if !strings.Contains(hint, step.MentalModelNote) {
+			t.Errorf("expected fallback hint to include MentalModelNote, got %q", hint)
+		}
+		if !strings.Contains(hint, step.KataPrompt) {
+			t.Errorf("expected fallback hint to include KataPrompt, got %q", hint)
+		}
+	})
+}
