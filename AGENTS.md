@@ -19,6 +19,18 @@ Athena is a Go-based learning path engine built for the **Go Beyond Your Stack**
 4. **Resilient agent UX**: Every LLM/`agy` integration must degrade gracefully when calls fail or time out.
 5. **Containerized sanity checks only**: Always run `templ generate`, `go vet`, `go test -race`, and `go build` inside Docker via `./scripts/check.sh` — never directly on the host.
 
+## Environment & Secrets Control (`zfleak`)
+1. Local environment variables and secrets (e.g., `GEMINI_API_KEY`) are managed via `zfleak` under the environment name **`athena`** — never store real keys in `.env` committed to git.
+2. In interactive shells, activate with:
+   ```bash
+   use-project athena
+   ```
+3. In non-interactive / agent shell commands that need project environment variables (such as `docker compose up --build`, `./scripts/smoke_docker.sh`, or `agy` runs), wrap the command in a login shell:
+   ```bash
+   zsh -lic "use-project athena && <command>"
+   ```
+4. Never print or log resolved secret values (do not paste `zfleak show athena` output into logs, PRs, or commits). See `.agents/rules/zfleak-env.md` for full rules.
+
 ## When to Activate Builder Skills
 - Writing/editing Go code or `go.mod` → `.agents/skills/idiomatic-go-guardrail/SKILL.md`
 - Writing/editing `.templ` files or SSE/HTMX routes → `.agents/skills/templ-htmx-sse-patterns/SKILL.md`

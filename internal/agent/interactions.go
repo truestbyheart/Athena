@@ -78,14 +78,14 @@ func (r *Runner) DebateReorder(
 	}
 
 	prompt := fmt.Sprintf(
-		"Follow @skills/mentor-debate/SKILL.md. Read @output/%s and @input/reorder_request.json, "+
+		"Use the mentor-debate and schema-self-healer skills. Read @output/%s and @input/reorder_request.json, "+
 			"evaluate whether any prerequisites are bypassed, and write raw valid JSON matching "+
 			"MentorDebateResult to output/%s.",
 		ArtifactLearningPath,
 		ArtifactMentorDebate,
 	)
 
-	if err := r.execAgy(runCtx, ws.Dir, sessionID, prompt); err != nil {
+	if _, err := r.execAgy(runCtx, ws, sessionID, prompt, ""); err != nil {
 		return fallbackDebateReorder(path, proposedOrder, justification), true, nil
 	}
 
@@ -129,13 +129,13 @@ func (r *Runner) TestSkill(
 	}
 
 	prompt := fmt.Sprintf(
-		"Follow @skills/skill-tester/SKILL.md. Read @input/submission.json, evaluate the learner's "+
+		"Use the skill-tester and schema-self-healer skills. Read @input/submission.json, evaluate the learner's "+
 			"submission rigorously without spoiling the solution, and write raw valid JSON matching "+
 			"SkillTestResult to output/%s.",
 		ArtifactSkillTest,
 	)
 
-	if err := r.execAgy(runCtx, ws.Dir, sessionID, prompt); err != nil {
+	if _, err := r.execAgy(runCtx, ws, sessionID, prompt, ""); err != nil {
 		return fallbackTestSkill(step, submission), true, nil
 	}
 
@@ -184,7 +184,7 @@ func (r *Runner) UnblockFriction(
 		ArtifactFrictionHint,
 	)
 
-	stdout, err := r.execAgyCapture(runCtx, ws.Dir, prompt)
+	stdout, err := r.execAgyCapture(runCtx, ws, prompt)
 	if err != nil {
 		return fallbackUnblockFriction(step, blocker), true, nil
 	}
@@ -209,9 +209,12 @@ func (r *Runner) withTimeout(ctx context.Context) (context.Context, context.Canc
 	return ctx, func() {}
 }
 
-func (r *Runner) execAgyCapture(ctx context.Context, dir, prompt string) (string, error) {
-	cmd := exec.CommandContext(ctx, r.AgyBin, "-p", prompt)
-	cmd.Dir = dir
+func (r *Runner) execAgyCapture(ctx context.Context, ws *Workspace, prompt string) (string, error) {
+	args := r.buildAgyArgs(ws, prompt, "", false)
+	cmd := exec.CommandContext(ctx, r.AgyBin, args...)
+	if ws != nil {
+		cmd.Dir = ws.Dir
+	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error {
 		if cmd.Process == nil {

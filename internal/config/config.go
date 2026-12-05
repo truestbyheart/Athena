@@ -19,6 +19,9 @@ type Config struct {
 	RuntimeSkillsDir string
 	AGYBin           string
 	AGYTimeout       time.Duration
+	AGYModel         string
+	AGYEffort        string
+	AGYMode          string
 }
 
 // Load reads runtime configuration from environment variables with
@@ -32,6 +35,9 @@ func Load() (Config, error) {
 		RuntimeSkillsDir: envOr("RUNTIME_SKILLS_DIR", "./runtime/skills"),
 		AGYBin:           envOr("AGY_BIN", "agy"),
 		AGYTimeout:       2 * time.Minute,
+		AGYModel:         strings.TrimSpace(os.Getenv("AGY_MODEL")),
+		AGYEffort:        strings.TrimSpace(os.Getenv("AGY_EFFORT")),
+		AGYMode:          envOr("AGY_MODE", "accept-edits"),
 	}
 
 	if rawTimeout := strings.TrimSpace(os.Getenv("AGY_TIMEOUT")); rawTimeout != "" {

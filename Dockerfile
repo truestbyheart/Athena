@@ -45,9 +45,15 @@ ENV PORT=8080 \
     WORKSPACE_ROOT=/tmp/workspaces \
     SKILLS_GRAPH_PATH=/app/skills.json \
     RUNTIME_SKILLS_DIR=/app/runtime/skills \
-    AGY_BIN=agy
+    AGY_BIN=agy \
+    AGY_MODE=accept-edits \
+    PATH="/home/athena/.local/bin:${PATH}"
 
 USER athena
+
+# Install official Antigravity CLI (agy) for the non-root athena user and verify
+RUN curl -fsSL https://antigravity.google/cli/install.sh | bash \
+    && agy --version
 
 EXPOSE 8080
 

@@ -51,6 +51,9 @@ func run() error {
 
 	broker := agent.NewBroker()
 	runner := agent.NewRunner(cfg.WorkspaceRoot, cfg.RuntimeSkillsDir, cfg.AGYBin, cfg.AGYTimeout, broker)
+	runner.Model = cfg.AGYModel
+	runner.Effort = cfg.AGYEffort
+	runner.Mode = cfg.AGYMode
 	appServer := athenahttp.NewServer(dbRepo, graph, runner, broker, cfg.AGYBin)
 
 	httpSrv := &http.Server{
