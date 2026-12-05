@@ -18,12 +18,29 @@ type workspaceSettings struct {
 	ToolPermission          string `json:"toolPermission"`
 }
 
-func resolveModelProvider() string {
-	provider := strings.TrimSpace(os.Getenv("AGY_MODEL_PROVIDER"))
-	if provider == "" && strings.TrimSpace(os.Getenv("GEMINI_API_KEY")) != "" {
-		provider = "gemini"
+func resolveAuthMode() string {
+	mode := strings.ToLower(strings.TrimSpace(os.Getenv("AGY_AUTH_MODE")))
+	if mode == "" {
+		return "auto"
 	}
-	return provider
+	return mode
+}
+
+func resolveModelProvider() string {
+	if override := strings.TrimSpace(os.Getenv("AGY_MODEL_PROVIDER")); override != "" {
+		return override
+	}
+	switch resolveAuthMode() {
+	case "google_subscription":
+		return ""
+	case "api_key":
+		return "gemini"
+	default: // "auto"
+		if strings.TrimSpace(os.Getenv("GEMINI_API_KEY")) != "" {
+			return "gemini"
+		}
+		return ""
+	}
 }
 
 func buildLockedSettingsJSON() ([]byte, error) {
@@ -103,6 +120,7 @@ func NewWorkspace(root, userID, sessionID, runtimeSkillsDir string) (*Workspace,
 		"session_id", sessionID,
 		"user_id", userID,
 		"ws_dir", ws.Dir,
+		"auth_mode", resolveAuthMode(),
 		"model_provider", resolveModelProvider(),
 		"has_agents_md", agentsMDErr == nil,
 		"has_hooks", hooksErr == nil,
