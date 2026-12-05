@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unicode"
 
 	"athena/internal/domain"
 )
@@ -341,4 +342,392 @@ func fallbackStarterCode(target, kind string) string {
 			return "package exam\n\nfunc TopoSort(nodes []string, edges [][2]string) ([]string, error) {\n\t// TODO: return topological order or error on cycle\n\treturn nil, nil\n}\n"
 		}
 	}
+}
+
+// GradeExam evaluates a developer's ExamSubmission against a DiagnosticExam
+// using the runtime exam-grader and schema-self-healer skills inside an
+// isolated workspace. If agy fails, times out, or produces invalid JSON after
+// 1x repair retry, it publishes EventError + fallback EventArtifact + EventDone
+// and returns a deterministic fallback ExamResult with usedFallback=true.
+func (r *Runner) GradeExam(
+	ctx context.Context,
+	userID, jobID string,
+	profile domain.SkillProfile,
+	exam domain.DiagnosticExam,
+	submission domain.ExamSubmission,
+) (domain.ExamResult, bool, error) {
+	runCtx := ctx
+	var cancel context.CancelFunc
+	if r.Timeout > 0 {
+		runCtx, cancel = context.WithTimeout(ctx, r.Timeout)
+		defer cancel()
+	}
+
+	ws, err := NewWorkspace(r.WorkspaceRoot, userID, jobID, r.RuntimeSkillsDir)
+	if err != nil {
+		return r.fallbackGradeExam(jobID, profile, exam, submission, fmt.Errorf("create workspace: %w", err))
+	}
+	if !r.KeepWorkspace {
+		defer func() {
+			_ = ws.Cleanup()
+		}()
+	}
+
+	if err := ws.WriteInputJSON("profile.json", profile); err != nil {
+		return r.fallbackGradeExam(jobID, profile, exam, submission, fmt.Errorf("write profile input: %w", err))
+	}
+	if err := ws.WriteInputJSON("exam.json", exam); err != nil {
+		return r.fallbackGradeExam(jobID, profile, exam, submission, fmt.Errorf("write exam input: %w", err))
+	}
+	if err := ws.WriteInputJSON("exam_submission.json", submission); err != nil {
+		return r.fallbackGradeExam(jobID, profile, exam, submission, fmt.Errorf("write exam submission input: %w", err))
+	}
+
+	prompt := buildGradeExamPrompt(profile, exam)
+	convID, err := r.execAgy(runCtx, ws, jobID, prompt, "")
+	if err != nil {
+		return r.fallbackGradeExam(jobID, profile, exam, submission, fmt.Errorf("agy execution failed: %w", err))
+	}
+
+	res, resRaw, resErr := loadAndValidateExamResult(ws.OutputPath(ArtifactExamResult))
+	if resErr != nil {
+		slog.Warn("agy_repair_retry",
+			"job_id", jobID,
+			"artifact", ArtifactExamResult,
+			"conversation_id", convID,
+			"err", resErr,
+		)
+		repairPrompt := fmt.Sprintf("Fix the JSON schema validation error in @output/%s: %v", ArtifactExamResult, resErr)
+		if _, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID); err != nil {
+			return r.fallbackGradeExam(jobID, profile, exam, submission, fmt.Errorf("repair %s failed: %w", ArtifactExamResult, err))
+		}
+		res, resRaw, resErr = loadAndValidateExamResult(ws.OutputPath(ArtifactExamResult))
+		if resErr != nil {
+			return r.fallbackGradeExam(jobID, profile, exam, submission, fmt.Errorf("%s invalid after repair: %w", ArtifactExamResult, resErr))
+		}
+	}
+
+	if strings.TrimSpace(res.ExamID) == "" {
+		res.ExamID = resolveExamID(exam, submission, jobID)
+	}
+	if strings.TrimSpace(res.ProfileID) == "" {
+		res.ProfileID = profile.ID
+	}
+	if res.GradedAt.IsZero() {
+		res.GradedAt = time.Now().UTC()
+	}
+
+	payload := string(resRaw)
+	if normalized, err := json.Marshal(res); err == nil {
+		payload = string(normalized)
+	}
+	r.publish(domain.AgentEvent{
+		JobID:        jobID,
+		Type:         domain.EventArtifact,
+		ArtifactName: ArtifactExamResult,
+		Payload:      payload,
+	})
+	r.publish(domain.AgentEvent{
+		JobID:   jobID,
+		Type:    domain.EventDone,
+		Payload: "completed",
+	})
+
+	return res, false, nil
+}
+
+func (r *Runner) fallbackGradeExam(
+	jobID string,
+	profile domain.SkillProfile,
+	exam domain.DiagnosticExam,
+	submission domain.ExamSubmission,
+	cause error,
+) (domain.ExamResult, bool, error) {
+	examID := resolveExamID(exam, submission, jobID)
+	slog.Warn("agy_fallback_triggered",
+		"job_id", jobID,
+		"op", "grade_exam",
+		"exam_id", examID,
+		"reason", cause.Error(),
+	)
+	r.publish(domain.AgentEvent{
+		JobID:   jobID,
+		Type:    domain.EventError,
+		Payload: cause.Error(),
+	})
+
+	res := buildDeterministicFallbackExamResult(jobID, profile, exam, submission)
+	if rawRes, err := json.Marshal(res); err == nil {
+		r.publish(domain.AgentEvent{
+			JobID:        jobID,
+			Type:         domain.EventArtifact,
+			ArtifactName: ArtifactExamResult,
+			Payload:      string(rawRes),
+		})
+	}
+	r.publish(domain.AgentEvent{
+		JobID:   jobID,
+		Type:    domain.EventDone,
+		Payload: "fallback",
+	})
+
+	return res, true, nil
+}
+
+func buildGradeExamPrompt(profile domain.SkillProfile, exam domain.DiagnosticExam) string {
+	target := strings.TrimSpace(exam.TargetLanguage)
+	if target == "" {
+		target = resolveExamTarget(profile)
+	}
+	return fmt.Sprintf(
+		"Use the exam-grader and schema-self-healer skills. "+
+			"Read @input/profile.json, @input/exam.json, and @input/exam_submission.json. "+
+			"Grade every submitted answer for %s objectively against its rubric, classify each concept's mastery, "+
+			"and write raw valid JSON matching ExamResult to output/%s.",
+		target,
+		ArtifactExamResult,
+	)
+}
+
+func loadAndValidateExamResult(path string) (domain.ExamResult, []byte, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return domain.ExamResult{}, nil, fmt.Errorf("read %s: %w", ArtifactExamResult, err)
+	}
+	var res domain.ExamResult
+	if err := json.Unmarshal(raw, &res); err != nil {
+		return domain.ExamResult{}, nil, fmt.Errorf("decode %s: %w", ArtifactExamResult, err)
+	}
+	if err := res.Validate(); err != nil {
+		return domain.ExamResult{}, nil, fmt.Errorf("validate %s: %w", ArtifactExamResult, err)
+	}
+	return res, raw, nil
+}
+
+func resolveExamID(exam domain.DiagnosticExam, submission domain.ExamSubmission, jobID string) string {
+	if id := strings.TrimSpace(exam.ID); id != "" {
+		return id
+	}
+	if id := strings.TrimSpace(submission.ExamID); id != "" {
+		return id
+	}
+	return jobID
+}
+
+func buildDeterministicFallbackExamResult(
+	jobID string,
+	profile domain.SkillProfile,
+	exam domain.DiagnosticExam,
+	submission domain.ExamSubmission,
+) domain.ExamResult {
+	answersByQ := make(map[string]string, len(submission.Answers))
+	for _, a := range submission.Answers {
+		answersByQ[strings.TrimSpace(a.QuestionID)] = strings.TrimSpace(a.Answer)
+	}
+
+	feedback := make([]domain.QuestionFeedback, 0, len(exam.Questions))
+	conceptMastery := make([]domain.ConceptMastery, 0, len(exam.Questions))
+	knownConcepts := make([]string, 0)
+	missingConcepts := make([]string, 0)
+	seenKnown := make(map[string]struct{})
+	seenMissing := make(map[string]struct{})
+	seenConceptIdx := make(map[string]int)
+
+	totalScore := 0
+	for _, q := range exam.Questions {
+		ans := answersByQ[strings.TrimSpace(q.ID)]
+		score, matchedKeywords := scoreExamAnswerFallback(q, ans)
+		passed := score >= 70
+		totalScore += score
+
+		var fbText string
+		switch {
+		case score >= 75:
+			fbText = fmt.Sprintf("Strong response demonstrating solid understanding of %s (matched %d concept signals).", q.Concept, matchedKeywords)
+		case score >= 45:
+			fbText = fmt.Sprintf("Partial understanding of %s; expand with more concrete idioms, edge cases, or complexity trade-offs.", q.Concept)
+		default:
+			fbText = fmt.Sprintf("Insufficient evidence of mastery for %s; recommend targeted hands-on practice in the learning path.", q.Concept)
+		}
+
+		feedback = append(feedback, domain.QuestionFeedback{
+			QuestionID: q.ID,
+			Concept:    q.Concept,
+			Category:   q.Category,
+			Score:      score,
+			Passed:     passed,
+			Feedback:   fbText,
+		})
+
+		conceptKey := strings.ToLower(strings.TrimSpace(q.Concept))
+		level := domain.MasteryMissing
+		if score >= 75 {
+			level = domain.MasteryMastered
+		} else if score >= 45 {
+			level = domain.MasteryPartial
+		}
+
+		if idx, exists := seenConceptIdx[conceptKey]; exists {
+			avg := (conceptMastery[idx].Score + score) / 2
+			conceptMastery[idx].Score = avg
+			if avg >= 75 {
+				conceptMastery[idx].Level = domain.MasteryMastered
+			} else if avg >= 45 {
+				conceptMastery[idx].Level = domain.MasteryPartial
+			} else {
+				conceptMastery[idx].Level = domain.MasteryMissing
+			}
+		} else {
+			seenConceptIdx[conceptKey] = len(conceptMastery)
+			conceptMastery = append(conceptMastery, domain.ConceptMastery{
+				Concept:  q.Concept,
+				Level:    level,
+				Score:    score,
+				Evidence: fbText,
+			})
+		}
+	}
+
+	if len(conceptMastery) == 0 {
+		target := resolveExamTarget(profile)
+		conceptMastery = append(conceptMastery, domain.ConceptMastery{
+			Concept:  target,
+			Level:    domain.MasteryMissing,
+			Score:    0,
+			Evidence: "No exam questions were available to evaluate; treating target fundamentals as missing.",
+		})
+	}
+
+	for _, cm := range conceptMastery {
+		key := strings.ToLower(strings.TrimSpace(cm.Concept))
+		if cm.Level == domain.MasteryMastered {
+			if _, ok := seenKnown[key]; !ok {
+				seenKnown[key] = struct{}{}
+				knownConcepts = append(knownConcepts, cm.Concept)
+			}
+		} else {
+			if _, ok := seenMissing[key]; !ok {
+				seenMissing[key] = struct{}{}
+				missingConcepts = append(missingConcepts, cm.Concept)
+			}
+		}
+	}
+
+	overall := 0
+	if len(exam.Questions) > 0 {
+		overall = totalScore / len(exam.Questions)
+	}
+
+	recommendedFocus := "Core target-language idioms and hands-on coding exercises"
+	if len(missingConcepts) > 0 {
+		recommendedFocus = strings.Join(missingConcepts, ", ")
+	} else if len(knownConcepts) > 0 {
+		recommendedFocus = "Advanced capstone synthesis and production edge cases"
+	}
+
+	summary := fmt.Sprintf(
+		"Deterministic diagnostic evaluation scored %d/100 (%d mastered, %d to learn).",
+		overall, len(knownConcepts), len(missingConcepts),
+	)
+
+	return domain.ExamResult{
+		ExamID:           resolveExamID(exam, submission, jobID),
+		ProfileID:        profile.ID,
+		OverallScore:     overall,
+		ReadinessSummary: summary,
+		KnownConcepts:    knownConcepts,
+		MissingConcepts:  missingConcepts,
+		ConceptMastery:   conceptMastery,
+		QuestionFeedback: feedback,
+		RecommendedFocus: recommendedFocus,
+		GradedAt:         time.Now().UTC(),
+	}
+}
+
+func scoreExamAnswerFallback(q domain.ExamQuestion, answer string) (int, int) {
+	trimmed := strings.TrimSpace(answer)
+	lower := strings.ToLower(trimmed)
+	if len(trimmed) < 10 || lower == "idk" || lower == "skip" || lower == "n/a" || lower == "none" || lower == "pass" {
+		return 0, 0
+	}
+
+	// 1. Substantive length score (up to 50 points).
+	score := 10
+	switch {
+	case len(trimmed) >= 180:
+		score = 50
+	case len(trimmed) >= 100:
+		score = 42
+	case len(trimmed) >= 50:
+		score = 32
+	case len(trimmed) >= 25:
+		score = 20
+	}
+
+	// 2. Concept and rubric keyword coverage (up to 40 points).
+	keywords := extractConceptKeywords(q.Concept, q.Rubric, q.Prompt)
+	matched := 0
+	for _, kw := range keywords {
+		if strings.Contains(lower, kw) {
+			matched++
+		}
+	}
+	kwPoints := matched * 12
+	if kwPoints > 40 {
+		kwPoints = 40
+	}
+	score += kwPoints
+
+	// 3. Category structure signal (up to 10 points).
+	if q.Category == domain.ExamCategoryCoding || q.Category == domain.ExamCategoryAlgorithmic {
+		for _, token := range []string{"func ", "def ", "return", "for ", "if ", "{", "}", "o(", "struct", "interface", "map", "chan", "async", "fn "} {
+			if strings.Contains(lower, token) {
+				score += 10
+				break
+			}
+		}
+	} else {
+		for _, token := range []string{"because", "whereas", "compared", "instead", "trade-off", "compile", "runtime", "error", "context", "."} {
+			if strings.Contains(lower, token) {
+				score += 10
+				break
+			}
+		}
+	}
+
+	if score > 100 {
+		score = 100
+	}
+	return score, matched
+}
+
+func extractConceptKeywords(parts ...string) []string {
+	stop := map[string]struct{}{
+		"with": {}, "from": {}, "that": {}, "this": {}, "your": {}, "into": {},
+		"have": {}, "will": {}, "what": {}, "when": {}, "where": {}, "which": {},
+		"explain": {}, "write": {}, "implement": {}, "using": {}, "used": {},
+		"their": {}, "about": {}, "most": {}, "should": {}, "clean": {}, "small": {},
+		"given": {}, "state": {}, "return": {}, "must": {}, "over": {}, "under": {},
+	}
+	seen := make(map[string]struct{})
+	var out []string
+	for _, p := range parts {
+		words := strings.FieldsFunc(strings.ToLower(p), func(r rune) bool {
+			return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+		})
+		for _, w := range words {
+			if len(w) < 4 {
+				continue
+			}
+			if _, isStop := stop[w]; isStop {
+				continue
+			}
+			if _, dup := seen[w]; dup {
+				continue
+			}
+			seen[w] = struct{}{}
+			out = append(out, w)
+		}
+	}
+	return out
 }
