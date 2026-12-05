@@ -22,6 +22,8 @@ type Config struct {
 	AGYModel         string
 	AGYEffort        string
 	AGYMode          string
+	LogLevel         string
+	LogFormat        string
 }
 
 // Load reads runtime configuration from environment variables with
@@ -38,6 +40,19 @@ func Load() (Config, error) {
 		AGYModel:         envOr("AGY_MODEL", "gemini-3.8-flash-low"),
 		AGYEffort:        envOr("AGY_EFFORT", "low"),
 		AGYMode:          envOr("AGY_MODE", "accept-edits"),
+		LogLevel:         strings.ToLower(envOr("LOG_LEVEL", "info")),
+		LogFormat:        strings.ToLower(envOr("LOG_FORMAT", "text")),
+	}
+
+	switch cfg.LogLevel {
+	case "debug", "info", "warn", "error":
+	default:
+		return Config{}, fmt.Errorf("invalid LOG_LEVEL %q (must be debug, info, warn, or error)", cfg.LogLevel)
+	}
+	switch cfg.LogFormat {
+	case "text", "json":
+	default:
+		return Config{}, fmt.Errorf("invalid LOG_FORMAT %q (must be text or json)", cfg.LogFormat)
 	}
 
 	if rawTimeout := strings.TrimSpace(os.Getenv("AGY_TIMEOUT")); rawTimeout != "" {

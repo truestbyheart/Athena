@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -86,13 +87,16 @@ func (r *Runner) DebateReorder(
 	)
 
 	if _, err := r.execAgy(runCtx, ws, sessionID, prompt, ""); err != nil {
+		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "debate", "path_id", path.ID, "reason", err.Error())
 		return fallbackDebateReorder(path, proposedOrder, justification), true, nil
 	}
 
 	res, err := loadAndValidateMentorDebate(ws.OutputPath(ArtifactMentorDebate))
 	if err != nil {
+		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "debate", "path_id", path.ID, "reason", err.Error())
 		return fallbackDebateReorder(path, proposedOrder, justification), true, nil
 	}
+	slog.Info("agy_interaction_completed", "session_id", sessionID, "op", "debate", "path_id", path.ID, "approved", res.Approved, "risk_level", res.RiskLevel)
 	return res, false, nil
 }
 
@@ -136,13 +140,16 @@ func (r *Runner) TestSkill(
 	)
 
 	if _, err := r.execAgy(runCtx, ws, sessionID, prompt, ""); err != nil {
+		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "skilltest", "step_id", step.ID, "reason", err.Error())
 		return fallbackTestSkill(step, submission), true, nil
 	}
 
 	res, err := loadAndValidateSkillTest(ws.OutputPath(ArtifactSkillTest))
 	if err != nil {
+		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "skilltest", "step_id", step.ID, "reason", err.Error())
 		return fallbackTestSkill(step, submission), true, nil
 	}
+	slog.Info("agy_interaction_completed", "session_id", sessionID, "op", "skilltest", "step_id", step.ID, "passed", res.Passed)
 	return res, false, nil
 }
 
@@ -186,19 +193,23 @@ func (r *Runner) UnblockFriction(
 
 	stdout, err := r.execAgyCapture(runCtx, ws, prompt)
 	if err != nil {
+		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "friction", "step_id", step.ID, "reason", err.Error())
 		return fallbackUnblockFriction(step, blocker), true, nil
 	}
 
 	if raw, readErr := os.ReadFile(ws.OutputPath(ArtifactFrictionHint)); readErr == nil {
 		if hint := strings.TrimSpace(string(raw)); hint != "" {
+			slog.Info("agy_interaction_completed", "session_id", sessionID, "op", "friction", "step_id", step.ID, "source", "file")
 			return hint, false, nil
 		}
 	}
 
 	if hint := strings.TrimSpace(stdout); hint != "" {
+		slog.Info("agy_interaction_completed", "session_id", sessionID, "op", "friction", "step_id", step.ID, "source", "stdout")
 		return hint, false, nil
 	}
 
+	slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "friction", "step_id", step.ID, "reason", "empty agy output")
 	return fallbackUnblockFriction(step, blocker), true, nil
 }
 

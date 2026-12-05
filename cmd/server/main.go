@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -33,6 +34,7 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}
+	initLogger(cfg)
 
 	dbRepo, err := repo.Open(ctx, cfg.DBPath)
 	if err != nil {
@@ -64,7 +66,18 @@ func run() error {
 
 	errCh := make(chan error, 1)
 	go func() {
-		slog.Info("starting athena server", "addr", cfg.Addr(), "db_path", cfg.DBPath)
+		slog.Info("starting athena server",
+			"addr", cfg.Addr(),
+			"db_path", cfg.DBPath,
+			"agy_bin", cfg.AGYBin,
+			"agy_model", cfg.AGYModel,
+			"agy_effort", cfg.AGYEffort,
+			"agy_mode", cfg.AGYMode,
+			"agy_timeout", cfg.AGYTimeout.String(),
+			"gemini_api_key_set", strings.TrimSpace(os.Getenv("GEMINI_API_KEY")) != "",
+			"log_level", cfg.LogLevel,
+			"log_format", cfg.LogFormat,
+		)
 		if serveErr := httpSrv.ListenAndServe(); serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
 			errCh <- fmt.Errorf("listen and serve: %w", serveErr)
 			return
@@ -92,4 +105,29 @@ func run() error {
 		}
 		return shutdownErr
 	}
+}
+
+func initLogger(cfg config.Config) {
+	var level slog.Level
+	switch cfg.LogLevel {
+	case "debug":
+		level = slog.LevelDebug
+	case "warn":
+		level = slog.LevelWarn
+	case "error":
+		level = slog.LevelError
+	default:
+		level = slog.LevelInfo
+	}
+	opts := &slog.HandlerOptions{
+		Level:     level,
+		AddSource: level == slog.LevelDebug,
+	}
+	var handler slog.Handler
+	if cfg.LogFormat == "json" {
+		handler = slog.NewJSONHandler(os.Stdout, opts)
+	} else {
+		handler = slog.NewTextHandler(os.Stdout, opts)
+	}
+	slog.SetDefault(slog.New(handler))
 }

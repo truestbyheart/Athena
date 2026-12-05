@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"os/exec"
 	"strings"
@@ -126,6 +127,12 @@ func (r *Runner) GeneratePath(
 
 	gaps, gapsRaw, gapsErr := loadAndValidateGaps(ws.OutputPath(ArtifactGaps))
 	if gapsErr != nil {
+		slog.Warn("agy_repair_retry",
+			"job_id", jobID,
+			"artifact", ArtifactGaps,
+			"conversation_id", convID,
+			"err", gapsErr,
+		)
 		repairPrompt := fmt.Sprintf("Fix the JSON schema validation error in @output/%s: %v", ArtifactGaps, gapsErr)
 		nextConvID, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID)
 		if err != nil {
@@ -142,6 +149,12 @@ func (r *Runner) GeneratePath(
 
 	lp, lpRaw, lpErr := loadAndValidateLearningPath(ws.OutputPath(ArtifactLearningPath))
 	if lpErr != nil {
+		slog.Warn("agy_repair_retry",
+			"job_id", jobID,
+			"artifact", ArtifactLearningPath,
+			"conversation_id", convID,
+			"err", lpErr,
+		)
 		repairPrompt := fmt.Sprintf("Fix the JSON schema validation error in @output/%s: %v", ArtifactLearningPath, lpErr)
 		if _, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID); err != nil {
 			return r.fallback(jobID, profile, graph, fmt.Errorf("repair %s failed: %w", ArtifactLearningPath, err))
@@ -183,6 +196,12 @@ func (r *Runner) fallback(
 	graph *domain.SkillGraph,
 	cause error,
 ) (domain.GapAnalysis, domain.LearningPath, bool, error) {
+	slog.Warn("agy_fallback_triggered",
+		"job_id", jobID,
+		"op", "generate",
+		"target_goal", profile.TargetGoal,
+		"reason", cause.Error(),
+	)
 	r.publish(domain.AgentEvent{
 		JobID:   jobID,
 		Type:    domain.EventError,
@@ -248,11 +267,23 @@ func (r *Runner) buildAgyArgs(ws *Workspace, prompt, conversationID string, stre
 }
 
 func (r *Runner) execAgy(ctx context.Context, ws *Workspace, jobID, prompt, conversationID string) (string, error) {
+	start := time.Now()
 	args := r.buildAgyArgs(ws, prompt, conversationID, true)
 	cmd := exec.CommandContext(ctx, r.AgyBin, args...)
 	if ws != nil {
 		cmd.Dir = ws.Dir
 	}
+	slog.Info("agy_exec_start",
+		"job_id", jobID,
+		"bin", r.AgyBin,
+		"model", r.Model,
+		"effort", r.Effort,
+		"mode", r.Mode,
+		"conversation_id", conversationID,
+		"timeout", r.Timeout.String(),
+		"ws_dir", cmd.Dir,
+	)
+	slog.Debug("agy_exec_prompt", "job_id", jobID, "prompt", prompt)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error {
 		if cmd.Process == nil {
@@ -272,6 +303,7 @@ func (r *Runner) execAgy(ctx context.Context, ws *Workspace, jobID, prompt, conv
 	}
 
 	if err := cmd.Start(); err != nil {
+		slog.Error("agy_exec_start_failed", "job_id", jobID, "bin", r.AgyBin, "err", err)
 		return "", fmt.Errorf("start %q: %w", r.AgyBin, err)
 	}
 
@@ -295,11 +327,29 @@ func (r *Runner) execAgy(ctx context.Context, ws *Workspace, jobID, prompt, conv
 
 	wg.Wait()
 	if err := cmd.Wait(); err != nil {
+		durMs := time.Since(start).Milliseconds()
 		if ctx.Err() != nil {
+			slog.Warn("agy_exec_timeout_or_canceled",
+				"job_id", jobID,
+				"conversation_id", captured,
+				"duration_ms", durMs,
+				"err", ctx.Err(),
+			)
 			return captured, fmt.Errorf("command context done: %w", ctx.Err())
 		}
+		slog.Warn("agy_exec_failed",
+			"job_id", jobID,
+			"conversation_id", captured,
+			"duration_ms", durMs,
+			"err", err,
+		)
 		return captured, fmt.Errorf("agy exited with error: %w", err)
 	}
+	slog.Info("agy_exec_done",
+		"job_id", jobID,
+		"conversation_id", captured,
+		"duration_ms", time.Since(start).Milliseconds(),
+	)
 	return captured, nil
 }
 
@@ -401,6 +451,13 @@ func (r *Runner) streamLines(wg *sync.WaitGroup, rc io.Reader, jobID string, par
 			if display == "" {
 				continue
 			}
+			if strings.HasPrefix(display, "[init]") || strings.HasPrefix(display, "[tool]") || strings.HasPrefix(display, "[result]") {
+				slog.Info("agy_stream_event", "job_id", jobID, "conversation_id", convID, "event", display)
+			} else {
+				slog.Debug("agy_stream_delta", "job_id", jobID, "text", display)
+			}
+		} else {
+			slog.Warn("agy_stderr", "job_id", jobID, "line", line)
 		}
 		r.publish(domain.AgentEvent{
 			JobID:   jobID,

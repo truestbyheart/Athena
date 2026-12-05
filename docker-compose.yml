@@ -11,6 +11,8 @@ services:
       AGY_MODEL: "${AGY_MODEL:-gemini-3.8-flash-low}"
       AGY_EFFORT: "${AGY_EFFORT:-low}"
       AGY_MODE: "${AGY_MODE:-accept-edits}"
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
+      LOG_FORMAT: "${LOG_FORMAT:-text}"
     volumes:
       - athena_data:/data
     tmpfs:

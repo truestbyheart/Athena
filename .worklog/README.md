@@ -145,6 +145,16 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** Verified `agy --settings '{"modelProvider":"gemini"}' models`, added runtime rules/hooks, updated `workspace.go`/`config.go`/`Dockerfile`/`docker-compose.yml`, and verified via Docker checks.
 - **Commits:** tagged `Decision: D9`
 
+### D10. Stdlib `log/slog` end-to-end request & `agy` lifecycle tracing
+
+- **When:** day 1
+- **Area:** observability
+- **Context:** `internal/agent/` had zero logs and HTTP/SSE requests lacked correlation IDs, making `agy` stderr, tool calls, repair retries, and fallbacks invisible in `docker compose logs`.
+- **Options considered:** (1) Add third-party zap/zerolog + OpenTelemetry; (2) Go stdlib `log/slog` with `LOG_LEVEL`/`LOG_FORMAT`, `X-Request-ID` HTTP middleware, SSE connect/close metrics, and full `agy` workspace/exec/stderr/stream/watcher/fallback tracing.
+- **Choice:** Stdlib `log/slog` across `cmd/server`, `internal/http`, and `internal/agent` (excluding secrets; only logging `gemini_api_key_set` bool).
+- **Why:** Zero external dependencies, single-ID grep across HTTP → SSE → `agy` → fallback, and immediate visibility into live Gemini vs fallback runs.
+- **Commits:** tagged `Decision: D10`
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

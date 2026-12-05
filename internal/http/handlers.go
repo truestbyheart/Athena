@@ -94,6 +94,15 @@ func (s *Server) handleGeneratePath(w stdhttp.ResponseWriter, r *stdhttp.Request
 	jobID := newID("job")
 	pathID := jobID
 	s.registerJob(jobID, profile.ID, pathID)
+	slog.Info("path_generation_started",
+		"req_id", RequestIDFromContext(r.Context()),
+		"job_id", jobID,
+		"profile_id", profile.ID,
+		"path_id", pathID,
+		"target_goal", profile.TargetGoal,
+		"stack_count", len(profile.CurrentStack),
+		"has_target_docs", strings.TrimSpace(profile.TargetDocs) != "",
+	)
 
 	s.wg.Add(1)
 	go s.runGenerationJob(jobID, pathID, profile)
@@ -103,6 +112,7 @@ func (s *Server) handleGeneratePath(w stdhttp.ResponseWriter, r *stdhttp.Request
 
 func (s *Server) runGenerationJob(jobID, pathID string, profile domain.SkillProfile) {
 	defer s.wg.Done()
+	start := time.Now()
 
 	bgCtx, cancel := s.newBackgroundContext()
 	defer cancel()
@@ -145,6 +155,16 @@ func (s *Server) runGenerationJob(jobID, pathID string, profile domain.SkillProf
 		slog.Error("save learning path", "job_id", jobID, "path_id", pathID, "err", err)
 	}
 
+	slog.Info("path_generation_completed",
+		"job_id", jobID,
+		"profile_id", profile.ID,
+		"path_id", pathID,
+		"used_fallback", usedFallback,
+		"steps_count", len(lp.Steps),
+		"total_mins", lp.TotalMins,
+		"duration_ms", time.Since(start).Milliseconds(),
+	)
+
 	s.completeJob(jobID, usedFallback)
 
 	if s.broker != nil {
@@ -176,7 +196,25 @@ func (s *Server) handleJobStream(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 
+	reqID := RequestIDFromContext(r.Context())
+	streamStart := time.Now()
+	eventsSent := 0
+	closeReason := "completed"
+	slog.Info("sse_connected", "req_id", reqID, "job_id", jobID, "path_id", meta.pathID)
+	defer func() {
+		slog.Info("sse_closed",
+			"req_id", reqID,
+			"job_id", jobID,
+			"path_id", meta.pathID,
+			"events_sent", eventsSent,
+			"reason", closeReason,
+			"duration_ms", time.Since(streamStart).Milliseconds(),
+		)
+	}()
+
 	if meta.done {
+		eventsSent++
+		closeReason = "already_done"
 		_ = writeSSEComponent(r.Context(), w, flusher, "done", ui.StreamDoneBanner(meta.pathID))
 		return
 	}
@@ -187,6 +225,8 @@ func (s *Server) handleJobStream(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	// Re-check completion after subscribing so fast jobs that finished before
 	// Subscribe() never hang the SSE connection.
 	if latest, ok := s.getJob(jobID); ok && latest.done {
+		eventsSent++
+		closeReason = "already_done"
 		_ = writeSSEComponent(r.Context(), w, flusher, "done", ui.StreamDoneBanner(latest.pathID))
 		return
 	}
@@ -194,12 +234,16 @@ func (s *Server) handleJobStream(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	for {
 		select {
 		case <-r.Context().Done():
+			closeReason = "client_disconnected"
 			return
 		case ev, ok := <-events:
 			if !ok {
 				if !waitForDone(r.Context(), meta.doneCh) {
+					closeReason = "client_disconnected"
 					return
 				}
+				eventsSent++
+				closeReason = "broker_closed"
 				_ = writeSSEComponent(r.Context(), w, flusher, "done", ui.StreamDoneBanner(meta.pathID))
 				return
 			}
@@ -207,24 +251,32 @@ func (s *Server) handleJobStream(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 			switch ev.Type {
 			case domain.EventThought:
 				if err := writeSSEComponent(r.Context(), w, flusher, "thought", ui.ThoughtLine(ev.Payload)); err != nil {
+					closeReason = "write_error"
 					return
 				}
+				eventsSent++
 			case domain.EventArtifact:
 				comp, ok := renderArtifactComponent(meta, ev.ArtifactName, ev.Payload)
 				if !ok {
 					continue
 				}
 				if err := writeSSEComponent(r.Context(), w, flusher, "artifact", comp); err != nil {
+					closeReason = "write_error"
 					return
 				}
+				eventsSent++
 			case domain.EventError:
 				if err := writeSSEComponent(r.Context(), w, flusher, "error", ui.ErrorBanner(ev.Payload, true)); err != nil {
+					closeReason = "write_error"
 					return
 				}
+				eventsSent++
 			case domain.EventDone:
 				if !waitForDone(r.Context(), meta.doneCh) {
+					closeReason = "client_disconnected"
 					return
 				}
+				eventsSent++
 				_ = writeSSEComponent(r.Context(), w, flusher, "done", ui.StreamDoneBanner(meta.pathID))
 				return
 			}

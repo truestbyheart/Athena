@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"log/slog"
 	stdhttp "net/http"
 	"strings"
 	"sync"
@@ -84,9 +85,79 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/friction", s.handleLogFriction)
 }
 
-// ServeHTTP dispatches incoming HTTP requests to the stdlib ServeMux.
+type reqIDContextKey struct{}
+
+// RequestIDFromContext returns the correlated request ID attached by ServeHTTP.
+func RequestIDFromContext(ctx context.Context) string {
+	if v, ok := ctx.Value(reqIDContextKey{}).(string); ok {
+		return v
+	}
+	return ""
+}
+
+type statusRecorder struct {
+	stdhttp.ResponseWriter
+	status int
+	bytes  int
+}
+
+func (sr *statusRecorder) WriteHeader(code int) {
+	sr.status = code
+	sr.ResponseWriter.WriteHeader(code)
+}
+
+func (sr *statusRecorder) Write(p []byte) (int, error) {
+	if sr.status == 0 {
+		sr.status = stdhttp.StatusOK
+	}
+	n, err := sr.ResponseWriter.Write(p)
+	sr.bytes += n
+	return n, err
+}
+
+func (sr *statusRecorder) Flush() {
+	if f, ok := sr.ResponseWriter.(stdhttp.Flusher); ok {
+		f.Flush()
+	}
+}
+
+func (sr *statusRecorder) Unwrap() stdhttp.ResponseWriter {
+	return sr.ResponseWriter
+}
+
+// ServeHTTP dispatches incoming HTTP requests to the stdlib ServeMux with
+// X-Request-ID correlation and structured access logging.
 func (s *Server) ServeHTTP(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-	s.mux.ServeHTTP(w, r)
+	start := time.Now()
+	reqID := strings.TrimSpace(r.Header.Get("X-Request-ID"))
+	if reqID == "" {
+		reqID = newID("req")
+	}
+	w.Header().Set("X-Request-ID", reqID)
+	ctx := context.WithValue(r.Context(), reqIDContextKey{}, reqID)
+	r = r.WithContext(ctx)
+
+	rec := &statusRecorder{ResponseWriter: w, status: stdhttp.StatusOK}
+	s.mux.ServeHTTP(rec, r)
+
+	level := slog.LevelInfo
+	if r.URL.Path == "/healthz" && rec.status < 400 {
+		level = slog.LevelDebug
+	} else if rec.status >= 500 {
+		level = slog.LevelError
+	} else if rec.status >= 400 {
+		level = slog.LevelWarn
+	}
+
+	slog.Log(ctx, level, "http_request",
+		"req_id", reqID,
+		"method", r.Method,
+		"path", r.URL.Path,
+		"status", rec.status,
+		"bytes", rec.bytes,
+		"duration_ms", time.Since(start).Milliseconds(),
+		"remote_addr", r.RemoteAddr,
+	)
 }
 
 // Shutdown cancels in-flight background generation jobs and waits for them to

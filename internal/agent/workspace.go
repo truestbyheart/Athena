@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,13 +18,17 @@ type workspaceSettings struct {
 	ToolPermission          string `json:"toolPermission"`
 }
 
-func buildLockedSettingsJSON() ([]byte, error) {
+func resolveModelProvider() string {
 	provider := strings.TrimSpace(os.Getenv("AGY_MODEL_PROVIDER"))
 	if provider == "" && strings.TrimSpace(os.Getenv("GEMINI_API_KEY")) != "" {
 		provider = "gemini"
 	}
+	return provider
+}
+
+func buildLockedSettingsJSON() ([]byte, error) {
 	cfg := workspaceSettings{
-		ModelProvider:           provider,
+		ModelProvider:           resolveModelProvider(),
 		EnableTerminalSandbox:   true,
 		AllowNonWorkspaceAccess: false,
 		ToolPermission:          "proceed-in-sandbox",
@@ -91,6 +96,17 @@ func NewWorkspace(root, userID, sessionID, runtimeSkillsDir string) (*Workspace,
 	if err := os.WriteFile(ws.SettingsPath, settingsBytes, 0o600); err != nil {
 		return nil, fmt.Errorf("write locked agy settings %q: %w", ws.SettingsPath, err)
 	}
+
+	_, agentsMDErr := os.Stat(filepath.Join(ws.Dir, "AGENTS.md"))
+	_, hooksErr := os.Stat(filepath.Join(ws.Dir, ".agents", "hooks.json"))
+	slog.Info("agy_workspace_provisioned",
+		"session_id", sessionID,
+		"user_id", userID,
+		"ws_dir", ws.Dir,
+		"model_provider", resolveModelProvider(),
+		"has_agents_md", agentsMDErr == nil,
+		"has_hooks", hooksErr == nil,
+	)
 
 	return ws, nil
 }
