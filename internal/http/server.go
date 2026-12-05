@@ -12,13 +12,16 @@ import (
 	"time"
 
 	"athena/internal/agent"
+	"athena/internal/auth"
 	"athena/internal/domain"
 	"athena/internal/repo"
 )
 
 type jobMeta struct {
+	kind      string // "path" | "exam"
 	profileID string
 	pathID    string
+	examID    string
 	done      bool
 	fallback  bool
 	doneCh    chan struct{}
@@ -26,12 +29,14 @@ type jobMeta struct {
 
 // Server serves Athena's HTMX + templ web UI, REST/HTMX endpoints, and SSE streams.
 type Server struct {
-	repo   *repo.Repo
-	graph  *domain.SkillGraph
-	runner *agent.Runner
-	broker *agent.Broker
-	agyBin string
-	mux    *stdhttp.ServeMux
+	repo     *repo.Repo
+	graph    *domain.SkillGraph
+	runner   *agent.Runner
+	broker   *agent.Broker
+	authMgr  *auth.Manager
+	authMode string
+	agyBin   string
+	mux      *stdhttp.ServeMux
 
 	jobsMu sync.RWMutex
 	jobs   map[string]*jobMeta
@@ -61,6 +66,8 @@ func NewServer(
 		graph:      graph,
 		runner:     runner,
 		broker:     broker,
+		authMgr:    &auth.Manager{SessionSecret: "athena-local-dev-session-secret", IncludeGeminiScope: true},
+		authMode:   "auto",
 		agyBin:     agyBin,
 		mux:        stdhttp.NewServeMux(),
 		jobs:       make(map[string]*jobMeta),
@@ -70,9 +77,29 @@ func NewServer(
 	return s
 }
 
+// SetAuth configures Google OAuth 2.0 / session handling and the active AGY auth mode.
+func (s *Server) SetAuth(mgr *auth.Manager, authMode string) {
+	if mgr != nil {
+		s.authMgr = mgr
+	}
+	if strings.TrimSpace(authMode) != "" {
+		s.authMode = strings.TrimSpace(authMode)
+	}
+}
+
 func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /healthz", s.handleHealthz)
+	s.mux.HandleFunc("GET /login", s.handleLoginPage)
+	s.mux.HandleFunc("GET /auth/google/login", s.handleGoogleLogin)
+	s.mux.HandleFunc("GET /auth/google/callback", s.handleGoogleCallback)
+	s.mux.HandleFunc("POST /auth/demo", s.handleDemoLogin)
+	s.mux.HandleFunc("POST /auth/logout", s.handleLogout)
 	s.mux.HandleFunc("GET /{$}", s.handleOnboarding)
+	s.mux.HandleFunc("POST /api/exams/generate", s.handleGenerateExam)
+	s.mux.HandleFunc("GET /exams/{id}", s.handleExamPage)
+	s.mux.HandleFunc("POST /api/exams/{id}/submit", s.handleSubmitExam)
+	s.mux.HandleFunc("GET /exams/{id}/results", s.handleExamResultsPage)
+	s.mux.HandleFunc("POST /api/exams/{id}/plan", s.handleGeneratePlanFromExam)
 	s.mux.HandleFunc("POST /api/paths/generate", s.handleGeneratePath)
 	s.mux.HandleFunc("GET /api/jobs/{id}/stream", s.handleJobStream)
 	s.mux.HandleFunc("GET /dashboard/{path_id}", s.handleDashboard)
@@ -195,8 +222,22 @@ func (s *Server) newBackgroundContext() (context.Context, context.CancelFunc) {
 
 func (s *Server) registerJob(jobID, profileID, pathID string) *jobMeta {
 	meta := &jobMeta{
+		kind:      "path",
 		profileID: profileID,
 		pathID:    pathID,
+		doneCh:    make(chan struct{}),
+	}
+	s.jobsMu.Lock()
+	s.jobs[jobID] = meta
+	s.jobsMu.Unlock()
+	return meta
+}
+
+func (s *Server) registerExamJob(jobID, profileID, examID string) *jobMeta {
+	meta := &jobMeta{
+		kind:      "exam",
+		profileID: profileID,
+		examID:    examID,
 		doneCh:    make(chan struct{}),
 	}
 	s.jobsMu.Lock()

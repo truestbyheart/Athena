@@ -53,34 +53,28 @@ func (s *Server) handleHealthz(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 }
 
 func (s *Server) handleOnboarding(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-	paths, err := s.repo.ListPaths(r.Context())
+	user := s.currentUser(r)
+	var (
+		paths []domain.LearningPath
+		err   error
+	)
+	if user != nil {
+		paths, err = s.repo.ListPathsByUser(r.Context(), user.ID)
+	} else {
+		paths, err = s.repo.ListPaths(r.Context())
+	}
 	if err != nil {
 		slog.Error("list paths for onboarding", "err", err)
 		stdhttp.Error(w, "failed to load learning paths", stdhttp.StatusInternalServerError)
 		return
 	}
-	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.OnboardingPage(s.graph.All(), paths))
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.OnboardingPageForUser(user, s.graph.All(), paths))
 }
 
 func (s *Server) handleGeneratePath(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-	if err := r.ParseForm(); err != nil {
-		renderComponent(r.Context(), w, stdhttp.StatusBadRequest, ui.ErrorBanner("Invalid form submission.", false))
-		return
-	}
-
-	stack := collectStackSkills(r.Form["current_stack"], r.FormValue("custom_stack"))
-	now := time.Now().UTC()
-	profile := domain.SkillProfile{
-		ID:           newID("prof"),
-		CurrentStack: stack,
-		Experience:   strings.TrimSpace(r.FormValue("experience")),
-		TargetGoal:   strings.TrimSpace(r.FormValue("target_goal")),
-		TargetDocs:   strings.TrimSpace(r.FormValue("target_docs")),
-		CreatedAt:    now,
-		UpdatedAt:    now,
-	}
-
-	if err := profile.Validate(); err != nil {
+	user := s.currentUser(r)
+	profile, err := s.parseOnboardingProfile(r, user)
+	if err != nil {
 		renderComponent(r.Context(), w, stdhttp.StatusBadRequest, ui.ErrorBanner(err.Error(), false))
 		return
 	}
@@ -105,19 +99,19 @@ func (s *Server) handleGeneratePath(w stdhttp.ResponseWriter, r *stdhttp.Request
 	)
 
 	s.wg.Add(1)
-	go s.runGenerationJob(jobID, pathID, profile)
+	go s.runGenerationJobWithExam(jobID, pathID, profile, nil)
 
 	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LiveStreamPanel(jobID, pathID))
 }
 
-func (s *Server) runGenerationJob(jobID, pathID string, profile domain.SkillProfile) {
+func (s *Server) runGenerationJobWithExam(jobID, pathID string, profile domain.SkillProfile, examResult *domain.ExamResult) {
 	defer s.wg.Done()
 	start := time.Now()
 
 	bgCtx, cancel := s.newBackgroundContext()
 	defer cancel()
 
-	gaps, lp, usedFallback, err := s.runner.GeneratePath(bgCtx, profile.ID, jobID, profile, s.graph)
+	gaps, lp, usedFallback, err := s.runner.GeneratePathWithExam(bgCtx, profile.ID, jobID, profile, s.graph, examResult)
 	if err != nil {
 		slog.Error("generate path failed", "job_id", jobID, "err", err)
 		if s.broker != nil {
@@ -212,10 +206,17 @@ func (s *Server) handleJobStream(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		)
 	}()
 
+	doneBanner := func(m jobMeta) templ.Component {
+		if m.kind == "exam" {
+			return ui.ExamReadyBanner(m.examID)
+		}
+		return ui.StreamDoneBanner(m.pathID)
+	}
+
 	if meta.done {
 		eventsSent++
 		closeReason = "already_done"
-		_ = writeSSEComponent(r.Context(), w, flusher, "done", ui.StreamDoneBanner(meta.pathID))
+		_ = writeSSEComponent(r.Context(), w, flusher, "done", doneBanner(meta))
 		return
 	}
 
@@ -227,7 +228,7 @@ func (s *Server) handleJobStream(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	if latest, ok := s.getJob(jobID); ok && latest.done {
 		eventsSent++
 		closeReason = "already_done"
-		_ = writeSSEComponent(r.Context(), w, flusher, "done", ui.StreamDoneBanner(latest.pathID))
+		_ = writeSSEComponent(r.Context(), w, flusher, "done", doneBanner(latest))
 		return
 	}
 
@@ -244,7 +245,7 @@ func (s *Server) handleJobStream(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 				}
 				eventsSent++
 				closeReason = "broker_closed"
-				_ = writeSSEComponent(r.Context(), w, flusher, "done", ui.StreamDoneBanner(meta.pathID))
+				_ = writeSSEComponent(r.Context(), w, flusher, "done", doneBanner(meta))
 				return
 			}
 
@@ -277,7 +278,7 @@ func (s *Server) handleJobStream(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 					return
 				}
 				eventsSent++
-				_ = writeSSEComponent(r.Context(), w, flusher, "done", ui.StreamDoneBanner(meta.pathID))
+				_ = writeSSEComponent(r.Context(), w, flusher, "done", doneBanner(meta))
 				return
 			}
 		}
