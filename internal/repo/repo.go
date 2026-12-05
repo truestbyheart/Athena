@@ -76,9 +76,16 @@ func (r *Repo) SaveProfile(ctx context.Context, profile domain.SkillProfile) err
 
 	const q = `
 INSERT INTO profiles (
-	id, current_stack_json, skill_levels_json, experience, target_goal, target_docs, created_at, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+	id, user_id, name, email, focus_field, industry, target_language,
+	current_stack_json, skill_levels_json, experience, target_goal, target_docs, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET
+	user_id            = excluded.user_id,
+	name               = excluded.name,
+	email              = excluded.email,
+	focus_field        = excluded.focus_field,
+	industry           = excluded.industry,
+	target_language    = excluded.target_language,
 	current_stack_json = excluded.current_stack_json,
 	skill_levels_json  = excluded.skill_levels_json,
 	experience         = excluded.experience,
@@ -89,6 +96,12 @@ ON CONFLICT(id) DO UPDATE SET
 	if _, err := r.db.ExecContext(
 		ctx, q,
 		profile.ID,
+		profile.UserID,
+		profile.Name,
+		profile.Email,
+		profile.FocusField,
+		profile.Industry,
+		profile.TargetLanguage,
 		string(stackJSON),
 		string(levelsJSON),
 		profile.Experience,
@@ -105,7 +118,8 @@ ON CONFLICT(id) DO UPDATE SET
 // GetProfile loads a SkillProfile by ID.
 func (r *Repo) GetProfile(ctx context.Context, id string) (domain.SkillProfile, error) {
 	const q = `
-SELECT id, current_stack_json, skill_levels_json, experience, target_goal, target_docs, created_at, updated_at
+SELECT id, user_id, name, email, focus_field, industry, target_language,
+       current_stack_json, skill_levels_json, experience, target_goal, target_docs, created_at, updated_at
 FROM profiles
 WHERE id = ?;
 `
@@ -123,7 +137,8 @@ WHERE id = ?;
 // ListProfiles returns all SkillProfiles ordered by most recently updated first.
 func (r *Repo) ListProfiles(ctx context.Context) (profiles []domain.SkillProfile, retErr error) {
 	const q = `
-SELECT id, current_stack_json, skill_levels_json, experience, target_goal, target_docs, created_at, updated_at
+SELECT id, user_id, name, email, focus_field, industry, target_language,
+       current_stack_json, skill_levels_json, experience, target_goal, target_docs, created_at, updated_at
 FROM profiles
 ORDER BY updated_at DESC, id ASC;
 `
@@ -618,6 +633,12 @@ func scanProfile(s rowScanner) (domain.SkillProfile, error) {
 	)
 	if err := s.Scan(
 		&p.ID,
+		&p.UserID,
+		&p.Name,
+		&p.Email,
+		&p.FocusField,
+		&p.Industry,
+		&p.TargetLanguage,
 		&stackJSON,
 		&levelsJSON,
 		&p.Experience,
