@@ -7,8 +7,26 @@ import (
 	"athena/internal/domain"
 )
 
+func userName(user *domain.User) string {
+	if user == nil {
+		return ""
+	}
+	return user.Name
+}
+
+func userEmail(user *domain.User) string {
+	if user == nil {
+		return ""
+	}
+	return user.Email
+}
+
 templ OnboardingPage(skills []domain.SkillNode, existingPaths []domain.LearningPath) {
-	@Layout("Athena — Adaptive Learning Path Engine") {
+	@OnboardingPageForUser(nil, skills, existingPaths)
+}
+
+templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existingPaths []domain.LearningPath) {
+	@LayoutWithUser("Athena — Adaptive Learning Path Engine", user) {
 		<div class="grid gap-8 lg:grid-cols-12">
 			<section class="lg:col-span-8 space-y-6">
 				<div class="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm">
@@ -17,19 +35,105 @@ templ OnboardingPage(skills []domain.SkillNode, existingPaths []domain.LearningP
 							Build Your Delta Learning Path
 						</h1>
 						<p class="mt-1.5 text-sm text-slate-400">
-							Skip what you already know. Athena maps your current engineering stack to your target goal in atomic &le;25-minute micro-sprints.
+							Skip what you already know. Take a quick AI diagnostic exam or jump straight into atomic &le;25-minute micro-sprints tailored to your stack.
 						</p>
 					</div>
 					<form
-						hx-post="/api/paths/generate"
+						hx-post="/api/exams/generate"
 						hx-target="#generation-area"
 						hx-swap="innerHTML"
-						class="space-y-6"
+						class="space-y-7"
 					>
-						<div>
-							<label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-								Current Stack
-							</label>
+						<fieldset class="space-y-4 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5">
+							<legend class="px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
+								1. Developer Profile
+							</legend>
+							<div class="grid gap-4 sm:grid-cols-2">
+								<div>
+									<label for="name" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+										Full Name
+									</label>
+									<input
+										id="name"
+										type="text"
+										name="name"
+										value={ userName(user) }
+										placeholder="e.g. Ada Lovelace"
+										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+									/>
+								</div>
+								<div>
+									<label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+										Email
+									</label>
+									<input
+										id="email"
+										type="email"
+										name="email"
+										value={ userEmail(user) }
+										placeholder="e.g. ada@athena.dev"
+										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+									/>
+								</div>
+							</div>
+							<div class="grid gap-4 sm:grid-cols-3">
+								<div>
+									<label for="experience" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+										Years Developing
+									</label>
+									<select
+										id="experience"
+										name="experience"
+										required
+										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+									>
+										<option value="Junior Engineer (0-2 yrs)">0-2 yrs (Junior)</option>
+										<option value="Mid-Level Engineer (2-5 yrs)">2-5 yrs (Mid-Level)</option>
+										<option value="Senior Engineer (5+ yrs)" selected>5+ yrs (Senior)</option>
+										<option value="Staff / Principal Engineer (8+ yrs)">8+ yrs (Staff / Principal)</option>
+									</select>
+								</div>
+								<div>
+									<label for="focus_field" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+										Focus Field
+									</label>
+									<select
+										id="focus_field"
+										name="focus_field"
+										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+									>
+										<option value="Backend" selected>Backend</option>
+										<option value="Frontend">Frontend</option>
+										<option value="Full-Stack">Full-Stack</option>
+										<option value="Data / ML">Data / ML</option>
+										<option value="DevOps / Platform">DevOps / Platform</option>
+										<option value="Mobile">Mobile</option>
+									</select>
+								</div>
+								<div>
+									<label for="industry" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+										Industry
+									</label>
+									<select
+										id="industry"
+										name="industry"
+										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+									>
+										<option value="FinTech">FinTech</option>
+										<option value="SaaS / B2B" selected>SaaS / B2B</option>
+										<option value="E-Commerce">E-Commerce</option>
+										<option value="HealthTech">HealthTech</option>
+										<option value="AI / Developer Tools">AI / Developer Tools</option>
+										<option value="Gaming">Gaming</option>
+										<option value="Other">Other</option>
+									</select>
+								</div>
+							</div>
+						</fieldset>
+						<fieldset class="space-y-3 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5">
+							<legend class="px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
+								2. Proficient Languages &amp; Stack
+							</legend>
 							if len(skills) > 0 {
 								<div class="grid grid-cols-2 gap-2 sm:grid-cols-3 max-h-56 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/70 p-3">
 									for _, skill := range skills {
@@ -49,58 +153,75 @@ templ OnboardingPage(skills []domain.SkillNode, existingPaths []domain.LearningP
 								type="text"
 								name="custom_stack"
 								placeholder="Add comma-separated skills not listed above (e.g. FastAPI, Kafka, Terraform)"
-								class="mt-2.5 w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-							/>
-						</div>
-						<div class="grid gap-4 sm:grid-cols-2">
-							<div>
-								<label for="experience" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-									Experience Level
-								</label>
-								<select
-									id="experience"
-									name="experience"
-									required
-									class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-								>
-									<option value="Junior Engineer (0-2 yrs)">Junior Engineer (0-2 yrs)</option>
-									<option value="Mid-Level Engineer (2-5 yrs)">Mid-Level Engineer (2-5 yrs)</option>
-									<option value="Senior Engineer (5+ yrs)" selected>Senior Engineer (5+ yrs)</option>
-									<option value="Staff / Principal Engineer (8+ yrs)">Staff / Principal Engineer (8+ yrs)</option>
-								</select>
-							</div>
-							<div>
-								<label for="target_goal" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-									Target Goal
-								</label>
-								<input
-									id="target_goal"
-									type="text"
-									name="target_goal"
-									required
-									placeholder="e.g. Production Go concurrency & net/http services"
-									class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-								/>
-							</div>
-						</div>
-						<div>
-							<label for="target_docs" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-								Target Docs / RFC / Repo URL <span class="text-slate-500 font-normal normal-case">(optional)</span>
-							</label>
-							<textarea
-								id="target_docs"
-								name="target_docs"
-								rows="3"
-								placeholder="Paste documentation URLs, architecture notes, or specific APIs you need to ship with..."
 								class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-							></textarea>
-						</div>
-						<div class="flex items-center justify-end gap-3 pt-1">
+							/>
+						</fieldset>
+						<fieldset class="space-y-4 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5">
+							<legend class="px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
+								3. Target Language to Learn
+							</legend>
+							<div class="grid gap-4 sm:grid-cols-2">
+								<div>
+									<label for="target_language" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+										Target Language
+									</label>
+									<input
+										id="target_language"
+										type="text"
+										name="target_language"
+										list="target-language-options"
+										required
+										placeholder="e.g. Go, Rust, TypeScript"
+										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+									/>
+									<datalist id="target-language-options">
+										for _, skill := range skills {
+											<option value={ skill.Name }></option>
+										}
+									</datalist>
+								</div>
+								<div>
+									<label for="target_goal" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+										Specific Project / Role Goal <span class="text-slate-500 font-normal normal-case">(optional)</span>
+									</label>
+									<input
+										id="target_goal"
+										type="text"
+										name="target_goal"
+										placeholder="e.g. Production Go concurrency & net/http services"
+										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+									/>
+								</div>
+							</div>
+							<div>
+								<label for="target_docs" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+									Target Docs / RFC / Repo URL <span class="text-slate-500 font-normal normal-case">(optional)</span>
+								</label>
+								<textarea
+									id="target_docs"
+									name="target_docs"
+									rows="3"
+									placeholder="Paste documentation URLs, architecture notes, or specific APIs you need to ship with..."
+									class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+								></textarea>
+							</div>
+						</fieldset>
+						<div class="flex flex-wrap items-center justify-end gap-3 pt-1">
+							<button
+								type="button"
+								hx-post="/api/paths/generate"
+								hx-target="#generation-area"
+								hx-swap="innerHTML"
+								hx-include="closest form"
+								class="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-medium text-slate-300 hover:border-slate-600 hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors"
+							>
+								<span>Skip Exam &amp; Generate Path Directly</span>
+							</button>
 							<button
 								type="submit"
 								class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors"
 							>
-								<span>Generate Learning Path</span>
+								<span>Take AI Diagnostic Exam</span>
 							</button>
 						</div>
 					</form>
@@ -119,7 +240,7 @@ templ OnboardingPage(skills []domain.SkillNode, existingPaths []domain.LearningP
 					</div>
 					if len(existingPaths) == 0 {
 						<p class="text-xs text-slate-500">
-							No saved paths yet. Submit your stack and goal to generate your first personalized micro-sprint roadmap.
+							No saved paths yet. Submit your stack and target language to take a diagnostic exam or generate your first micro-sprint roadmap.
 						</p>
 					} else {
 						<ul class="space-y-2.5">
@@ -146,6 +267,61 @@ templ OnboardingPage(skills []domain.SkillNode, existingPaths []domain.LearningP
 			</aside>
 		</div>
 	}
+}
+
+templ ExamStreamPanel(jobID, examID string) {
+	<section
+		id="exam-stream-panel"
+		hx-ext="sse"
+		sse-connect={ fmt.Sprintf("/api/jobs/%s/stream", jobID) }
+		sse-close="done"
+		class="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4"
+	>
+		<div class="flex items-center justify-between border-b border-slate-800 pb-3">
+			<div class="flex items-center gap-2.5">
+				<span class="h-2.5 w-2.5 rounded-full bg-indigo-400 animate-pulse"></span>
+				<h2 class="text-sm font-semibold text-slate-100">Athena Diagnostic Exam Generator</h2>
+			</div>
+			<span class="font-mono text-xs text-slate-500">job:{ jobID }</span>
+		</div>
+		<details open class="rounded-lg border border-slate-800 bg-slate-950/80">
+			<summary class="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-300 hover:text-indigo-300">
+				Athena's Thought Process
+			</summary>
+			<div
+				sse-swap="thought"
+				hx-swap="beforeend"
+				aria-live="polite"
+				class="max-h-56 overflow-y-auto border-t border-slate-800/80 px-4 py-3 font-mono text-xs text-slate-300 space-y-1.5"
+			>
+				<p class="text-slate-500">Crafting diagnostic questions calibrated to your stack...</p>
+			</div>
+		</details>
+		<div sse-swap="artifact" hx-swap="beforeend" class="space-y-4"></div>
+		<div sse-swap="error" hx-swap="innerHTML"></div>
+		<div sse-swap="done" hx-swap="innerHTML">
+			if examID != "" {
+				<p class="text-xs text-slate-500">
+					Preparing diagnostic exam <span class="font-mono text-slate-400">{ examID }</span>...
+				</p>
+			}
+		</div>
+	</section>
+}
+
+templ ExamReadyBanner(examID string) {
+	<div class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-4 py-3.5">
+		<div>
+			<p class="text-sm font-semibold text-indigo-200">Diagnostic exam ready</p>
+			<p class="text-xs text-indigo-200/80">Answer a focused set of conceptual, coding, and algorithmic questions so Athena skips what you already know.</p>
+		</div>
+		<a
+			href={ templ.SafeURL(fmt.Sprintf("/exams/%s", examID)) }
+			class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition-colors"
+		>
+			<span>Start Diagnostic Exam &rarr;</span>
+		</a>
+	</div>
 }
 
 templ LiveStreamPanel(jobID, pathID string) {

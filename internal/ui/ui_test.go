@@ -280,3 +280,233 @@ func TestMentorDebateDrawerAndSkillTestCard(t *testing.T) {
 	})
 	assertContainsAll(t, failHTML, "Fail", "Missed the defer cancel() cleanup step.", "Always defer cancel to avoid timer leaks.")
 }
+
+func TestLayoutWithUserAndLoginPage(t *testing.T) {
+	signedOutHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.LayoutWithUser("Athena Guest", nil).Render(ctx, w)
+	})
+	assertContainsAll(t, signedOutHTML,
+		"<title>Athena Guest</title>",
+		`href="/login"`,
+		"Sign In",
+	)
+
+	user := &domain.User{
+		ID:    "usr-1",
+		Name:  "Ada Lovelace",
+		Email: "ada@athena.dev",
+	}
+	signedInHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.LayoutWithUser("Athena Signed In", user).Render(ctx, w)
+	})
+	assertContainsAll(t, signedInHTML,
+		"Ada Lovelace",
+		"ada@athena.dev",
+		`action="/auth/logout"`,
+		"Sign Out",
+	)
+
+	googleLoginHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.LoginPage(true, true, "subscription", "").Render(ctx, w)
+	})
+	assertContainsAll(t, googleLoginHTML,
+		`href="/auth/google/login"`,
+		"Continue with Google",
+		"Gemini AI access included with Google Sign-In",
+		"Google Subscription",
+		`action="/auth/demo"`,
+		`name="name"`,
+		`name="email"`,
+		"Local / Demo Developer Sign-In",
+	)
+
+	fallbackLoginHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.LoginPage(false, false, "api_key", "Google OAuth callback failed").Render(ctx, w)
+	})
+	assertContainsAll(t, fallbackLoginHTML,
+		"Gemini API Key",
+		"Google OAuth callback failed",
+		`action="/auth/demo"`,
+		"Local / Demo Developer Sign-In",
+	)
+}
+
+func TestOnboardingPageForUserAndExamStream(t *testing.T) {
+	user := &domain.User{
+		ID:    "usr-2",
+		Name:  "Grace Hopper",
+		Email: "grace@athena.dev",
+	}
+	skills := []domain.SkillNode{
+		{ID: 1, Name: "Python"},
+		{ID: 2, Name: "Go"},
+		{ID: 3, Name: "Rust"},
+	}
+
+	html := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.OnboardingPageForUser(user, skills, nil).Render(ctx, w)
+	})
+	assertContainsAll(t, html,
+		"Grace Hopper",
+		"grace@athena.dev",
+		`name="name"`,
+		`name="email"`,
+		`name="experience"`,
+		`name="focus_field"`,
+		"Backend",
+		"Data / ML",
+		`name="industry"`,
+		"FinTech",
+		"AI / Developer Tools",
+		`name="current_stack"`,
+		`name="custom_stack"`,
+		`name="target_language"`,
+		`id="target-language-options"`,
+		`name="target_goal"`,
+		`name="target_docs"`,
+		`hx-post="/api/exams/generate"`,
+		`hx-post="/api/paths/generate"`,
+		`hx-target="#generation-area"`,
+		`hx-swap="innerHTML"`,
+		"Take AI Diagnostic Exam",
+		"Skip Exam &amp; Generate Path Directly",
+	)
+
+	streamHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.ExamStreamPanel("job-88", "exam-55").Render(ctx, w)
+	})
+	assertContainsAll(t, streamHTML,
+		`id="exam-stream-panel"`,
+		`hx-ext="sse"`,
+		`sse-connect="/api/jobs/job-88/stream"`,
+		`sse-close="done"`,
+		`sse-swap="thought"`,
+		`sse-swap="artifact"`,
+		`sse-swap="error"`,
+		`sse-swap="done"`,
+		"exam-55",
+	)
+
+	bannerHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.ExamReadyBanner("exam-55").Render(ctx, w)
+	})
+	assertContainsAll(t, bannerHTML,
+		`href="/exams/exam-55"`,
+		"Start Diagnostic Exam",
+	)
+}
+
+func TestExamPageAndExamResultPage(t *testing.T) {
+	user := &domain.User{
+		ID:    "usr-3",
+		Name:  "Linus Torvalds",
+		Email: "linus@athena.dev",
+	}
+	profile := domain.SkillProfile{
+		ID:             "prof-9",
+		UserID:         "usr-3",
+		Name:           "Linus Torvalds",
+		Email:          "linus@athena.dev",
+		FocusField:     "Backend",
+		Industry:       "AI / Developer Tools",
+		TargetLanguage: "Go",
+		Experience:     "Staff / Principal Engineer (8+ yrs)",
+		CurrentStack:   []string{"C", "Python"},
+		TargetGoal:     "High-throughput Go services",
+	}
+	exam := domain.DiagnosticExam{
+		ID:             "exam-77",
+		ProfileID:      "prof-9",
+		TargetLanguage: "Go",
+		Summary:        "Evaluates concurrency, interfaces, and algorithmic reasoning in Go.",
+		Questions: []domain.ExamQuestion{
+			{
+				ID:         "q1",
+				Category:   domain.ExamCategoryGeneral,
+				Concept:    "Go Interfaces",
+				Difficulty: "foundational",
+				Prompt:     "How are interfaces satisfied in Go?",
+				Options:    []string{"Implicitly by implementing methods", "Explicitly with implements keyword"},
+			},
+			{
+				ID:          "q2",
+				Category:    domain.ExamCategoryCoding,
+				Concept:     "Context Cancellation",
+				Difficulty:  "intermediate",
+				Prompt:      "Implement a worker loop that stops cleanly when ctx is cancelled.",
+				StarterCode: "func run(ctx context.Context) error {\n\treturn nil\n}",
+			},
+			{
+				ID:          "q3",
+				Category:    domain.ExamCategoryAlgorithmic,
+				Concept:     "Bounded Concurrency",
+				Difficulty:  "advanced",
+				Prompt:      "Design a bounded worker pool that preserves input order.",
+				StarterCode: "func mapOrdered(inputs []int, workers int) []int {\n\treturn nil\n}",
+			},
+		},
+	}
+
+	examHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.ExamPage(user, profile, exam).Render(ctx, w)
+	})
+	assertContainsAll(t, examHTML,
+		"Go Readiness Assessment",
+		"Evaluates concurrency, interfaces, and algorithmic reasoning in Go.",
+		`action="/api/exams/exam-77/submit"`,
+		"General",
+		"Coding",
+		"Algorithmic",
+		`name="answer_q1"`,
+		`name="notes_q1"`,
+		"Implicitly by implementing methods",
+		`name="answer_q2"`,
+		"func run(ctx context.Context) error",
+		`name="answer_q3"`,
+		"func mapOrdered(inputs []int, workers int) []int",
+		"Submit Exam for AI Evaluation",
+	)
+
+	result := domain.ExamResult{
+		ExamID:           "exam-77",
+		ProfileID:        "prof-9",
+		OverallScore:     78,
+		ReadinessSummary: "Strong grasp of Go interfaces; needs practice with cancellation and bounded pools.",
+		KnownConcepts:    []string{"Go Interfaces"},
+		MissingConcepts:  []string{"Context Cancellation", "Bounded Concurrency"},
+		RecommendedFocus: "Focus on context propagation and worker pool patterns.",
+		ConceptMastery: []domain.ConceptMastery{
+			{Concept: "Go Interfaces", Level: domain.MasteryMastered, Score: 100, Evidence: "Correctly identified implicit satisfaction."},
+			{Concept: "Context Cancellation", Level: domain.MasteryPartial, Score: 65, Evidence: "Handled Done channel but missed timer cleanup."},
+			{Concept: "Bounded Concurrency", Level: domain.MasteryMissing, Score: 30, Evidence: "Did not bound goroutine fan-out."},
+		},
+		QuestionFeedback: []domain.QuestionFeedback{
+			{QuestionID: "q1", Concept: "Go Interfaces", Category: domain.ExamCategoryGeneral, Score: 100, Passed: true, Feedback: "Spot on."},
+			{QuestionID: "q2", Concept: "Context Cancellation", Category: domain.ExamCategoryCoding, Score: 65, Passed: false, Feedback: "Add defer cancel() and check ctx.Err()."},
+		},
+	}
+
+	resultHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.ExamResultPage(user, profile, exam, result, true).Render(ctx, w)
+	})
+	assertContainsAll(t, resultHTML,
+		"Deterministic Fallback Grading Active",
+		"78%",
+		"Strong grasp of Go interfaces; needs practice with cancellation and bounded pools.",
+		"What You Already Know (Will Skip)",
+		"Go Interfaces",
+		"Remaining Gaps to Master",
+		"Context Cancellation",
+		"Bounded Concurrency",
+		"Mastered",
+		"Partial",
+		"Missing",
+		"Correctly identified implicit satisfaction.",
+		"Add defer cancel() and check ctx.Err().",
+		"Generate My Tailored Learning Path",
+		`hx-post="/api/exams/exam-77/plan"`,
+		`hx-target="#plan-generation-area"`,
+		`hx-swap="innerHTML"`,
+		`id="plan-generation-area"`,
+	)
+}

@@ -1,6 +1,14 @@
 package ui
 
+import "athena/internal/domain"
+
 templ Layout(title string) {
+	@LayoutWithUser(title, nil) {
+		{ children... }
+	}
+}
+
+templ LayoutWithUser(title string, user *domain.User) {
 	<!DOCTYPE html>
 	<html lang="en" class="dark">
 		<head>
@@ -23,10 +31,38 @@ templ Layout(title string) {
 							<span class="block text-[11px] font-mono text-slate-400">Adaptive Learning Path Engine</span>
 						</div>
 					</a>
-					<nav class="flex items-center gap-4 text-xs font-medium text-slate-400">
+					<nav class="flex items-center gap-3 text-xs font-medium text-slate-400">
 						<a href="/" class="rounded-md px-2.5 py-1.5 hover:bg-slate-900 hover:text-slate-100 transition-colors">
 							New Path
 						</a>
+						if user != nil {
+							<div class="flex items-center gap-2.5 pl-2 border-l border-slate-800">
+								<div class="flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1">
+									<span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+									<div class="leading-tight">
+										<span class="text-xs font-medium text-slate-100">{ user.Name }</span>
+										if user.Email != "" {
+											<span class="hidden sm:inline ml-1.5 font-mono text-[11px] text-slate-400">{ user.Email }</span>
+										}
+									</div>
+								</div>
+								<form method="POST" action="/auth/logout" class="inline">
+									<button
+										type="submit"
+										class="rounded-md border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-700 hover:bg-slate-800 hover:text-slate-100 transition-colors"
+									>
+										Sign Out
+									</button>
+								</form>
+							</div>
+						} else {
+							<a
+								href="/login"
+								class="rounded-md border border-indigo-500/40 bg-indigo-500/15 px-3 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 hover:text-white transition-colors"
+							>
+								Sign In
+							</a>
+						}
 					</nav>
 				</div>
 			</header>
