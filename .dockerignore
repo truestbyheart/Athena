@@ -1,0 +1,12 @@
+.git
+.githooks
+.agents
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+data/
+bin/
+tmp/
+.DS_Store

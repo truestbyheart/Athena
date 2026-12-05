@@ -67,6 +67,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** tagged `Decision: D2`
 - **Looking back:** Eliminates "works on my machine" issues for judges and CI.
 
+### D3. Stdlib domain validation & deterministic `skills.json` fallback (Wave 0)
+
+- **When:** day 1
+- **Area:** architecture / domain
+- **Context:** Needed to lock shared Go domain contracts, env config, and `skills.json` queries before parallel Wave 1 branches start, while guaranteeing graceful degradation if `agy` fails or times out.
+- **Options considered:** (1) Reflection-based `validator/v10` + central interfaces package; (2) Concrete structs with explicit `Validate()` methods, consumer-site interfaces, and a deterministic `SkillGraph.DeterministicGapFallback`.
+- **Choice:** Pure-Go `Validate()` methods on concrete domain structs, `config.Config` excluding secrets, and deterministic `skills.json` gap fallback.
+- **Why:** Zero external deps in Wave 0, idiomatic Go error messages for `schema-self-healer`, and offline-safe fallback when LLM calls fail. Trade-off: manual validation checks per struct.
+- **Agent's role:** Coding agent scaffolded Wave 0 (`go.mod`, `internal/config`, `internal/domain`, `.dockerignore`, `.env.example`) and verified via `./scripts/check.sh all`.
+- **Commits:** tagged `Decision: D3`
+- **Looking back:** Clean contract boundary for parallel Wave 1 branches.
+
 ---
 
 ### Example

@@ -35,7 +35,7 @@ case "$MODE" in
     CMD="go build ./..."
     ;;
   all)
-    CMD="if find . -name '*.templ' -not -path './.git/*' | grep -q .; then templ generate; fi && go vet ./... && go test -race ./..."
+    CMD="if find . -name '*.templ' -not -path './.git/*' -not -path './.agents/*' | grep -q .; then templ generate; fi && go vet ./... && go test -race ./..."
     ;;
   *)
     echo "Usage: $0 [all|templ|vet|test|build]" >&2
@@ -49,4 +49,4 @@ docker run --rm \
   -v athena-go-build-cache:/root/.cache/go-build \
   -w /workspace \
   "$IMAGE_NAME" \
-  bash -lc "$CMD"
+  bash -c "$CMD"
