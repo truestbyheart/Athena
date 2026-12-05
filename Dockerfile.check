@@ -1,6 +1,6 @@
 # Reproducible container environment for Athena sanity checks
 # Uses Debian bookworm (includes gcc required by `go test -race`).
-FROM golang:1.24-bookworm
+FROM golang:1.26-bookworm
 
 WORKDIR /workspace
 
