@@ -85,6 +85,7 @@ func TestExchangeAndFetchUser_MockEndpoints(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(map[string]string{
 			"access_token": "mock-access-token",
 			"token_type":   "Bearer",
+			"scope":        "openid email profile " + auth.GeminiRetrieverScope,
 		})
 	})
 	mux.HandleFunc("GET /userinfo", func(w http.ResponseWriter, r *http.Request) {
@@ -93,11 +94,12 @@ func TestExchangeAndFetchUser_MockEndpoints(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]string{
-			"sub":     "10987654321",
-			"name":    "Ada Lovelace",
-			"email":   "Ada@Example.com",
-			"picture": "https://example.com/ada.png",
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"sub":            "10987654321",
+			"name":           "Ada Lovelace",
+			"email":          "Ada@Example.com",
+			"email_verified": true,
+			"picture":        "https://example.com/ada.png",
 		})
 	})
 

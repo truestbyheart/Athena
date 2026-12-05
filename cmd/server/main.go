@@ -64,8 +64,17 @@ func run() error {
 		RedirectURL:        cfg.GoogleRedirectURL,
 		IncludeGeminiScope: cfg.GoogleIncludeGeminiScope,
 		SessionSecret:      config.SessionSecret(),
+		SecureCookies:      strings.HasPrefix(strings.ToLower(cfg.GoogleRedirectURL), "https://"),
 	}
 	appServer.SetAuth(authMgr, cfg.AGYAuthMode)
+
+	if cfg.AGYAuthMode == "google_subscription" {
+		if home, err := os.UserHomeDir(); err == nil {
+			if _, statErr := os.Stat(home + "/.gemini"); statErr != nil {
+				slog.Warn("agy google_subscription mode active but ~/.gemini credentials directory not found; agy runs may fall back", "home", home)
+			}
+		}
+	}
 
 	httpSrv := &http.Server{
 		Addr:              cfg.Addr(),

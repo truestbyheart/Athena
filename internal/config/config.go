@@ -1,10 +1,18 @@
 package config
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"strings"
+	"sync"
 	"time"
+)
+
+var (
+	ephemeralSecretOnce sync.Once
+	ephemeralSecret     string
 )
 
 // Config holds runtime settings for Athena.
@@ -26,6 +34,7 @@ type Config struct {
 	GoogleClientID           string
 	GoogleRedirectURL        string
 	GoogleIncludeGeminiScope bool
+	AllowDemoLogin           bool
 	LogLevel                 string
 	LogFormat                string
 }
@@ -50,6 +59,17 @@ func Load() (Config, error) {
 		GoogleIncludeGeminiScope: strings.ToLower(envOr("GOOGLE_INCLUDE_GEMINI_SCOPE", "true")) != "false",
 		LogLevel:                 strings.ToLower(envOr("LOG_LEVEL", "info")),
 		LogFormat:                strings.ToLower(envOr("LOG_FORMAT", "text")),
+	}
+
+	if rawDemo := strings.TrimSpace(os.Getenv("ALLOW_DEMO_LOGIN")); rawDemo != "" {
+		cfg.AllowDemoLogin = strings.EqualFold(rawDemo, "true") || rawDemo == "1"
+	} else {
+		// Default demo login ON only when Google OAuth is not configured.
+		cfg.AllowDemoLogin = !cfg.GoogleOAuthEnabled()
+	}
+
+	if cfg.GoogleOAuthEnabled() && strings.TrimSpace(os.Getenv("SESSION_SECRET")) == "" {
+		return Config{}, fmt.Errorf("SESSION_SECRET is required when Google OAuth is enabled")
 	}
 
 	switch cfg.AGYAuthMode {
@@ -103,12 +123,20 @@ func GoogleClientSecret() string {
 }
 
 // SessionSecret reads SESSION_SECRET directly from the environment, falling back
-// to an ephemeral process-local default for local/demo runs.
+// to a cryptographically random ephemeral secret generated once per process.
 func SessionSecret() string {
 	if v := strings.TrimSpace(os.Getenv("SESSION_SECRET")); v != "" {
 		return v
 	}
-	return "athena-local-dev-session-secret"
+	ephemeralSecretOnce.Do(func() {
+		var b [32]byte
+		if _, err := rand.Read(b[:]); err != nil {
+			ephemeralSecret = fmt.Sprintf("ephemeral-%d", time.Now().UnixNano())
+			return
+		}
+		ephemeralSecret = hex.EncodeToString(b[:])
+	})
+	return ephemeralSecret
 }
 
 func envOr(key, fallback string) string {
