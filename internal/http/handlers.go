@@ -1,0 +1,743 @@
+package http
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	stdhttp "net/http"
+	"os/exec"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/a-h/templ"
+
+	"athena/internal/agent"
+	"athena/internal/domain"
+	"athena/internal/repo"
+	"athena/internal/ui"
+)
+
+const persistTimeout = 10 * time.Second
+
+func (s *Server) handleHealthz(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	agyStatus := "ok"
+	if _, err := exec.LookPath(s.agyBin); err != nil {
+		agyStatus = "missing"
+	}
+
+	dbStatus := "ok"
+	statusCode := stdhttp.StatusOK
+	overallStatus := "ok"
+	if s.repo == nil || s.repo.DB() == nil {
+		dbStatus = "error"
+		overallStatus = "error"
+		statusCode = stdhttp.StatusServiceUnavailable
+	} else if err := s.repo.DB().PingContext(r.Context()); err != nil {
+		slog.Error("healthz db ping failed", "err", err)
+		dbStatus = "error"
+		overallStatus = "error"
+		statusCode = stdhttp.StatusServiceUnavailable
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(statusCode)
+	_ = json.NewEncoder(w).Encode(map[string]string{
+		"status": overallStatus,
+		"db":     dbStatus,
+		"agy":    agyStatus,
+	})
+}
+
+func (s *Server) handleOnboarding(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	paths, err := s.repo.ListPaths(r.Context())
+	if err != nil {
+		slog.Error("list paths for onboarding", "err", err)
+		stdhttp.Error(w, "failed to load learning paths", stdhttp.StatusInternalServerError)
+		return
+	}
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.OnboardingPage(s.graph.All(), paths))
+}
+
+func (s *Server) handleGeneratePath(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	if err := r.ParseForm(); err != nil {
+		renderComponent(r.Context(), w, stdhttp.StatusBadRequest, ui.ErrorBanner("Invalid form submission.", false))
+		return
+	}
+
+	stack := collectStackSkills(r.Form["current_stack"], r.FormValue("custom_stack"))
+	now := time.Now().UTC()
+	profile := domain.SkillProfile{
+		ID:           newID("prof"),
+		CurrentStack: stack,
+		Experience:   strings.TrimSpace(r.FormValue("experience")),
+		TargetGoal:   strings.TrimSpace(r.FormValue("target_goal")),
+		TargetDocs:   strings.TrimSpace(r.FormValue("target_docs")),
+		CreatedAt:    now,
+		UpdatedAt:    now,
+	}
+
+	if err := profile.Validate(); err != nil {
+		renderComponent(r.Context(), w, stdhttp.StatusBadRequest, ui.ErrorBanner(err.Error(), false))
+		return
+	}
+
+	if err := s.repo.SaveProfile(r.Context(), profile); err != nil {
+		slog.Error("save profile", "profile_id", profile.ID, "err", err)
+		renderComponent(r.Context(), w, stdhttp.StatusInternalServerError, ui.ErrorBanner("Failed to save skill profile.", false))
+		return
+	}
+
+	jobID := newID("job")
+	pathID := jobID
+	s.registerJob(jobID, profile.ID, pathID)
+
+	s.wg.Add(1)
+	go s.runGenerationJob(jobID, pathID, profile)
+
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LiveStreamPanel(jobID, pathID))
+}
+
+func (s *Server) runGenerationJob(jobID, pathID string, profile domain.SkillProfile) {
+	defer s.wg.Done()
+
+	bgCtx, cancel := s.newBackgroundContext()
+	defer cancel()
+
+	gaps, lp, usedFallback, err := s.runner.GeneratePath(bgCtx, profile.ID, jobID, profile, s.graph)
+	if err != nil {
+		slog.Error("generate path failed", "job_id", jobID, "err", err)
+		if s.broker != nil {
+			s.broker.Publish(domain.AgentEvent{
+				JobID:     jobID,
+				Type:      domain.EventError,
+				Payload:   err.Error(),
+				Timestamp: time.Now().UTC(),
+			})
+		}
+		s.completeJob(jobID, true)
+		if s.broker != nil {
+			s.broker.Publish(domain.AgentEvent{
+				JobID:     jobID,
+				Type:      domain.EventDone,
+				Payload:   "error",
+				Timestamp: time.Now().UTC(),
+			})
+		}
+		return
+	}
+
+	lp.ID = pathID
+	lp.ProfileID = profile.ID
+	lp.RecalculateTotalMins()
+	gaps.RecalculateCounts()
+
+	saveCtx, saveCancel := context.WithTimeout(context.Background(), persistTimeout)
+	defer saveCancel()
+
+	if err := s.repo.SaveGapAnalysis(saveCtx, profile.ID, gaps); err != nil {
+		slog.Error("save gap analysis", "job_id", jobID, "profile_id", profile.ID, "err", err)
+	}
+	if err := s.repo.SavePath(saveCtx, lp); err != nil {
+		slog.Error("save learning path", "job_id", jobID, "path_id", pathID, "err", err)
+	}
+
+	s.completeJob(jobID, usedFallback)
+
+	if s.broker != nil {
+		s.broker.Publish(domain.AgentEvent{
+			JobID:     jobID,
+			Type:      domain.EventDone,
+			Payload:   "persisted",
+			Timestamp: time.Now().UTC(),
+		})
+	}
+}
+
+func (s *Server) handleJobStream(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	flusher, ok := w.(stdhttp.Flusher)
+	if !ok {
+		stdhttp.Error(w, "streaming unsupported", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	jobID := strings.TrimSpace(r.PathValue("id"))
+	meta, exists := s.getJob(jobID)
+	if !exists {
+		stdhttp.Error(w, "job not found", stdhttp.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("X-Accel-Buffering", "no")
+
+	if meta.done {
+		_ = writeSSEComponent(r.Context(), w, flusher, "done", ui.StreamDoneBanner(meta.pathID))
+		return
+	}
+
+	events, unsub := s.broker.Subscribe(jobID)
+	defer unsub()
+
+	// Re-check completion after subscribing so fast jobs that finished before
+	// Subscribe() never hang the SSE connection.
+	if latest, ok := s.getJob(jobID); ok && latest.done {
+		_ = writeSSEComponent(r.Context(), w, flusher, "done", ui.StreamDoneBanner(latest.pathID))
+		return
+	}
+
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case ev, ok := <-events:
+			if !ok {
+				if !waitForDone(r.Context(), meta.doneCh) {
+					return
+				}
+				_ = writeSSEComponent(r.Context(), w, flusher, "done", ui.StreamDoneBanner(meta.pathID))
+				return
+			}
+
+			switch ev.Type {
+			case domain.EventThought:
+				if err := writeSSEComponent(r.Context(), w, flusher, "thought", ui.ThoughtLine(ev.Payload)); err != nil {
+					return
+				}
+			case domain.EventArtifact:
+				comp, ok := renderArtifactComponent(meta, ev.ArtifactName, ev.Payload)
+				if !ok {
+					continue
+				}
+				if err := writeSSEComponent(r.Context(), w, flusher, "artifact", comp); err != nil {
+					return
+				}
+			case domain.EventError:
+				if err := writeSSEComponent(r.Context(), w, flusher, "error", ui.ErrorBanner(ev.Payload, true)); err != nil {
+					return
+				}
+			case domain.EventDone:
+				if !waitForDone(r.Context(), meta.doneCh) {
+					return
+				}
+				_ = writeSSEComponent(r.Context(), w, flusher, "done", ui.StreamDoneBanner(meta.pathID))
+				return
+			}
+		}
+	}
+}
+
+func (s *Server) handleDashboard(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	pathID := strings.TrimSpace(r.PathValue("path_id"))
+	lp, err := s.repo.GetPath(r.Context(), pathID)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			stdhttp.Error(w, "learning path not found", stdhttp.StatusNotFound)
+			return
+		}
+		slog.Error("get learning path", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to load learning path", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	var profile domain.SkillProfile
+	var ga domain.GapAnalysis
+	if lp.ProfileID != "" {
+		if p, err := s.repo.GetProfile(r.Context(), lp.ProfileID); err == nil {
+			profile = p
+		} else if !errors.Is(err, repo.ErrNotFound) {
+			slog.Error("get profile for dashboard", "profile_id", lp.ProfileID, "err", err)
+		}
+
+		if g, err := s.repo.GetGapAnalysis(r.Context(), lp.ProfileID); err == nil {
+			ga = g
+		} else if !errors.Is(err, repo.ErrNotFound) {
+			slog.Error("get gap analysis for dashboard", "profile_id", lp.ProfileID, "err", err)
+		}
+	}
+
+	frictions, err := s.repo.ListFrictionLogs(r.Context(), pathID)
+	if err != nil {
+		slog.Error("list friction logs", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to load friction logs", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	preStandup := domain.NextPreStandupSteps(lp, 20)
+	notice := strings.TrimSpace(r.URL.Query().Get("notice"))
+	if notice == "" {
+		if meta, ok := s.getJob(pathID); ok && meta.fallback {
+			notice = "Generated with deterministic fallback because the agy runtime was unavailable."
+		}
+	}
+
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.DashboardPage(profile, ga, lp, preStandup, frictions, notice))
+}
+
+func (s *Server) handleAddGapSkill(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	profileID := strings.TrimSpace(r.PathValue("profile_id"))
+	if err := r.ParseForm(); err != nil {
+		stdhttp.Error(w, "invalid form data", stdhttp.StatusBadRequest)
+		return
+	}
+
+	concept := strings.TrimSpace(r.FormValue("concept"))
+	status := domain.ConceptStatus(strings.ToLower(strings.TrimSpace(r.FormValue("status"))))
+	if status == "" {
+		status = domain.ConceptStatusLearn
+	}
+	reason := strings.TrimSpace(r.FormValue("reason"))
+	if reason == "" {
+		reason = "Manually added by learner."
+	}
+
+	estimatedMins := 20
+	switch status {
+	case domain.ConceptStatusSkip:
+		estimatedMins = 0
+	case domain.ConceptStatusDiff:
+		estimatedMins = 15
+	}
+
+	item := domain.ConceptDiff{
+		Concept:       concept,
+		Status:        status,
+		MappedFrom:    strings.TrimSpace(r.FormValue("mapped_from")),
+		Reason:        reason,
+		EstimatedMins: estimatedMins,
+		Manual:        true,
+	}
+	if err := item.Validate(); err != nil {
+		stdhttp.Error(w, err.Error(), stdhttp.StatusBadRequest)
+		return
+	}
+
+	ga, err := s.repo.AddGapSkill(r.Context(), profileID, item)
+	if err != nil {
+		slog.Error("add gap skill", "profile_id", profileID, "concept", concept, "err", err)
+		stdhttp.Error(w, "failed to add gap skill", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.GapSummaryCard(profileID, ga))
+}
+
+func (s *Server) handleRemoveGapSkill(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	profileID := strings.TrimSpace(r.PathValue("profile_id"))
+	concept := strings.TrimSpace(r.URL.Query().Get("concept"))
+	if concept == "" {
+		stdhttp.Error(w, "concept query parameter is required", stdhttp.StatusBadRequest)
+		return
+	}
+
+	ga, err := s.repo.RemoveGapSkill(r.Context(), profileID, concept)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			stdhttp.Error(w, "gap concept not found", stdhttp.StatusNotFound)
+			return
+		}
+		slog.Error("remove gap skill", "profile_id", profileID, "concept", concept, "err", err)
+		stdhttp.Error(w, "failed to remove gap skill", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.GapSummaryCard(profileID, ga))
+}
+
+func (s *Server) handleUpdateStepStatus(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	pathID := strings.TrimSpace(r.PathValue("id"))
+	stepID := strings.TrimSpace(r.PathValue("step_id"))
+	if err := r.ParseForm(); err != nil {
+		stdhttp.Error(w, "invalid form data", stdhttp.StatusBadRequest)
+		return
+	}
+
+	status := domain.StepStatus(strings.TrimSpace(r.FormValue("status")))
+	switch status {
+	case domain.StepPending, domain.StepInProgress, domain.StepCompleted, domain.StepSkipped:
+	default:
+		stdhttp.Error(w, fmt.Sprintf("invalid status %q", status), stdhttp.StatusBadRequest)
+		return
+	}
+
+	if err := s.repo.UpdateStepStatus(r.Context(), pathID, stepID, status); err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			stdhttp.Error(w, "step not found", stdhttp.StatusNotFound)
+			return
+		}
+		slog.Error("update step status", "path_id", pathID, "step_id", stepID, "err", err)
+		stdhttp.Error(w, "failed to update step status", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	lp, err := s.repo.GetPath(r.Context(), pathID)
+	if err != nil {
+		slog.Error("reload path after status update", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to reload learning path", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LearningTimeline(lp))
+}
+
+func (s *Server) handleReorderSteps(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	pathID := strings.TrimSpace(r.PathValue("id"))
+	if err := r.ParseForm(); err != nil {
+		stdhttp.Error(w, "invalid form data", stdhttp.StatusBadRequest)
+		return
+	}
+
+	lp, err := s.repo.GetPath(r.Context(), pathID)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			stdhttp.Error(w, "learning path not found", stdhttp.StatusNotFound)
+			return
+		}
+		slog.Error("get path for reorder", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to load learning path", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	proposedOrder, err := parseProposedOrder(lp.Steps, r.FormValue("order"), r.FormValue("step_id"), r.FormValue("direction"))
+	if err != nil {
+		stdhttp.Error(w, err.Error(), stdhttp.StatusBadRequest)
+		return
+	}
+	proposedOrderCSV := strings.Join(proposedOrder, ",")
+
+	forceRaw := strings.TrimSpace(r.FormValue("force"))
+	force := strings.EqualFold(forceRaw, "true") || forceRaw == "1"
+
+	if !force {
+		justification := strings.TrimSpace(r.FormValue("justification"))
+		result, _, err := s.runner.DebateReorder(r.Context(), lp.ProfileID, lp, proposedOrder, justification)
+		if err != nil {
+			slog.Error("debate reorder failed", "path_id", pathID, "err", err)
+			stdhttp.Error(w, "failed to evaluate reorder", stdhttp.StatusInternalServerError)
+			return
+		}
+		if !result.Approved {
+			renderComponent(r.Context(), w, stdhttp.StatusOK, ui.MentorDebateDrawer(pathID, proposedOrderCSV, result))
+			return
+		}
+	}
+
+	if err := s.repo.ReorderSteps(r.Context(), pathID, proposedOrder); err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			stdhttp.Error(w, "learning path not found", stdhttp.StatusNotFound)
+			return
+		}
+		slog.Error("reorder steps", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to reorder steps", stdhttp.StatusBadRequest)
+		return
+	}
+
+	updated, err := s.repo.GetPath(r.Context(), pathID)
+	if err != nil {
+		slog.Error("reload path after reorder", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to reload learning path", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("HX-Retarget", "#learning-timeline")
+	w.Header().Set("HX-Reswap", "outerHTML")
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LearningTimeline(updated))
+}
+
+func (s *Server) handleVerifyStep(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	pathID := strings.TrimSpace(r.PathValue("id"))
+	stepID := strings.TrimSpace(r.PathValue("step_id"))
+	if err := r.ParseForm(); err != nil {
+		stdhttp.Error(w, "invalid form data", stdhttp.StatusBadRequest)
+		return
+	}
+
+	lp, err := s.repo.GetPath(r.Context(), pathID)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			stdhttp.Error(w, "learning path not found", stdhttp.StatusNotFound)
+			return
+		}
+		slog.Error("get path for verify", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to load learning path", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	step, ok := findStepByID(lp.Steps, stepID)
+	if !ok {
+		stdhttp.Error(w, "step not found", stdhttp.StatusNotFound)
+		return
+	}
+
+	answer := r.FormValue("answer")
+	result, _, err := s.runner.TestSkill(r.Context(), lp.ProfileID, step, answer)
+	if err != nil {
+		slog.Error("test skill failed", "path_id", pathID, "step_id", stepID, "err", err)
+		stdhttp.Error(w, "failed to evaluate answer", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.SkillTestCard(result))
+}
+
+func (s *Server) handleRecalibratePath(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	pathID := strings.TrimSpace(r.PathValue("id"))
+	if err := r.ParseForm(); err != nil {
+		stdhttp.Error(w, "invalid form data", stdhttp.StatusBadRequest)
+		return
+	}
+
+	missedDays, err := strconv.Atoi(strings.TrimSpace(r.FormValue("missed_days")))
+	if err != nil || missedDays < 0 {
+		stdhttp.Error(w, "missed_days must be a non-negative integer", stdhttp.StatusBadRequest)
+		return
+	}
+
+	lp, err := s.repo.GetPath(r.Context(), pathID)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			stdhttp.Error(w, "learning path not found", stdhttp.StatusNotFound)
+			return
+		}
+		slog.Error("get path for recalibrate", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to load learning path", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	recalibrated, _ := domain.RecalibratePath(lp, missedDays)
+	if err := s.repo.SavePath(r.Context(), recalibrated); err != nil {
+		slog.Error("save recalibrated path", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to save recalibrated path", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LearningTimeline(recalibrated))
+}
+
+func (s *Server) handleLogFriction(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	pathID := strings.TrimSpace(r.PathValue("id"))
+	stepID := strings.TrimSpace(r.PathValue("step_id"))
+	if err := r.ParseForm(); err != nil {
+		stdhttp.Error(w, "invalid form data", stdhttp.StatusBadRequest)
+		return
+	}
+
+	blocker := strings.TrimSpace(r.FormValue("blocker"))
+	if blocker == "" {
+		stdhttp.Error(w, "blocker is required", stdhttp.StatusBadRequest)
+		return
+	}
+
+	lp, err := s.repo.GetPath(r.Context(), pathID)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			stdhttp.Error(w, "learning path not found", stdhttp.StatusNotFound)
+			return
+		}
+		slog.Error("get path for friction", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to load learning path", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	step, ok := findStepByID(lp.Steps, stepID)
+	if !ok {
+		stdhttp.Error(w, "step not found", stdhttp.StatusNotFound)
+		return
+	}
+
+	hint, _, err := s.runner.UnblockFriction(r.Context(), lp.ProfileID, step, blocker)
+	if err != nil {
+		slog.Error("unblock friction failed", "path_id", pathID, "step_id", stepID, "err", err)
+		stdhttp.Error(w, "failed to generate unblock hint", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	entry := domain.FrictionLog{
+		ID:        newID("fric"),
+		PathID:    pathID,
+		StepID:    stepID,
+		Blocker:   blocker,
+		Hint:      hint,
+		CreatedAt: time.Now().UTC(),
+	}
+	if err := s.repo.SaveFrictionLog(r.Context(), entry); err != nil {
+		slog.Error("save friction log", "path_id", pathID, "step_id", stepID, "err", err)
+		stdhttp.Error(w, "failed to save friction log", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	logs, err := s.repo.ListFrictionLogs(r.Context(), pathID)
+	if err != nil {
+		slog.Error("list friction logs after save", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to load friction logs", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.FrictionList(logs))
+}
+
+func renderComponent(ctx context.Context, w stdhttp.ResponseWriter, statusCode int, c templ.Component) {
+	var buf bytes.Buffer
+	if err := c.Render(ctx, &buf); err != nil {
+		slog.Error("render templ component", "err", err)
+		stdhttp.Error(w, "render error", stdhttp.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(statusCode)
+	if _, err := w.Write(buf.Bytes()); err != nil {
+		slog.Error("write rendered component", "err", err)
+	}
+}
+
+func writeSSEComponent(ctx context.Context, w stdhttp.ResponseWriter, flusher stdhttp.Flusher, eventName string, c templ.Component) error {
+	var buf bytes.Buffer
+	if err := c.Render(ctx, &buf); err != nil {
+		return fmt.Errorf("render sse component %q: %w", eventName, err)
+	}
+
+	normalized := strings.ReplaceAll(buf.String(), "\r\n", "\n")
+	lines := strings.Split(normalized, "\n")
+
+	var frame bytes.Buffer
+	fmt.Fprintf(&frame, "event: %s\n", eventName)
+	for _, line := range lines {
+		fmt.Fprintf(&frame, "data: %s\n", line)
+	}
+	frame.WriteByte('\n')
+
+	if _, err := w.Write(frame.Bytes()); err != nil {
+		return fmt.Errorf("write sse frame %q: %w", eventName, err)
+	}
+	flusher.Flush()
+	return nil
+}
+
+func renderArtifactComponent(meta jobMeta, artifactName, payload string) (templ.Component, bool) {
+	switch artifactName {
+	case agent.ArtifactGaps:
+		var ga domain.GapAnalysis
+		if err := json.Unmarshal([]byte(payload), &ga); err != nil {
+			slog.Error("decode gaps artifact for sse", "err", err)
+			return nil, false
+		}
+		ga.RecalculateCounts()
+		return ui.GapSummaryCard(meta.profileID, ga), true
+	case agent.ArtifactLearningPath:
+		var lp domain.LearningPath
+		if err := json.Unmarshal([]byte(payload), &lp); err != nil {
+			slog.Error("decode learning path artifact for sse", "err", err)
+			return nil, false
+		}
+		if strings.TrimSpace(lp.ID) == "" {
+			lp.ID = meta.pathID
+		}
+		if strings.TrimSpace(lp.ProfileID) == "" {
+			lp.ProfileID = meta.profileID
+		}
+		lp.RecalculateTotalMins()
+		return ui.LearningTimeline(lp), true
+	default:
+		return nil, false
+	}
+}
+
+func waitForDone(ctx context.Context, doneCh <-chan struct{}) bool {
+	if doneCh == nil {
+		return true
+	}
+	select {
+	case <-doneCh:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
+func collectStackSkills(selected []string, customCSV string) []string {
+	seen := make(map[string]struct{}, len(selected)+4)
+	out := make([]string, 0, len(selected)+4)
+
+	add := func(raw string) {
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" {
+			return
+		}
+		key := strings.ToLower(trimmed)
+		if _, dup := seen[key]; dup {
+			return
+		}
+		seen[key] = struct{}{}
+		out = append(out, trimmed)
+	}
+
+	for _, s := range selected {
+		add(s)
+	}
+	for _, part := range strings.Split(customCSV, ",") {
+		add(part)
+	}
+	return out
+}
+
+func parseProposedOrder(steps []domain.LearningStep, orderCSV, stepID, direction string) ([]string, error) {
+	if trimmed := strings.TrimSpace(orderCSV); trimmed != "" {
+		parts := strings.Split(trimmed, ",")
+		out := make([]string, 0, len(parts))
+		for _, p := range parts {
+			if id := strings.TrimSpace(p); id != "" {
+				out = append(out, id)
+			}
+		}
+		if len(out) == 0 {
+			return nil, errors.New("order must contain at least one step id")
+		}
+		return out, nil
+	}
+
+	stepID = strings.TrimSpace(stepID)
+	direction = strings.ToLower(strings.TrimSpace(direction))
+	if stepID == "" || direction == "" {
+		return nil, errors.New("order or step_id+direction is required")
+	}
+
+	idx := -1
+	out := make([]string, len(steps))
+	for i, step := range steps {
+		out[i] = step.ID
+		if step.ID == stepID {
+			idx = i
+		}
+	}
+	if idx < 0 {
+		return nil, fmt.Errorf("unknown step_id %q", stepID)
+	}
+
+	switch direction {
+	case "up":
+		if idx > 0 {
+			out[idx-1], out[idx] = out[idx], out[idx-1]
+		}
+	case "down":
+		if idx < len(out)-1 {
+			out[idx], out[idx+1] = out[idx+1], out[idx]
+		}
+	default:
+		return nil, fmt.Errorf("invalid direction %q (must be up or down)", direction)
+	}
+	return out, nil
+}
+
+func findStepByID(steps []domain.LearningStep, stepID string) (domain.LearningStep, bool) {
+	for _, s := range steps {
+		if s.ID == stepID {
+			return s, true
+		}
+	}
+	return domain.LearningStep{}, false
+}
