@@ -17,9 +17,11 @@ Athena is a Go-based learning path engine built for the **Go Beyond Your Stack**
 2. **Preserve git history**: Never squash, rebase, `reset --hard`, `commit --amend` pushed commits, or force-push.
 3. **Decision log**: Record real architectural/tooling decisions in `.worklog/README.md` (`D1`, `D2`, ...) under 200 lines total, and tag corresponding commits with a trailing `Decision: D<N>` line.
 4. **Resilient agent UX**: Every LLM/`agy` integration must degrade gracefully when calls fail or time out.
+5. **Containerized sanity checks only**: Always run `templ generate`, `go vet`, `go test -race`, and `go build` inside Docker via `./scripts/check.sh` — never directly on the host.
 
 ## When to Activate Builder Skills
 - Writing/editing Go code or `go.mod` → `.agents/skills/idiomatic-go-guardrail/SKILL.md`
 - Writing/editing `.templ` files or SSE/HTMX routes → `.agents/skills/templ-htmx-sse-patterns/SKILL.md`
+- Running sanity checks in containers → `.agents/skills/container-sanity-checks/SKILL.md`
 - Finishing any code change → `.agents/skills/verify-before-done/SKILL.md`
 - Logging decisions or committing work → `.agents/skills/worklog-decision-sync/SKILL.md`

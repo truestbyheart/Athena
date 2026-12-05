@@ -75,10 +75,8 @@ if errors:
     sys.exit(1)
 '
 
-# 6. Run go vet if go.mod exists and any Go/templ files are staged
+# 6. Run containerized go vet if go.mod exists and any Go/templ files are staged
 if [[ -f "go.mod" ]] && echo "$staged_files" | grep -qE '\.(go|templ)$'; then
-  if command -v go >/dev/null 2>&1; then
-    echo "pre-commit: running go vet ./..."
-    go vet ./...
-  fi
+  echo "pre-commit: running ./scripts/check.sh vet (containerized)..."
+  ./scripts/check.sh vet
 fi

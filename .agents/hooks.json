@@ -46,7 +46,7 @@
       {
         "type": "command",
         "command": "./hooks/stop-verify-build.sh",
-        "timeout": 60
+        "timeout": 120
       }
     ]
   }

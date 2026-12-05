@@ -54,5 +54,10 @@ if re.search(r"\bgo\s+(get|mod)\b", cmd):
         if re.search(dep, cmd):
             deny(msg)
 
+# 4. Enforce containerized sanity checks (block bare host go test/vet/build and templ generate)
+if not re.search(r"\b(docker|scripts/check\.sh)\b", cmd):
+    if re.search(r"(^|[;&|]\s*)(go\s+(test|vet|build)|templ\s+generate)\b", cmd):
+        deny("Container rule violation: run all sanity checks inside Docker via `./scripts/check.sh [all|templ|vet|test|build]` instead of bare host Go/templ commands.")
+
 allow()
 '
