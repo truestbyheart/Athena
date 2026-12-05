@@ -12,8 +12,25 @@ import (
 )
 
 const schemaSQL = `
+CREATE TABLE IF NOT EXISTS users (
+	id TEXT PRIMARY KEY,
+	google_sub TEXT NOT NULL DEFAULT '',
+	name TEXT NOT NULL,
+	email TEXT NOT NULL UNIQUE,
+	avatar_url TEXT NOT NULL DEFAULT '',
+	gemini_access INTEGER NOT NULL DEFAULT 0,
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS profiles (
 	id TEXT PRIMARY KEY,
+	user_id TEXT NOT NULL DEFAULT '',
+	name TEXT NOT NULL DEFAULT '',
+	email TEXT NOT NULL DEFAULT '',
+	focus_field TEXT NOT NULL DEFAULT '',
+	industry TEXT NOT NULL DEFAULT '',
+	target_language TEXT NOT NULL DEFAULT '',
 	current_stack_json TEXT NOT NULL,
 	skill_levels_json TEXT NOT NULL DEFAULT '{}',
 	experience TEXT NOT NULL,
@@ -74,7 +91,48 @@ CREATE TABLE IF NOT EXISTS friction_logs (
 
 CREATE INDEX IF NOT EXISTS idx_friction_logs_path_created
 	ON friction_logs(path_id, created_at);
+
+CREATE TABLE IF NOT EXISTS diagnostic_exams (
+	id TEXT PRIMARY KEY,
+	profile_id TEXT NOT NULL DEFAULT '',
+	user_id TEXT NOT NULL DEFAULT '',
+	target_language TEXT NOT NULL,
+	summary TEXT NOT NULL DEFAULT '',
+	questions_json TEXT NOT NULL,
+	status TEXT NOT NULL DEFAULT 'pending',
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_diagnostic_exams_profile
+	ON diagnostic_exams(profile_id, created_at);
+
+CREATE INDEX IF NOT EXISTS idx_diagnostic_exams_user
+	ON diagnostic_exams(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS exam_results (
+	exam_id TEXT PRIMARY KEY,
+	profile_id TEXT NOT NULL DEFAULT '',
+	overall_score INTEGER NOT NULL DEFAULT 0,
+	readiness_summary TEXT NOT NULL,
+	known_concepts_json TEXT NOT NULL DEFAULT '[]',
+	missing_concepts_json TEXT NOT NULL DEFAULT '[]',
+	concept_mastery_json TEXT NOT NULL DEFAULT '[]',
+	question_feedback_json TEXT NOT NULL DEFAULT '[]',
+	recommended_focus TEXT NOT NULL DEFAULT '',
+	graded_at TEXT NOT NULL,
+	FOREIGN KEY (exam_id) REFERENCES diagnostic_exams(id) ON DELETE CASCADE
+);
 `
+
+var profileColumnMigrations = []string{
+	"user_id TEXT NOT NULL DEFAULT ''",
+	"name TEXT NOT NULL DEFAULT ''",
+	"email TEXT NOT NULL DEFAULT ''",
+	"focus_field TEXT NOT NULL DEFAULT ''",
+	"industry TEXT NOT NULL DEFAULT ''",
+	"target_language TEXT NOT NULL DEFAULT ''",
+}
 
 // Open opens a pure-Go SQLite database at dsn, configures WAL mode and foreign
 // keys, runs idempotent schema migrations, and returns a ready *Repo.
@@ -133,10 +191,31 @@ func OpenSQLite(ctx context.Context, dsn string) (*sql.DB, error) {
 	return db, nil
 }
 
-// Migrate applies the idempotent Athena SQLite schema.
+// Migrate applies the idempotent Athena SQLite schema and column upgrades.
 func Migrate(ctx context.Context, db *sql.DB) error {
 	if _, err := db.ExecContext(ctx, schemaSQL); err != nil {
 		return fmt.Errorf("exec schema migration: %w", err)
+	}
+	for _, colDef := range profileColumnMigrations {
+		if err := addColumnIfMissing(ctx, db, "profiles", colDef); err != nil {
+			return fmt.Errorf("migrate profiles column %q: %w", colDef, err)
+		}
+	}
+	if _, err := db.ExecContext(ctx, `CREATE INDEX IF NOT EXISTS idx_profiles_user_id ON profiles(user_id);`); err != nil {
+		return fmt.Errorf("create idx_profiles_user_id: %w", err)
+	}
+	return nil
+}
+
+// addColumnIfMissing runs an ALTER TABLE ADD COLUMN statement and treats
+// SQLite's "duplicate column name" error as a no-op so migrations stay idempotent.
+func addColumnIfMissing(ctx context.Context, db *sql.DB, table, columnDef string) error {
+	stmt := fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s;", table, columnDef)
+	if _, err := db.ExecContext(ctx, stmt); err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "duplicate column name") {
+			return nil
+		}
+		return err
 	}
 	return nil
 }
