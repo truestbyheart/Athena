@@ -1,0 +1,24 @@
+package ui
+
+import "fmt"
+
+// Canonical HTMX v2 SSE container. Copy this exact attribute pattern:
+// - hx-ext="sse"
+// - sse-connect="/runs/{id}/events"
+// - sse-close="done"
+// - sse-swap="<event-name>"
+templ RunStreamPanel(runID string) {
+	<section
+		id="run-stream"
+		hx-ext="sse"
+		sse-connect={ fmt.Sprintf("/runs/%s/events", runID) }
+		sse-close="done"
+		class="space-y-4"
+	>
+		<div sse-swap="status" hx-swap="innerHTML" aria-live="polite">
+			<p class="text-sm text-zinc-400">Starting agent run...</p>
+		</div>
+		<div sse-swap="artifact" hx-swap="beforeend"></div>
+		<div sse-swap="error" hx-swap="innerHTML"></div>
+	</section>
+}

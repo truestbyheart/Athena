@@ -35,27 +35,25 @@ The first command should list the commits for that decision. The second should s
 
 | | |
 |---|---|
-| Stack you built in | |
-| Interface (API, CLI, UI, other) | |
-| Coding agent(s) and model(s) | |
-| LLM used in the agent feature | |
+| Stack you built in | Go (1.22+ `net/http`, `modernc.org/sqlite`, `templ`, HTMX v2 SSE) |
+| Interface (API, CLI, UI, other) | Web UI (`templ` + HTMX SSE) |
+| Coding agent(s) and model(s) | Antigravity (Gemini) |
+| LLM used in the agent feature | Gemini via `agy` subprocess |
 | Extensions built, if any | |
 
 ## Decisions
 
-Copy the block below once per decision.
+### D1. Two-layer agent guardrails (`.agents/` + `.githooks/` vs `runtime/skills/`)
 
-### D1. Title of the decision
-
-- **When:** day 1, 2, 3, 4 or 5
-- **Area:** for example architecture, data, testing, tooling, interface, agent setup
-- **Context:** what problem or question you faced
-- **Options considered:** the alternatives you weighed, at least two
-- **Choice:** what you went with
-- **Why:** the reasons, including trade-offs you accepted
-- **Agent's role:** what you asked your coding agent to do here, and where you steered, corrected or overruled it
-- **Commits:** short hashes of the commits tagged `Decision: D1`, filled in as you go
-- **Looking back:** would you decide the same way? What would you change with more time?
+- **When:** day 1
+- **Area:** agent setup
+- **Context:** Needed to prevent coding-agent slop (CGO sqlite, external routers, raw HTML in handlers, unverified builds, git history rewrites) and runtime LLM slop (tutorial fluff, broken JSON) without mixing build-time and runtime instructions.
+- **Options considered:** (1) Single flat `skills/` folder with prompt-only rules; (2) Split build-time `.agents/` (rules, skills, lifecycle hooks) + `.githooks/` from runtime `runtime/skills/`.
+- **Choice:** Split build-time `.agents/` + `.githooks/` from runtime `runtime/skills/`.
+- **Why:** Mechanical `PreToolUse`, `Stop`, and git hooks stop drift deterministically, while isolating `runtime/skills/` prevents Antigravity from loading end-user `agy` prompts as coding-agent skills. Trade-off: small upfront setup cost on day 1.
+- **Agent's role:** Asked the coding agent to design and scaffold `AGENTS.md`, `.agents/` hooks/skills, `runtime/skills/`, and `.githooks/`; dry-runs caught and fixed a stdin-heredoc bug in the hook scripts before committing.
+- **Commits:** tagged `Decision: D1`
+- **Looking back:** Worth setting up before writing application code.
 
 ---
 
