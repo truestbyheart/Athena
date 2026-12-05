@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+msg_file="${1:-}"
+if [[ -z "$msg_file" || ! -f "$msg_file" ]]; then
+  exit 0
+fi
+
+python3 - "$msg_file" <<'PY'
+import re, subprocess, sys
+
+msg = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
+lines = [l.rstrip() for l in msg.splitlines() if not l.startswith("#")]
+
+# Validate any Decision trailer format
+decision_lines = [l for l in lines if l.lower().startswith("decision:")]
+for dl in decision_lines:
+    if not re.match(r"^Decision: D[1-9][0-9]*$", dl):
+        print(f"commit-msg blocked: invalid trailer '{dl}'. Expected exact format: 'Decision: D<N>'", file=sys.stderr)
+        sys.exit(1)
+
+# If .worklog/README.md is staged, require at least one Decision: D<N> trailer
+staged = subprocess.check_output(["git", "diff", "--cached", "--name-only"], text=True).splitlines()
+if ".worklog/README.md" in staged and not decision_lines:
+    print("commit-msg blocked: .worklog/README.md is staged, so commit message must include a 'Decision: D<N>' trailer.", file=sys.stderr)
+    sys.exit(1)
+PY

@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+staged_files=$(git diff --cached --name-only --diff-filter=ACM)
+if [[ -z "$staged_files" ]]; then
+  exit 0
+fi
+
+python3 -c '
+import os, re, subprocess, sys
+
+staged = subprocess.check_output(
+    ["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"], text=True
+).splitlines()
+
+errors = []
+
+secret_patterns = [
+    (r"AIza[0-9A-Za-z_-]{35}", "Possible Google/Gemini API key literal"),
+    (r"\bsk-[A-Za-z0-9_-]{20,}\b", "Possible API secret key (sk-...)"),
+    (r"\bghp_[A-Za-z0-9]{30,}\b", "Possible GitHub personal access token"),
+    (r"\bAKIA[0-9A-Z]{16}\b", "Possible AWS access key ID"),
+]
+forbidden_routers = ("gin-gonic/gin", "labstack/echo", "gofiber/fiber", "go-chi/chi", "gorilla/mux")
+
+for path in staged:
+    base = os.path.basename(path)
+
+    # 1. Block secret files
+    if base == ".env" or (base.startswith(".env.") and base not in (".env.example", ".env.template", ".env.sample")):
+        errors.append(f"[secret] Refusing to commit {path}")
+        continue
+    if base.endswith((".pem", ".key")):
+        errors.append(f"[secret] Refusing to commit key file {path}")
+        continue
+
+    if not os.path.isfile(path):
+        continue
+
+    # Read staged content (not working tree)
+    try:
+        content = subprocess.check_output(["git", "show", f":{path}"], text=True, errors="ignore")
+    except subprocess.CalledProcessError:
+        continue
+
+    # 2. Secret literal scan (skip hook scripts themselves)
+    if not path.startswith((".agents/hooks/", ".githooks/")):
+        for pat, label in secret_patterns:
+            if re.search(pat, content):
+                errors.append(f"[secret] {label} in {path}")
+
+    # 3. Go stack guardrails
+    if base == "go.mod" or base.endswith(".go"):
+        if "mattn/go-sqlite3" in content:
+            errors.append(f"[go-stack] Forbidden CGO driver mattn/go-sqlite3 in {path}; use modernc.org/sqlite")
+        for router in forbidden_routers:
+            if router in content:
+                errors.append(f"[go-stack] Forbidden router {router} in {path}; use Go 1.22+ stdlib net/http")
+
+    # 4. Raw HTML in Go handlers
+    if base.endswith(".go") and "handler" in base.lower() and not base.endswith("_test.go"):
+        if re.search(r"<(div|span|form|html|body|table|section|ul|li|h[1-6])\b", content, re.IGNORECASE):
+            errors.append(f"[templ] Raw HTML found in {path}; move markup into .templ files")
+
+    # 5. Worklog 200-line limit
+    if path == ".worklog/README.md":
+        line_count = len(content.splitlines())
+        if line_count > 200:
+            errors.append(f"[worklog] .worklog/README.md is {line_count} lines (hackathon limit: 200)")
+
+if errors:
+    print("pre-commit blocked:", file=sys.stderr)
+    for e in errors:
+        print(f"  - {e}", file=sys.stderr)
+    sys.exit(1)
+'
+
+# 6. Run go vet if go.mod exists and any Go/templ files are staged
+if [[ -f "go.mod" ]] && echo "$staged_files" | grep -qE '\.(go|templ)$'; then
+  if command -v go >/dev/null 2>&1; then
+    echo "pre-commit: running go vet ./..."
+    go vet ./...
+  fi
+fi

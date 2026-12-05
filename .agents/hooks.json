@@ -1,0 +1,53 @@
+{
+  "command-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/pre-command-guard.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "slop-edit-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/pre-edit-slop-guard.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "auto-format": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/post-edit-format.sh",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  },
+  "verify-gate": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./hooks/stop-verify-build.sh",
+        "timeout": 60
+      }
+    ]
+  }
+}

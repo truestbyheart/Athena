@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ -f "go.mod" ]] && command -v go >/dev/null 2>&1; then
+  echo "pre-push: running go test -race ./..."
+  go test -race ./...
+fi

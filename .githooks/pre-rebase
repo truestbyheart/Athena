@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "pre-rebase blocked: Hackathon rule forbids git rebase to preserve linear history and Decision trailers." >&2
+exit 1
