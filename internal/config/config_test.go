@@ -1,0 +1,66 @@
+package config
+
+import (
+	"testing"
+	"time"
+)
+
+func TestLoadDefaults(t *testing.T) {
+	t.Setenv("PORT", "")
+	t.Setenv("DB_PATH", "")
+	t.Setenv("WORKSPACE_ROOT", "")
+	t.Setenv("SKILLS_GRAPH_PATH", "")
+	t.Setenv("RUNTIME_SKILLS_DIR", "")
+	t.Setenv("AGY_BIN", "")
+	t.Setenv("AGY_TIMEOUT", "")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() unexpected error: %v", err)
+	}
+	if cfg.Addr() != ":8080" {
+		t.Errorf("Addr() = %q, want :8080", cfg.Addr())
+	}
+	if cfg.DBPath != "./data/athena.db" {
+		t.Errorf("DBPath = %q, want ./data/athena.db", cfg.DBPath)
+	}
+	if cfg.WorkspaceRoot != "/tmp/workspaces" {
+		t.Errorf("WorkspaceRoot = %q, want /tmp/workspaces", cfg.WorkspaceRoot)
+	}
+	if cfg.RuntimeSkillsDir != "./runtime/skills" {
+		t.Errorf("RuntimeSkillsDir = %q, want ./runtime/skills", cfg.RuntimeSkillsDir)
+	}
+	if cfg.AGYTimeout != 2*time.Minute {
+		t.Errorf("AGYTimeout = %s, want 2m0s", cfg.AGYTimeout)
+	}
+}
+
+func TestLoadOverridesAndValidation(t *testing.T) {
+	t.Setenv("PORT", "9090")
+	t.Setenv("DB_PATH", "/data/athena.db")
+	t.Setenv("AGY_TIMEOUT", "45s")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() unexpected error: %v", err)
+	}
+	if cfg.Addr() != ":9090" {
+		t.Errorf("Addr() = %q, want :9090", cfg.Addr())
+	}
+	if cfg.DBPath != "/data/athena.db" {
+		t.Errorf("DBPath = %q, want /data/athena.db", cfg.DBPath)
+	}
+	if cfg.AGYTimeout != 45*time.Second {
+		t.Errorf("AGYTimeout = %s, want 45s", cfg.AGYTimeout)
+	}
+
+	t.Setenv("AGY_TIMEOUT", "not-a-duration")
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() expected error for invalid AGY_TIMEOUT, got nil")
+	}
+
+	t.Setenv("AGY_TIMEOUT", "-5s")
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() expected error for negative AGY_TIMEOUT, got nil")
+	}
+}

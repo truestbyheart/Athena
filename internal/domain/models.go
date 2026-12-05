@@ -1,0 +1,300 @@
+package domain
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+)
+
+// ConceptStatus classifies a concept during gap analysis.
+type ConceptStatus string
+
+const (
+	ConceptStatusSkip  ConceptStatus = "skip"
+	ConceptStatusDiff  ConceptStatus = "diff"
+	ConceptStatusLearn ConceptStatus = "learn"
+)
+
+// StepType classifies an atomic learning step.
+type StepType string
+
+const (
+	StepTypeDiff     StepType = "diff"
+	StepTypeKata     StepType = "kata"
+	StepTypeTest     StepType = "test"
+	StepTypeCapstone StepType = "capstone"
+	StepTypeRefresh  StepType = "refresh"
+)
+
+// StepStatus tracks progress on a learning step.
+type StepStatus string
+
+const (
+	StepPending    StepStatus = "pending"
+	StepInProgress StepStatus = "in_progress"
+	StepCompleted  StepStatus = "completed"
+	StepSkipped    StepStatus = "skipped"
+)
+
+// SkillProfile captures a developer's starting skills, levels, experience, and goal.
+type SkillProfile struct {
+	ID           string            `json:"id"`
+	CurrentStack []string          `json:"current_stack"`
+	SkillLevels  map[string]string `json:"skill_levels,omitempty"`
+	Experience   string            `json:"experience"`
+	TargetGoal   string            `json:"target_goal"`
+	TargetDocs   string            `json:"target_docs,omitempty"`
+	CreatedAt    time.Time         `json:"created_at,omitempty"`
+	UpdatedAt    time.Time         `json:"updated_at,omitempty"`
+}
+
+// Validate checks required SkillProfile fields.
+func (p SkillProfile) Validate() error {
+	if len(p.CurrentStack) == 0 {
+		return errors.New("current_stack must contain at least one skill")
+	}
+	if strings.TrimSpace(p.Experience) == "" {
+		return errors.New("experience is required")
+	}
+	if strings.TrimSpace(p.TargetGoal) == "" {
+		return errors.New("target_goal is required")
+	}
+	return nil
+}
+
+// ConceptDiff represents one concept evaluated during gap analysis.
+type ConceptDiff struct {
+	Concept       string        `json:"concept"`
+	Status        ConceptStatus `json:"status"`
+	MappedFrom    string        `json:"mapped_from,omitempty"`
+	Reason        string        `json:"reason"`
+	EstimatedMins int           `json:"estimated_mins"`
+	Manual        bool          `json:"manual,omitempty"`
+}
+
+// Validate checks required ConceptDiff fields and allowed status values.
+func (c ConceptDiff) Validate() error {
+	if strings.TrimSpace(c.Concept) == "" {
+		return errors.New("concept is required")
+	}
+	switch c.Status {
+	case ConceptStatusSkip, ConceptStatusDiff, ConceptStatusLearn:
+	default:
+		return fmt.Errorf("invalid concept status %q (must be skip, diff, or learn)", c.Status)
+	}
+	if strings.TrimSpace(c.Reason) == "" {
+		return fmt.Errorf("reason is required for concept %q", c.Concept)
+	}
+	if c.EstimatedMins < 0 {
+		return fmt.Errorf("estimated_mins must be non-negative for concept %q", c.Concept)
+	}
+	return nil
+}
+
+// GapAnalysis matches the structured output contract for 01_gaps.json.
+type GapAnalysis struct {
+	SkippedCount int           `json:"skipped_count"`
+	DiffCount    int           `json:"diff_count"`
+	LearnCount   int           `json:"learn_count"`
+	Items        []ConceptDiff `json:"items"`
+}
+
+// Validate verifies all items in a GapAnalysis.
+func (g GapAnalysis) Validate() error {
+	if len(g.Items) == 0 {
+		return errors.New("gap analysis must contain at least one item")
+	}
+	for i, item := range g.Items {
+		if err := item.Validate(); err != nil {
+			return fmt.Errorf("items[%d]: %w", i, err)
+		}
+	}
+	return nil
+}
+
+// RecalculateCounts synchronizes SkippedCount, DiffCount, and LearnCount with Items.
+func (g *GapAnalysis) RecalculateCounts() {
+	var skipped, diff, learn int
+	for _, item := range g.Items {
+		switch item.Status {
+		case ConceptStatusSkip:
+			skipped++
+		case ConceptStatusDiff:
+			diff++
+		case ConceptStatusLearn:
+			learn++
+		}
+	}
+	g.SkippedCount = skipped
+	g.DiffCount = diff
+	g.LearnCount = learn
+}
+
+// AddSkill appends or updates a skill item in the gap analysis (case-insensitive)
+// and recalculates summary counts.
+func (g *GapAnalysis) AddSkill(item ConceptDiff) error {
+	if err := item.Validate(); err != nil {
+		return fmt.Errorf("add skill: %w", err)
+	}
+	needle := strings.ToLower(strings.TrimSpace(item.Concept))
+	for i := range g.Items {
+		if strings.ToLower(strings.TrimSpace(g.Items[i].Concept)) == needle {
+			g.Items[i] = item
+			g.RecalculateCounts()
+			return nil
+		}
+	}
+	g.Items = append(g.Items, item)
+	g.RecalculateCounts()
+	return nil
+}
+
+// RemoveSkill deletes a skill from the gap analysis by concept name (case-insensitive)
+// and recalculates summary counts.
+func (g *GapAnalysis) RemoveSkill(concept string) bool {
+	needle := strings.ToLower(strings.TrimSpace(concept))
+	for i := range g.Items {
+		if strings.ToLower(strings.TrimSpace(g.Items[i].Concept)) == needle {
+			g.Items = append(g.Items[:i], g.Items[i+1:]...)
+			g.RecalculateCounts()
+			return true
+		}
+	}
+	return false
+}
+
+// LearningStep represents an atomic <=25-minute micro-sprint step.
+type LearningStep struct {
+	ID              string     `json:"id"`
+	Order           int        `json:"order"`
+	Title           string     `json:"title"`
+	DurationMins    int        `json:"duration_mins"`
+	Type            StepType   `json:"type"`
+	Prerequisites   []string   `json:"prerequisites"`
+	MentalModelNote string     `json:"mental_model_note"`
+	KataPrompt      string     `json:"kata_prompt"`
+	FeynmanQuestion string     `json:"feynman_question"`
+	Status          StepStatus `json:"status"`
+}
+
+// Validate verifies required LearningStep fields and constraints.
+func (s LearningStep) Validate() error {
+	if strings.TrimSpace(s.ID) == "" {
+		return errors.New("step id is required")
+	}
+	if s.Order < 1 {
+		return fmt.Errorf("step %q order must be >= 1", s.ID)
+	}
+	if strings.TrimSpace(s.Title) == "" {
+		return fmt.Errorf("step %q title is required", s.ID)
+	}
+	if s.DurationMins < 1 || s.DurationMins > 25 {
+		return fmt.Errorf("step %q duration_mins must be between 1 and 25, got %d", s.ID, s.DurationMins)
+	}
+	switch s.Type {
+	case StepTypeDiff, StepTypeKata, StepTypeTest, StepTypeCapstone, StepTypeRefresh:
+	default:
+		return fmt.Errorf("step %q has invalid type %q", s.ID, s.Type)
+	}
+	if strings.TrimSpace(s.KataPrompt) == "" {
+		return fmt.Errorf("step %q kata_prompt is required", s.ID)
+	}
+	if strings.TrimSpace(s.FeynmanQuestion) == "" {
+		return fmt.Errorf("step %q feynman_question is required", s.ID)
+	}
+	switch s.Status {
+	case StepPending, StepInProgress, StepCompleted, StepSkipped:
+	default:
+		return fmt.Errorf("step %q has invalid status %q", s.ID, s.Status)
+	}
+	return nil
+}
+
+// LearningPath matches the structured output contract for 02_learning_path.json.
+type LearningPath struct {
+	ID              string         `json:"id"`
+	ProfileID       string         `json:"profile_id,omitempty"`
+	CapstoneProject string         `json:"capstone_project"`
+	TotalMins       int            `json:"total_mins"`
+	Steps           []LearningStep `json:"steps"`
+	CreatedAt       time.Time      `json:"created_at,omitempty"`
+	UpdatedAt       time.Time      `json:"updated_at,omitempty"`
+}
+
+// Validate checks required LearningPath fields and validates every step.
+func (lp LearningPath) Validate() error {
+	if strings.TrimSpace(lp.CapstoneProject) == "" {
+		return errors.New("capstone_project is required")
+	}
+	if len(lp.Steps) == 0 {
+		return errors.New("learning path must contain at least one step")
+	}
+	seenIDs := make(map[string]struct{}, len(lp.Steps))
+	for i, step := range lp.Steps {
+		if err := step.Validate(); err != nil {
+			return fmt.Errorf("steps[%d]: %w", i, err)
+		}
+		if _, dup := seenIDs[step.ID]; dup {
+			return fmt.Errorf("duplicate step id %q", step.ID)
+		}
+		seenIDs[step.ID] = struct{}{}
+	}
+	return nil
+}
+
+// RecalculateTotalMins updates TotalMins from the sum of non-skipped steps.
+func (lp *LearningPath) RecalculateTotalMins() {
+	total := 0
+	for _, step := range lp.Steps {
+		if step.Status != StepSkipped {
+			total += step.DurationMins
+		}
+	}
+	lp.TotalMins = total
+}
+
+// FrictionLog records a learner blocker and Athena's targeted unblock hint.
+type FrictionLog struct {
+	ID        string    `json:"id"`
+	PathID    string    `json:"path_id"`
+	StepID    string    `json:"step_id"`
+	Blocker   string    `json:"blocker"`
+	Hint      string    `json:"hint,omitempty"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// MentorDebateResult represents Athena's response when a learner proposes reordering steps.
+type MentorDebateResult struct {
+	Approved       bool     `json:"approved"`
+	RiskLevel      string   `json:"risk_level"` // low | medium | high
+	Argument       string   `json:"argument"`
+	Compromise     string   `json:"compromise,omitempty"`
+	MissingPrereqs []string `json:"missing_prereqs,omitempty"`
+}
+
+// SkillTestResult represents grading output for a kata or 2-sentence Feynman check.
+type SkillTestResult struct {
+	Passed   bool   `json:"passed"`
+	Feedback string `json:"feedback"`
+	Hint     string `json:"hint,omitempty"`
+}
+
+// AgentEventType categorizes SSE events broadcast from the agent runtime.
+type AgentEventType string
+
+const (
+	EventThought  AgentEventType = "thought"
+	EventArtifact AgentEventType = "artifact"
+	EventError    AgentEventType = "error"
+	EventDone     AgentEventType = "done"
+)
+
+// AgentEvent is fanned out by the SSE broker to connected HTMX clients.
+type AgentEvent struct {
+	JobID        string         `json:"job_id"`
+	Type         AgentEventType `json:"type"`
+	ArtifactName string         `json:"artifact_name,omitempty"`
+	Payload      string         `json:"payload"`
+	Timestamp    time.Time      `json:"timestamp"`
+}
