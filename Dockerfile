@@ -1,0 +1,57 @@
+# syntax=docker/dockerfile:1
+
+# Stage 1: Build static Go binary and generate templ views
+FROM golang:1.26-bookworm AS builder
+
+WORKDIR /src
+
+# Install templ CLI
+RUN go install github.com/a-h/templ/cmd/templ@latest
+
+# Download Go module dependencies first for better layer caching
+COPY go.mod go.sum* ./
+RUN go mod download
+
+# Copy application source
+COPY . .
+
+# Generate templ files if any exist outside .git and .agents
+RUN if find . -name '*.templ' -not -path './.git/*' -not -path './.agents/*' | grep -q .; then templ generate; fi
+
+# Build static Linux binary (pure-Go modernc.org/sqlite, CGO disabled)
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/athena ./cmd/server
+
+# Stage 2: Minimal non-root runtime image
+FROM debian:bookworm-slim AS runtime
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates git curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create non-root user and runtime directories
+RUN groupadd --gid 10001 athena \
+    && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin athena \
+    && mkdir -p /app /data /tmp/workspaces \
+    && chown -R athena:athena /app /data /tmp/workspaces
+
+WORKDIR /app
+
+COPY --from=builder --chown=athena:athena /out/athena /app/athena
+COPY --chown=athena:athena skills.json /app/skills.json
+COPY --chown=athena:athena runtime/skills/ /app/runtime/skills/
+
+ENV PORT=8080 \
+    DB_PATH=/data/athena.db \
+    WORKSPACE_ROOT=/tmp/workspaces \
+    SKILLS_GRAPH_PATH=/app/skills.json \
+    RUNTIME_SKILLS_DIR=/app/runtime/skills \
+    AGY_BIN=agy
+
+USER athena
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
+    CMD curl -fsS http://localhost:8080/healthz || exit 1
+
+ENTRYPOINT ["/app/athena"]
