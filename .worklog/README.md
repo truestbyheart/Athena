@@ -79,6 +79,39 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** tagged `Decision: D3`
 - **Looking back:** Clean contract boundary for parallel Wave 1 branches.
 
+### D4. Pure-Go SQLite (`modernc.org/sqlite` + WAL) & deterministic scheduler
+
+- **When:** day 1
+- **Area:** data / domain
+- **Context:** Needed persistent storage for profiles, paths, steps, gaps, and friction logs plus guilt-free missed-day schedule recalibration without CGO build failures.
+- **Options considered:** (1) `mattn/go-sqlite3` (CGO) + LLM-driven rescheduling; (2) `modernc.org/sqlite` with WAL/FK pragmas + pure-Go deterministic `RecalibratePath`.
+- **Choice:** `modernc.org/sqlite` in `internal/repo` and deterministic Go math in `internal/domain/scheduler.go`.
+- **Why:** Enables `CGO_ENABLED=0` static binaries and instant, testable 20-min sprint filtering and missed-day compression even offline.
+- **Agent's role:** Coding agent implemented `internal/repo` migrations/CRUD and `internal/domain/scheduler.go` with race-tested unit suites.
+- **Commits:** tagged `Decision: D4`
+
+### D5. Sandboxed `agy` runner, `fsnotify` validation + repair retry, and SSE broker
+
+- **When:** day 1
+- **Area:** agent runtime
+- **Context:** Parsing JSON from LLM stdout is fragile, and `agy` calls can fail, time out, or write malformed artifacts.
+- **Options considered:** (1) Parse JSON from stdout synchronously; (2) Isolated per-session workspaces with locked sandbox config, `fsnotify` artifact watcher + 1x repair retry, and pub/sub SSE broker.
+- **Choice:** File-backed artifact contract (`output/*.json`) watched via `fsnotify`, 1x `agy` self-heal retry on validation failure, and graceful error/done events on failure.
+- **Why:** Streams live thoughts immediately while guaranteeing validated Go structs or clean fallback without crashing the server.
+- **Agent's role:** Coding agent implemented `internal/agent/` and tested success, malformed JSON repair, timeout, and failure paths using a mock executable.
+- **Commits:** tagged `Decision: D5`
+
+### D6. Multi-stage non-root Docker runtime & Compose stack
+
+- **When:** day 1
+- **Area:** infrastructure
+- **Context:** Judges need a one-command reproducible local run with persistent SQLite data and isolated `/tmp/workspaces` without baking secrets.
+- **Options considered:** (1) Host-only `go run`; (2) Multi-stage `Dockerfile` (`CGO_ENABLED=0` binary + slim runtime, non-root user) + `docker-compose.yml` + `Makefile`.
+- **Choice:** Multi-stage `Dockerfile` with `/healthz` check, named `/data` volume, runtime `GEMINI_API_KEY` passthrough, and `Makefile` shortcuts.
+- **Why:** Reproducible across machines, zero secrets in image layers, and clean parity with host Go workflow.
+- **Agent's role:** Coding agent authored `Dockerfile`, `docker-compose.yml`, and `Makefile`.
+- **Commits:** tagged `Decision: D6`
+
 ---
 
 ### Example
