@@ -37,16 +37,50 @@ const (
 	StepSkipped    StepStatus = "skipped"
 )
 
-// SkillProfile captures a developer's starting skills, levels, experience, and goal.
+// User represents an authenticated Athena developer account (via Google OAuth
+// or local demo sign-in).
+type User struct {
+	ID           string    `json:"id"`
+	GoogleSub    string    `json:"google_sub,omitempty"`
+	Name         string    `json:"name"`
+	Email        string    `json:"email"`
+	AvatarURL    string    `json:"avatar_url,omitempty"`
+	GeminiAccess bool      `json:"gemini_access,omitempty"`
+	CreatedAt    time.Time `json:"created_at,omitempty"`
+	UpdatedAt    time.Time `json:"updated_at,omitempty"`
+}
+
+// Validate checks required User fields.
+func (u User) Validate() error {
+	if strings.TrimSpace(u.ID) == "" {
+		return errors.New("user id is required")
+	}
+	if strings.TrimSpace(u.Name) == "" {
+		return errors.New("user name is required")
+	}
+	if strings.TrimSpace(u.Email) == "" {
+		return errors.New("user email is required")
+	}
+	return nil
+}
+
+// SkillProfile captures a developer's identity, background, starting skills,
+// levels, experience, and target language/goal.
 type SkillProfile struct {
-	ID           string            `json:"id"`
-	CurrentStack []string          `json:"current_stack"`
-	SkillLevels  map[string]string `json:"skill_levels,omitempty"`
-	Experience   string            `json:"experience"`
-	TargetGoal   string            `json:"target_goal"`
-	TargetDocs   string            `json:"target_docs,omitempty"`
-	CreatedAt    time.Time         `json:"created_at,omitempty"`
-	UpdatedAt    time.Time         `json:"updated_at,omitempty"`
+	ID             string            `json:"id"`
+	UserID         string            `json:"user_id,omitempty"`
+	Name           string            `json:"name,omitempty"`
+	Email          string            `json:"email,omitempty"`
+	FocusField     string            `json:"focus_field,omitempty"`
+	Industry       string            `json:"industry,omitempty"`
+	TargetLanguage string            `json:"target_language,omitempty"`
+	CurrentStack   []string          `json:"current_stack"`
+	SkillLevels    map[string]string `json:"skill_levels,omitempty"`
+	Experience     string            `json:"experience"`
+	TargetGoal     string            `json:"target_goal"`
+	TargetDocs     string            `json:"target_docs,omitempty"`
+	CreatedAt      time.Time         `json:"created_at,omitempty"`
+	UpdatedAt      time.Time         `json:"updated_at,omitempty"`
 }
 
 // Validate checks required SkillProfile fields.

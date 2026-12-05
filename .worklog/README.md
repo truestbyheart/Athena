@@ -155,6 +155,16 @@ The first command should list the commits for that decision. The second should s
 - **Why:** Zero external dependencies, single-ID grep across HTTP → SSE → `agy` → fallback, and immediate visibility into live Gemini vs fallback runs.
 - **Commits:** tagged `Decision: D10`
 
+### D11. Google OAuth Sign-In, dual `AGY_AUTH_MODE` & diagnostic exam pipeline
+
+- **When:** day 2
+- **Area:** auth / assessment
+- **Context:** Needed developer sign-up with Google OAuth + Gemini access, flexible `agy` auth (`GEMINI_API_KEY` or Google subscription), rich onboarding (field/industry), and an AI diagnostic exam before generating learning paths.
+- **Options considered:** (1) Self-reported skills only with API key only; (2) Stdlib Google OAuth 2.0 (+ demo fallback), env-switchable `AGY_AUTH_MODE` (`api_key`|`google_subscription`|`auto`), and `DiagnosticExam` (`general`/`coding`/`algorithmic`) -> `ExamResult` feeding `gap-analyzer`.
+- **Choice:** Full Google OAuth + dual `AGY_AUTH_MODE` + diagnostic exam grading pipeline with offline fallbacks.
+- **Why:** Evidence-based gap analysis skips genuinely mastered topics, supports both API keys and Google subscriptions, and remains testable offline.
+- **Commits:** tagged `Decision: D11`
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

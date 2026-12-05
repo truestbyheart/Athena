@@ -11,6 +11,12 @@ services:
       AGY_MODEL: "${AGY_MODEL:-gemini-3.8-flash-low}"
       AGY_EFFORT: "${AGY_EFFORT:-low}"
       AGY_MODE: "${AGY_MODE:-accept-edits}"
+      AGY_AUTH_MODE: "${AGY_AUTH_MODE:-auto}"
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-}"
+      GOOGLE_REDIRECT_URL: "${GOOGLE_REDIRECT_URL:-http://localhost:8080/auth/google/callback}"
+      GOOGLE_INCLUDE_GEMINI_SCOPE: "${GOOGLE_INCLUDE_GEMINI_SCOPE:-true}"
+      SESSION_SECRET: "${SESSION_SECRET:-}"
       LOG_LEVEL: "${LOG_LEVEL:-info}"
       LOG_FORMAT: "${LOG_FORMAT:-text}"
     volumes:
