@@ -8,8 +8,8 @@ services:
     environment:
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
       AGY_TIMEOUT: "${AGY_TIMEOUT:-120s}"
-      AGY_MODEL: "${AGY_MODEL:-}"
-      AGY_EFFORT: "${AGY_EFFORT:-}"
+      AGY_MODEL: "${AGY_MODEL:-gemini-3.8-flash-low}"
+      AGY_EFFORT: "${AGY_EFFORT:-low}"
       AGY_MODE: "${AGY_MODE:-accept-edits}"
     volumes:
       - athena_data:/data

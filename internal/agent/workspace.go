@@ -10,7 +10,30 @@ import (
 	"strings"
 )
 
-const lockedSettingsJSON = `{"enableTerminalSandbox":true,"allowNonWorkspaceAccess":false,"toolPermission":"proceed-in-sandbox"}` + "\n"
+type workspaceSettings struct {
+	ModelProvider           string `json:"modelProvider,omitempty"`
+	EnableTerminalSandbox   bool   `json:"enableTerminalSandbox"`
+	AllowNonWorkspaceAccess bool   `json:"allowNonWorkspaceAccess"`
+	ToolPermission          string `json:"toolPermission"`
+}
+
+func buildLockedSettingsJSON() ([]byte, error) {
+	provider := strings.TrimSpace(os.Getenv("AGY_MODEL_PROVIDER"))
+	if provider == "" && strings.TrimSpace(os.Getenv("GEMINI_API_KEY")) != "" {
+		provider = "gemini"
+	}
+	cfg := workspaceSettings{
+		ModelProvider:           provider,
+		EnableTerminalSandbox:   true,
+		AllowNonWorkspaceAccess: false,
+		ToolPermission:          "proceed-in-sandbox",
+	}
+	data, err := json.Marshal(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("marshal workspace settings: %w", err)
+	}
+	return append(data, '\n'), nil
+}
 
 // Workspace manages an isolated per-session directory tree for an agy subprocess.
 type Workspace struct {
@@ -56,9 +79,16 @@ func NewWorkspace(root, userID, sessionID, runtimeSkillsDir string) (*Workspace,
 		if err := copyDir(runtimeSkillsDir, ws.SkillsDir); err != nil {
 			return nil, fmt.Errorf("copy runtime skills from %q: %w", runtimeSkillsDir, err)
 		}
+		if err := copyRuntimeGuardrails(runtimeSkillsDir, ws.Dir); err != nil {
+			return nil, fmt.Errorf("copy runtime guardrails: %w", err)
+		}
 	}
 
-	if err := os.WriteFile(ws.SettingsPath, []byte(lockedSettingsJSON), 0o600); err != nil {
+	settingsBytes, err := buildLockedSettingsJSON()
+	if err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(ws.SettingsPath, settingsBytes, 0o600); err != nil {
 		return nil, fmt.Errorf("write locked agy settings %q: %w", ws.SettingsPath, err)
 	}
 
@@ -160,9 +190,53 @@ func copyDir(src, dst string) error {
 		if err != nil {
 			return fmt.Errorf("read %q: %w", path, err)
 		}
-		if err := os.WriteFile(target, data, 0o644); err != nil {
+		mode := fs.FileMode(0o644)
+		if info, statErr := d.Info(); statErr == nil && info.Mode().Perm()&0o111 != 0 {
+			mode = 0o755
+		}
+		if err := os.WriteFile(target, data, mode); err != nil {
 			return fmt.Errorf("write %q: %w", target, err)
 		}
 		return nil
 	})
+}
+
+// copyRuntimeGuardrails copies optional sibling runtime AGENTS.md, hooks.json,
+// and hooks/ from the parent of runtimeSkillsDir into the isolated workspace so
+// agy loads Athena's runtime rules and hooks automatically on every turn.
+func copyRuntimeGuardrails(runtimeSkillsDir, wsDir string) error {
+	runtimeRoot := filepath.Dir(filepath.Clean(runtimeSkillsDir))
+
+	agentsSrc := filepath.Join(runtimeRoot, "AGENTS.md")
+	if info, err := os.Stat(agentsSrc); err == nil && !info.IsDir() {
+		data, err := os.ReadFile(agentsSrc)
+		if err != nil {
+			return fmt.Errorf("read runtime AGENTS.md: %w", err)
+		}
+		if err := os.WriteFile(filepath.Join(wsDir, "AGENTS.md"), data, 0o644); err != nil {
+			return fmt.Errorf("write workspace AGENTS.md: %w", err)
+		}
+	}
+
+	hooksJSONSrc := filepath.Join(runtimeRoot, "hooks.json")
+	if info, err := os.Stat(hooksJSONSrc); err == nil && !info.IsDir() {
+		data, err := os.ReadFile(hooksJSONSrc)
+		if err != nil {
+			return fmt.Errorf("read runtime hooks.json: %w", err)
+		}
+		dst := filepath.Join(wsDir, ".agents", "hooks.json")
+		if err := os.WriteFile(dst, data, 0o644); err != nil {
+			return fmt.Errorf("write workspace hooks.json: %w", err)
+		}
+	}
+
+	hooksDirSrc := filepath.Join(runtimeRoot, "hooks")
+	if info, err := os.Stat(hooksDirSrc); err == nil && info.IsDir() {
+		dst := filepath.Join(wsDir, ".agents", "hooks")
+		if err := copyDir(hooksDirSrc, dst); err != nil {
+			return fmt.Errorf("copy runtime hooks dir: %w", err)
+		}
+	}
+
+	return nil
 }

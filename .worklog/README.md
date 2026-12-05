@@ -134,6 +134,17 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** Audited `agy --help` and live Antigravity CLI docs, upgraded `Dockerfile`, `internal/agent/`, `internal/config/`, `scripts/smoke_docker.sh`, and `AGENTS.md`.
 - **Commits:** tagged `Decision: D8`
 
+### D9. Gemini API key provider (`modelProvider=gemini`), Flash-Low default & runtime hooks
+
+- **When:** day 1
+- **Area:** agent runtime / cost & safety
+- **Context:** Per Antigravity CLI docs, `GEMINI_API_KEY` alone has no effect without `"modelProvider":"gemini"` in `settings.json`, and isolated workspaces lacked runtime `AGENTS.md` and `.agents/hooks.json` guardrails.
+- **Options considered:** (1) Rely on interactive OAuth + Pro models without runtime hooks; (2) Auto-enable `modelProvider: "gemini"` when `GEMINI_API_KEY` is set, default to `gemini-3.8-flash-low` (`AGY_EFFORT=low`), and provision `runtime/AGENTS.md` + `runtime/hooks.json` (`PreToolUse` scope guard + `PostToolUse` JSON guard) into every workspace.
+- **Choice:** `modelProvider=gemini`, `gemini-3.8-flash-low` default, and automatic runtime rules/hooks provisioning (`jq` added to runtime image).
+- **Why:** Works headlessly in Docker with API-key auth, minimizes token cost/latency, and mechanically prevents `agy` from modifying `input/`/`.agents/` or emitting fenced/invalid JSON.
+- **Agent's role:** Verified `agy --settings '{"modelProvider":"gemini"}' models`, added runtime rules/hooks, updated `workspace.go`/`config.go`/`Dockerfile`/`docker-compose.yml`, and verified via Docker checks.
+- **Commits:** tagged `Decision: D9`
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
