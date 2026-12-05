@@ -112,6 +112,17 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** Coding agent authored `Dockerfile`, `docker-compose.yml`, and `Makefile`.
 - **Commits:** tagged `Decision: D6`
 
+### D7. Type-safe `templ` + HTMX v2 SSE UI & stdlib `net/http` transport (Wave 2)
+
+- **When:** day 1
+- **Area:** UI / transport
+- **Context:** Needed live streaming of `agy` thoughts and progressive artifact cards without building raw HTML strings in Go handlers or adding third-party routers.
+- **Options considered:** (1) SPA frontend + JSON REST + `chi`/`gin`; (2) `templ` components in `internal/ui/` + HTMX v2 (`hx-ext="sse"`, `sse-connect`, `sse-swap`) + stdlib Go 1.22+ `http.ServeMux` in `internal/http/`.
+- **Choice:** `templ` + HTMX v2 SSE + stdlib `http.ServeMux` with `/healthz` and `signal.NotifyContext` graceful shutdown.
+- **Why:** Compile-time HTML safety, zero JS build step, single static binary, and clean context cancellation on client disconnect or container stop.
+- **Agent's role:** Coding agent built `internal/ui/`, interactive `agy` debate/tester/friction runner methods, `internal/http/`, and `cmd/server/main.go` verified in Docker.
+- **Commits:** tagged `Decision: D7`
+
 ---
 
 ### Example
