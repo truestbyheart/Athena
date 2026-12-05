@@ -67,6 +67,7 @@ func run() error {
 		SecureCookies:      strings.HasPrefix(strings.ToLower(cfg.GoogleRedirectURL), "https://"),
 	}
 	appServer.SetAuth(authMgr, cfg.AGYAuthMode)
+	appServer.SetAllowDemoLogin(cfg.AllowDemoLogin)
 
 	if cfg.AGYAuthMode == "google_subscription" {
 		if home, err := os.UserHomeDir(); err == nil {

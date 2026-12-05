@@ -61,7 +61,7 @@ func (s *Server) handleOnboarding(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 	if user != nil {
 		paths, err = s.repo.ListPathsByUser(r.Context(), user.ID)
 	} else {
-		paths, err = s.repo.ListPaths(r.Context())
+		paths, err = s.repo.ListAnonymousPaths(r.Context())
 	}
 	if err != nil {
 		slog.Error("list paths for onboarding", "err", err)
@@ -73,13 +73,19 @@ func (s *Server) handleOnboarding(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 
 func (s *Server) handleGeneratePath(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	user := s.currentUser(r)
-	profile, err := s.parseOnboardingProfile(r, user)
+	profile, err := s.parseOnboardingProfile(w, r, user)
 	if err != nil {
 		renderComponent(r.Context(), w, stdhttp.StatusBadRequest, ui.ErrorBanner(err.Error(), false))
 		return
 	}
 
+	if !s.acquireJobSlot() {
+		renderComponent(r.Context(), w, stdhttp.StatusTooManyRequests, ui.ErrorBanner("Athena is currently busy processing other requests. Please retry in a moment.", false))
+		return
+	}
+
 	if err := s.repo.SaveProfile(r.Context(), profile); err != nil {
+		s.releaseJobSlot()
 		slog.Error("save profile", "profile_id", profile.ID, "err", err)
 		renderComponent(r.Context(), w, stdhttp.StatusInternalServerError, ui.ErrorBanner("Failed to save skill profile.", false))
 		return
@@ -87,7 +93,7 @@ func (s *Server) handleGeneratePath(w stdhttp.ResponseWriter, r *stdhttp.Request
 
 	jobID := newID("job")
 	pathID := jobID
-	s.registerJob(jobID, profile.ID, pathID)
+	s.registerJob(jobID, profile.UserID, profile.ID, pathID)
 	slog.Info("path_generation_started",
 		"req_id", RequestIDFromContext(r.Context()),
 		"job_id", jobID,
@@ -106,6 +112,7 @@ func (s *Server) handleGeneratePath(w stdhttp.ResponseWriter, r *stdhttp.Request
 
 func (s *Server) runGenerationJobWithExam(jobID, pathID string, profile domain.SkillProfile, examResult *domain.ExamResult) {
 	defer s.wg.Done()
+	defer s.releaseJobSlot()
 	start := time.Now()
 
 	bgCtx, cancel := s.newBackgroundContext()
@@ -122,15 +129,7 @@ func (s *Server) runGenerationJobWithExam(jobID, pathID string, profile domain.S
 				Timestamp: time.Now().UTC(),
 			})
 		}
-		s.completeJob(jobID, true)
-		if s.broker != nil {
-			s.broker.Publish(domain.AgentEvent{
-				JobID:     jobID,
-				Type:      domain.EventDone,
-				Payload:   "error",
-				Timestamp: time.Now().UTC(),
-			})
-		}
+		s.completeJob(jobID, true, true, "Failed to generate learning path.")
 		return
 	}
 
@@ -147,6 +146,16 @@ func (s *Server) runGenerationJobWithExam(jobID, pathID string, profile domain.S
 	}
 	if err := s.repo.SavePath(saveCtx, lp); err != nil {
 		slog.Error("save learning path", "job_id", jobID, "path_id", pathID, "err", err)
+		if s.broker != nil {
+			s.broker.Publish(domain.AgentEvent{
+				JobID:     jobID,
+				Type:      domain.EventError,
+				Payload:   "Failed to save learning path.",
+				Timestamp: time.Now().UTC(),
+			})
+		}
+		s.completeJob(jobID, usedFallback, true, "Failed to save learning path.")
+		return
 	}
 
 	slog.Info("path_generation_completed",
@@ -159,8 +168,6 @@ func (s *Server) runGenerationJobWithExam(jobID, pathID string, profile domain.S
 		"duration_ms", time.Since(start).Milliseconds(),
 	)
 
-	s.completeJob(jobID, usedFallback)
-
 	if s.broker != nil {
 		s.broker.Publish(domain.AgentEvent{
 			JobID:     jobID,
@@ -169,6 +176,7 @@ func (s *Server) runGenerationJobWithExam(jobID, pathID string, profile domain.S
 			Timestamp: time.Now().UTC(),
 		})
 	}
+	s.completeJob(jobID, usedFallback, false, "")
 }
 
 func (s *Server) handleJobStream(w stdhttp.ResponseWriter, r *stdhttp.Request) {
@@ -182,6 +190,9 @@ func (s *Server) handleJobStream(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	meta, exists := s.getJob(jobID)
 	if !exists {
 		stdhttp.Error(w, "job not found", stdhttp.StatusNotFound)
+		return
+	}
+	if !s.requireOwner(w, r, meta.userID) {
 		return
 	}
 
@@ -207,6 +218,13 @@ func (s *Server) handleJobStream(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	}()
 
 	doneBanner := func(m jobMeta) templ.Component {
+		if m.failed {
+			msg := m.failMsg
+			if msg == "" {
+				msg = "Generation failed."
+			}
+			return ui.ErrorBanner(msg, false)
+		}
 		if m.kind == "exam" {
 			return ui.ExamReadyBanner(m.examID)
 		}
@@ -237,15 +255,25 @@ func (s *Server) handleJobStream(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		case <-r.Context().Done():
 			closeReason = "client_disconnected"
 			return
+		case <-s.shutdownCh:
+			closeReason = "server_shutdown"
+			return
+		case <-meta.doneCh:
+			latest, _ := s.getJob(jobID)
+			eventsSent++
+			closeReason = "done_channel"
+			_ = writeSSEComponent(r.Context(), w, flusher, "done", doneBanner(latest))
+			return
 		case ev, ok := <-events:
 			if !ok {
 				if !waitForDone(r.Context(), meta.doneCh) {
 					closeReason = "client_disconnected"
 					return
 				}
+				latest, _ := s.getJob(jobID)
 				eventsSent++
 				closeReason = "broker_closed"
-				_ = writeSSEComponent(r.Context(), w, flusher, "done", doneBanner(meta))
+				_ = writeSSEComponent(r.Context(), w, flusher, "done", doneBanner(latest))
 				return
 			}
 
@@ -302,6 +330,9 @@ func (s *Server) handleDashboard(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	var ga domain.GapAnalysis
 	if lp.ProfileID != "" {
 		if p, err := s.repo.GetProfile(r.Context(), lp.ProfileID); err == nil {
+			if !s.requireOwner(w, r, p.UserID) {
+				return
+			}
 			profile = p
 		} else if !errors.Is(err, repo.ErrNotFound) {
 			slog.Error("get profile for dashboard", "profile_id", lp.ProfileID, "err", err)
@@ -334,6 +365,10 @@ func (s *Server) handleDashboard(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 
 func (s *Server) handleAddGapSkill(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	profileID := strings.TrimSpace(r.PathValue("profile_id"))
+	if !s.requireProfileOwner(w, r, profileID) {
+		return
+	}
+	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
 	if err := r.ParseForm(); err != nil {
 		stdhttp.Error(w, "invalid form data", stdhttp.StatusBadRequest)
 		return
@@ -382,6 +417,9 @@ func (s *Server) handleAddGapSkill(w stdhttp.ResponseWriter, r *stdhttp.Request)
 
 func (s *Server) handleRemoveGapSkill(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	profileID := strings.TrimSpace(r.PathValue("profile_id"))
+	if !s.requireProfileOwner(w, r, profileID) {
+		return
+	}
 	concept := strings.TrimSpace(r.URL.Query().Get("concept"))
 	if concept == "" {
 		stdhttp.Error(w, "concept query parameter is required", stdhttp.StatusBadRequest)
@@ -405,6 +443,12 @@ func (s *Server) handleRemoveGapSkill(w stdhttp.ResponseWriter, r *stdhttp.Reque
 func (s *Server) handleUpdateStepStatus(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	pathID := strings.TrimSpace(r.PathValue("id"))
 	stepID := strings.TrimSpace(r.PathValue("step_id"))
+	if existing, err := s.repo.GetPath(r.Context(), pathID); err == nil {
+		if !s.requireProfileOwner(w, r, existing.ProfileID) {
+			return
+		}
+	}
+	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
 	if err := r.ParseForm(); err != nil {
 		stdhttp.Error(w, "invalid form data", stdhttp.StatusBadRequest)
 		return
@@ -440,6 +484,7 @@ func (s *Server) handleUpdateStepStatus(w stdhttp.ResponseWriter, r *stdhttp.Req
 
 func (s *Server) handleReorderSteps(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	pathID := strings.TrimSpace(r.PathValue("id"))
+	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
 	if err := r.ParseForm(); err != nil {
 		stdhttp.Error(w, "invalid form data", stdhttp.StatusBadRequest)
 		return
@@ -453,6 +498,9 @@ func (s *Server) handleReorderSteps(w stdhttp.ResponseWriter, r *stdhttp.Request
 		}
 		slog.Error("get path for reorder", "path_id", pathID, "err", err)
 		stdhttp.Error(w, "failed to load learning path", stdhttp.StatusInternalServerError)
+		return
+	}
+	if !s.requireProfileOwner(w, r, lp.ProfileID) {
 		return
 	}
 
@@ -505,6 +553,7 @@ func (s *Server) handleReorderSteps(w stdhttp.ResponseWriter, r *stdhttp.Request
 func (s *Server) handleVerifyStep(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	pathID := strings.TrimSpace(r.PathValue("id"))
 	stepID := strings.TrimSpace(r.PathValue("step_id"))
+	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
 	if err := r.ParseForm(); err != nil {
 		stdhttp.Error(w, "invalid form data", stdhttp.StatusBadRequest)
 		return
@@ -518,6 +567,9 @@ func (s *Server) handleVerifyStep(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 		}
 		slog.Error("get path for verify", "path_id", pathID, "err", err)
 		stdhttp.Error(w, "failed to load learning path", stdhttp.StatusInternalServerError)
+		return
+	}
+	if !s.requireProfileOwner(w, r, lp.ProfileID) {
 		return
 	}
 
@@ -540,6 +592,7 @@ func (s *Server) handleVerifyStep(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 
 func (s *Server) handleRecalibratePath(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	pathID := strings.TrimSpace(r.PathValue("id"))
+	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
 	if err := r.ParseForm(); err != nil {
 		stdhttp.Error(w, "invalid form data", stdhttp.StatusBadRequest)
 		return
@@ -561,6 +614,9 @@ func (s *Server) handleRecalibratePath(w stdhttp.ResponseWriter, r *stdhttp.Requ
 		stdhttp.Error(w, "failed to load learning path", stdhttp.StatusInternalServerError)
 		return
 	}
+	if !s.requireProfileOwner(w, r, lp.ProfileID) {
+		return
+	}
 
 	recalibrated, _ := domain.RecalibratePath(lp, missedDays)
 	if err := s.repo.SavePath(r.Context(), recalibrated); err != nil {
@@ -575,6 +631,7 @@ func (s *Server) handleRecalibratePath(w stdhttp.ResponseWriter, r *stdhttp.Requ
 func (s *Server) handleLogFriction(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	pathID := strings.TrimSpace(r.PathValue("id"))
 	stepID := strings.TrimSpace(r.PathValue("step_id"))
+	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
 	if err := r.ParseForm(); err != nil {
 		stdhttp.Error(w, "invalid form data", stdhttp.StatusBadRequest)
 		return
@@ -594,6 +651,9 @@ func (s *Server) handleLogFriction(w stdhttp.ResponseWriter, r *stdhttp.Request)
 		}
 		slog.Error("get path for friction", "path_id", pathID, "err", err)
 		stdhttp.Error(w, "failed to load learning path", stdhttp.StatusInternalServerError)
+		return
+	}
+	if !s.requireProfileOwner(w, r, lp.ProfileID) {
 		return
 	}
 

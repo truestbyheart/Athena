@@ -32,6 +32,34 @@ func (s *Server) currentUser(r *stdhttp.Request) *domain.User {
 	return &u
 }
 
+func (s *Server) requireOwner(w stdhttp.ResponseWriter, r *stdhttp.Request, resourceUserID string) bool {
+	if strings.TrimSpace(resourceUserID) == "" {
+		return true
+	}
+	u := s.currentUser(r)
+	if u == nil || u.ID != resourceUserID {
+		stdhttp.Error(w, "forbidden", stdhttp.StatusForbidden)
+		return false
+	}
+	return true
+}
+
+func (s *Server) requireProfileOwner(w stdhttp.ResponseWriter, r *stdhttp.Request, profileID string) bool {
+	if strings.TrimSpace(profileID) == "" {
+		return true
+	}
+	profile, err := s.repo.GetProfile(r.Context(), profileID)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			return true
+		}
+		slog.Error("load profile for ownership check", "profile_id", profileID, "err", err)
+		stdhttp.Error(w, "internal error", stdhttp.StatusInternalServerError)
+		return false
+	}
+	return s.requireOwner(w, r, profile.UserID)
+}
+
 func (s *Server) handleLoginPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	errMsg := strings.TrimSpace(r.URL.Query().Get("error"))
 	googleEnabled := s.authMgr != nil && s.authMgr.Enabled()
@@ -100,6 +128,11 @@ func (s *Server) handleGoogleCallback(w stdhttp.ResponseWriter, r *stdhttp.Reque
 }
 
 func (s *Server) handleDemoLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	if !s.allowDemoLogin {
+		stdhttp.Error(w, "demo login is disabled when Google OAuth is active", stdhttp.StatusForbidden)
+		return
+	}
+	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
 	if err := r.ParseForm(); err != nil {
 		stdhttp.Redirect(w, r, "/login?error="+url.QueryEscape("Invalid form submission."), stdhttp.StatusSeeOther)
 		return
@@ -112,6 +145,13 @@ func (s *Server) handleDemoLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	}
 	if email == "" {
 		email = "developer@athena.local"
+	}
+
+	// Never allow demo login to adopt an existing Google OAuth user account.
+	if existing, err := s.repo.GetUserByEmail(r.Context(), email); err == nil && existing.GoogleSub != "" {
+		slog.Warn("blocked demo login takeover attempt on google account", "email", existing.Email)
+		stdhttp.Error(w, "this email is linked to Google Sign-In; please continue with Google", stdhttp.StatusForbidden)
+		return
 	}
 
 	now := time.Now().UTC()

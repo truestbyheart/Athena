@@ -17,29 +17,40 @@ import (
 	"athena/internal/repo"
 )
 
+const (
+	maxFormBodyBytes  = 1 << 20 // 1 MiB
+	maxConcurrentJobs = 8
+	jobMetaTTL        = 15 * time.Minute
+)
+
 type jobMeta struct {
 	kind      string // "path" | "exam"
+	userID    string
 	profileID string
 	pathID    string
 	examID    string
 	done      bool
 	fallback  bool
+	failed    bool
+	failMsg   string
 	doneCh    chan struct{}
 }
 
 // Server serves Athena's HTMX + templ web UI, REST/HTMX endpoints, and SSE streams.
 type Server struct {
-	repo     *repo.Repo
-	graph    *domain.SkillGraph
-	runner   *agent.Runner
-	broker   *agent.Broker
-	authMgr  *auth.Manager
-	authMode string
-	agyBin   string
-	mux      *stdhttp.ServeMux
+	repo           *repo.Repo
+	graph          *domain.SkillGraph
+	runner         *agent.Runner
+	broker         *agent.Broker
+	authMgr        *auth.Manager
+	authMode       string
+	allowDemoLogin bool
+	agyBin         string
+	mux            *stdhttp.ServeMux
 
 	jobsMu sync.RWMutex
 	jobs   map[string]*jobMeta
+	jobSem chan struct{}
 
 	shutdownCh chan struct{}
 	closeOnce  sync.Once
@@ -62,16 +73,18 @@ func NewServer(
 	}
 
 	s := &Server{
-		repo:       r,
-		graph:      graph,
-		runner:     runner,
-		broker:     broker,
-		authMgr:    &auth.Manager{SessionSecret: "athena-local-dev-session-secret", IncludeGeminiScope: true},
-		authMode:   "auto",
-		agyBin:     agyBin,
-		mux:        stdhttp.NewServeMux(),
-		jobs:       make(map[string]*jobMeta),
-		shutdownCh: make(chan struct{}),
+		repo:           r,
+		graph:          graph,
+		runner:         runner,
+		broker:         broker,
+		authMgr:        &auth.Manager{SessionSecret: randomSecretHex(), IncludeGeminiScope: true},
+		authMode:       "auto",
+		allowDemoLogin: true,
+		agyBin:         agyBin,
+		mux:            stdhttp.NewServeMux(),
+		jobs:           make(map[string]*jobMeta),
+		jobSem:         make(chan struct{}, maxConcurrentJobs),
+		shutdownCh:     make(chan struct{}),
 	}
 	s.registerRoutes()
 	return s
@@ -81,10 +94,16 @@ func NewServer(
 func (s *Server) SetAuth(mgr *auth.Manager, authMode string) {
 	if mgr != nil {
 		s.authMgr = mgr
+		s.allowDemoLogin = !mgr.Enabled()
 	}
 	if strings.TrimSpace(authMode) != "" {
 		s.authMode = strings.TrimSpace(authMode)
 	}
+}
+
+// SetAllowDemoLogin explicitly enables or disables POST /auth/demo.
+func (s *Server) SetAllowDemoLogin(allow bool) {
+	s.allowDemoLogin = allow
 }
 
 func (s *Server) registerRoutes() {
@@ -220,9 +239,10 @@ func (s *Server) newBackgroundContext() (context.Context, context.CancelFunc) {
 	return ctx, cancel
 }
 
-func (s *Server) registerJob(jobID, profileID, pathID string) *jobMeta {
+func (s *Server) registerJob(jobID, userID, profileID, pathID string) *jobMeta {
 	meta := &jobMeta{
 		kind:      "path",
+		userID:    userID,
 		profileID: profileID,
 		pathID:    pathID,
 		doneCh:    make(chan struct{}),
@@ -233,9 +253,10 @@ func (s *Server) registerJob(jobID, profileID, pathID string) *jobMeta {
 	return meta
 }
 
-func (s *Server) registerExamJob(jobID, profileID, examID string) *jobMeta {
+func (s *Server) registerExamJob(jobID, userID, profileID, examID string) *jobMeta {
 	meta := &jobMeta{
 		kind:      "exam",
+		userID:    userID,
 		profileID: profileID,
 		examID:    examID,
 		doneCh:    make(chan struct{}),
@@ -256,15 +277,51 @@ func (s *Server) getJob(jobID string) (jobMeta, bool) {
 	return *meta, true
 }
 
-func (s *Server) completeJob(jobID string, fallback bool) {
+func (s *Server) completeJob(jobID string, fallback, failed bool, failMsg string) {
 	s.jobsMu.Lock()
 	meta, ok := s.jobs[jobID]
 	if ok && !meta.done {
 		meta.done = true
 		meta.fallback = fallback
+		meta.failed = failed
+		meta.failMsg = failMsg
 		close(meta.doneCh)
 	}
 	s.jobsMu.Unlock()
+
+	if s.broker != nil {
+		s.broker.CloseJob(jobID)
+	}
+
+	time.AfterFunc(jobMetaTTL, func() {
+		s.jobsMu.Lock()
+		delete(s.jobs, jobID)
+		s.jobsMu.Unlock()
+	})
+}
+
+func (s *Server) acquireJobSlot() bool {
+	select {
+	case s.jobSem <- struct{}{}:
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *Server) releaseJobSlot() {
+	select {
+	case <-s.jobSem:
+	default:
+	}
+}
+
+func randomSecretHex() string {
+	var b [32]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return fmt.Sprintf("ephemeral-%d", time.Now().UTC().UnixNano())
+	}
+	return hex.EncodeToString(b[:])
 }
 
 func newID(prefix string) string {

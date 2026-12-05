@@ -14,7 +14,8 @@ import (
 	"athena/internal/ui"
 )
 
-func (s *Server) parseOnboardingProfile(r *stdhttp.Request, user *domain.User) (domain.SkillProfile, error) {
+func (s *Server) parseOnboardingProfile(w stdhttp.ResponseWriter, r *stdhttp.Request, user *domain.User) (domain.SkillProfile, error) {
+	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
 	if err := r.ParseForm(); err != nil {
 		return domain.SkillProfile{}, errors.New("Invalid form submission.")
 	}
@@ -66,13 +67,19 @@ func (s *Server) parseOnboardingProfile(r *stdhttp.Request, user *domain.User) (
 
 func (s *Server) handleGenerateExam(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	user := s.currentUser(r)
-	profile, err := s.parseOnboardingProfile(r, user)
+	profile, err := s.parseOnboardingProfile(w, r, user)
 	if err != nil {
 		renderComponent(r.Context(), w, stdhttp.StatusBadRequest, ui.ErrorBanner(err.Error(), false))
 		return
 	}
 
+	if !s.acquireJobSlot() {
+		renderComponent(r.Context(), w, stdhttp.StatusTooManyRequests, ui.ErrorBanner("Athena is currently busy processing other requests. Please retry in a moment.", false))
+		return
+	}
+
 	if err := s.repo.SaveProfile(r.Context(), profile); err != nil {
+		s.releaseJobSlot()
 		slog.Error("save profile for exam", "profile_id", profile.ID, "err", err)
 		renderComponent(r.Context(), w, stdhttp.StatusInternalServerError, ui.ErrorBanner("Failed to save developer profile.", false))
 		return
@@ -80,7 +87,7 @@ func (s *Server) handleGenerateExam(w stdhttp.ResponseWriter, r *stdhttp.Request
 
 	jobID := newID("job")
 	examID := newID("exam")
-	s.registerExamJob(jobID, profile.ID, examID)
+	s.registerExamJob(jobID, profile.UserID, profile.ID, examID)
 
 	slog.Info("diagnostic_exam_generation_started",
 		"req_id", RequestIDFromContext(r.Context()),
@@ -100,6 +107,7 @@ func (s *Server) handleGenerateExam(w stdhttp.ResponseWriter, r *stdhttp.Request
 
 func (s *Server) runExamGenerationJob(jobID, examID string, profile domain.SkillProfile) {
 	defer s.wg.Done()
+	defer s.releaseJobSlot()
 	start := time.Now()
 
 	bgCtx, cancel := s.newBackgroundContext()
@@ -116,15 +124,7 @@ func (s *Server) runExamGenerationJob(jobID, examID string, profile domain.Skill
 				Timestamp: time.Now().UTC(),
 			})
 		}
-		s.completeJob(jobID, true)
-		if s.broker != nil {
-			s.broker.Publish(domain.AgentEvent{
-				JobID:     jobID,
-				Type:      domain.EventDone,
-				Payload:   "error",
-				Timestamp: time.Now().UTC(),
-			})
-		}
+		s.completeJob(jobID, true, true, "Failed to generate diagnostic exam.")
 		return
 	}
 
@@ -140,6 +140,16 @@ func (s *Server) runExamGenerationJob(jobID, examID string, profile domain.Skill
 
 	if err := s.repo.SaveExam(saveCtx, exam); err != nil {
 		slog.Error("save diagnostic exam", "job_id", jobID, "exam_id", examID, "err", err)
+		if s.broker != nil {
+			s.broker.Publish(domain.AgentEvent{
+				JobID:     jobID,
+				Type:      domain.EventError,
+				Payload:   "Failed to save diagnostic exam.",
+				Timestamp: time.Now().UTC(),
+			})
+		}
+		s.completeJob(jobID, usedFallback, true, "Failed to save diagnostic exam.")
+		return
 	}
 
 	slog.Info("diagnostic_exam_generation_completed",
@@ -151,8 +161,6 @@ func (s *Server) runExamGenerationJob(jobID, examID string, profile domain.Skill
 		"duration_ms", time.Since(start).Milliseconds(),
 	)
 
-	s.completeJob(jobID, usedFallback)
-
 	if s.broker != nil {
 		s.broker.Publish(domain.AgentEvent{
 			JobID:     jobID,
@@ -161,6 +169,7 @@ func (s *Server) runExamGenerationJob(jobID, examID string, profile domain.Skill
 			Timestamp: time.Now().UTC(),
 		})
 	}
+	s.completeJob(jobID, usedFallback, false, "")
 }
 
 func (s *Server) handleExamPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
@@ -173,6 +182,10 @@ func (s *Server) handleExamPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		}
 		slog.Error("get diagnostic exam", "exam_id", examID, "err", err)
 		stdhttp.Error(w, "failed to load diagnostic exam", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	if !s.requireOwner(w, r, exam.UserID) {
 		return
 	}
 
@@ -196,11 +209,35 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 		stdhttp.Error(w, "failed to load diagnostic exam", stdhttp.StatusInternalServerError)
 		return
 	}
+	if !s.requireOwner(w, r, exam.UserID) {
+		return
+	}
 
+	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
 	if err := r.ParseForm(); err != nil {
 		stdhttp.Error(w, "invalid exam submission", stdhttp.StatusBadRequest)
 		return
 	}
+
+	claimed, err := s.repo.ClaimExamForGrading(r.Context(), exam.ID)
+	if err != nil {
+		slog.Error("claim exam for grading", "exam_id", exam.ID, "err", err)
+		stdhttp.Error(w, "failed to claim diagnostic exam", stdhttp.StatusInternalServerError)
+		return
+	}
+	if !claimed {
+		stdhttp.Error(w, "diagnostic exam has already been submitted or graded", stdhttp.StatusConflict)
+		return
+	}
+
+	if !s.acquireJobSlot() {
+		revertCtx, revertCancel := context.WithTimeout(context.Background(), persistTimeout)
+		_ = s.repo.RevertExamToPending(revertCtx, exam.ID)
+		revertCancel()
+		stdhttp.Error(w, "server busy; please retry submitting shortly", stdhttp.StatusTooManyRequests)
+		return
+	}
+	defer s.releaseJobSlot()
 
 	answers := make([]domain.ExamAnswer, 0, len(exam.Questions))
 	for _, q := range exam.Questions {
@@ -229,19 +266,22 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 	result, usedFallback, err := s.runner.GradeExam(r.Context(), exam.ProfileID, jobID, profile, exam, submission)
 	if err != nil {
 		slog.Error("grade exam failed", "exam_id", exam.ID, "err", err)
+		revertCtx, revertCancel := context.WithTimeout(context.Background(), persistTimeout)
+		_ = s.repo.RevertExamToPending(revertCtx, exam.ID)
+		revertCancel()
 		stdhttp.Error(w, "failed to grade diagnostic exam", stdhttp.StatusInternalServerError)
 		return
 	}
 
 	result.ExamID = exam.ID
 	result.ProfileID = exam.ProfileID
-	if err := s.repo.SaveExamResult(r.Context(), result); err != nil {
-		slog.Error("save exam result", "exam_id", exam.ID, "err", err)
+	saveCtx, saveCancel := context.WithTimeout(context.Background(), persistTimeout)
+	defer saveCancel()
+	if err := s.repo.SaveExamResultAndMarkGraded(saveCtx, result); err != nil {
+		slog.Error("save exam result and mark graded", "exam_id", exam.ID, "err", err)
+		_ = s.repo.RevertExamToPending(saveCtx, exam.ID)
 		stdhttp.Error(w, "failed to save exam results", stdhttp.StatusInternalServerError)
 		return
-	}
-	if err := s.repo.UpdateExamStatus(r.Context(), exam.ID, domain.ExamStatusGraded); err != nil {
-		slog.Warn("update exam status to graded", "exam_id", exam.ID, "err", err)
 	}
 
 	slog.Info("diagnostic_exam_graded",
@@ -272,6 +312,9 @@ func (s *Server) handleExamResultsPage(w stdhttp.ResponseWriter, r *stdhttp.Requ
 		stdhttp.Error(w, "failed to load diagnostic exam", stdhttp.StatusInternalServerError)
 		return
 	}
+	if !s.requireOwner(w, r, exam.UserID) {
+		return
+	}
 
 	result, err := s.repo.GetExamResult(r.Context(), examID)
 	if err != nil {
@@ -296,20 +339,29 @@ func (s *Server) handleGeneratePlanFromExam(w stdhttp.ResponseWriter, r *stdhttp
 		renderComponent(r.Context(), w, stdhttp.StatusNotFound, ui.ErrorBanner("Diagnostic exam not found.", false))
 		return
 	}
+	if !s.requireOwner(w, r, exam.UserID) {
+		return
+	}
+	if !s.acquireJobSlot() {
+		renderComponent(r.Context(), w, stdhttp.StatusTooManyRequests, ui.ErrorBanner("Athena is currently busy. Please retry in a moment.", false))
+		return
+	}
 	result, err := s.repo.GetExamResult(r.Context(), examID)
 	if err != nil {
+		s.releaseJobSlot()
 		renderComponent(r.Context(), w, stdhttp.StatusBadRequest, ui.ErrorBanner("Please complete and submit the diagnostic exam first.", false))
 		return
 	}
 	profile, err := s.repo.GetProfile(r.Context(), exam.ProfileID)
 	if err != nil {
+		s.releaseJobSlot()
 		renderComponent(r.Context(), w, stdhttp.StatusNotFound, ui.ErrorBanner("Developer profile not found.", false))
 		return
 	}
 
 	jobID := newID("job")
 	pathID := jobID
-	s.registerJob(jobID, profile.ID, pathID)
+	s.registerJob(jobID, profile.UserID, profile.ID, pathID)
 
 	slog.Info("exam_grounded_plan_started",
 		"req_id", RequestIDFromContext(r.Context()),
