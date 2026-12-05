@@ -33,6 +33,14 @@ docker compose up -d --build
 
 wait_for_healthz
 
+echo "[smoke] Verifying agy CLI is installed and healthy in /healthz..."
+HEALTHZ_JSON="$(curl -fsS "${BASE_URL}/healthz")"
+if ! printf '%s' "$HEALTHZ_JSON" | grep -q '"agy":"ok"'; then
+  echo "[smoke] ERROR: /healthz did not report agy=ok: ${HEALTHZ_JSON}" >&2
+  exit 1
+fi
+echo "[smoke] /healthz reports agy=ok: ${HEALTHZ_JSON}"
+
 echo "[smoke] Checking GET ${BASE_URL}/ ..."
 ONBOARD_HTML="$(curl -fsS "${BASE_URL}/")"
 if ! printf '%s' "$ONBOARD_HTML" | grep -q "Athena"; then
@@ -57,5 +65,13 @@ echo "[smoke] Restarting athena container to verify clean restart..."
 docker compose restart athena
 
 wait_for_healthz
+
+echo "[smoke] Verifying agy CLI is installed and healthy in /healthz..."
+HEALTHZ_JSON="$(curl -fsS "${BASE_URL}/healthz")"
+if ! printf '%s' "$HEALTHZ_JSON" | grep -q '"agy":"ok"'; then
+  echo "[smoke] ERROR: /healthz did not report agy=ok: ${HEALTHZ_JSON}" >&2
+  exit 1
+fi
+echo "[smoke] /healthz reports agy=ok: ${HEALTHZ_JSON}"
 
 echo "[smoke] All Docker Compose smoke checks passed!"

@@ -18,17 +18,22 @@ import (
 
 const (
 	defaultAgyBin     = "agy"
+	defaultAgyMode    = "accept-edits"
 	defaultAgyTimeout = 2 * time.Minute
 	scannerMaxBytes   = 1024 * 1024
 )
 
 // Runner executes agy subprocesses inside isolated workspaces, streams output
-// lines into the SSE Broker, repairs invalid JSON artifacts once, and falls back
-// deterministically on any failure or timeout.
+// lines into the SSE Broker, repairs invalid JSON artifacts once (resuming the
+// same conversation_id when available), and falls back deterministically on any
+// failure or timeout.
 type Runner struct {
 	WorkspaceRoot    string
 	RuntimeSkillsDir string
 	AgyBin           string
+	Model            string
+	Effort           string
+	Mode             string
 	Timeout          time.Duration
 	Broker           *Broker
 	KeepWorkspace    bool
@@ -46,6 +51,7 @@ func NewRunner(workspaceRoot, runtimeSkillsDir, agyBin string, timeout time.Dura
 		WorkspaceRoot:    workspaceRoot,
 		RuntimeSkillsDir: runtimeSkillsDir,
 		AgyBin:           agyBin,
+		Mode:             defaultAgyMode,
 		Timeout:          timeout,
 		Broker:           broker,
 	}
@@ -83,8 +89,13 @@ func (r *Runner) GeneratePath(
 		return r.fallback(jobID, profile, graph, fmt.Errorf("write profile input: %w", err))
 	}
 	if graph != nil {
-		if err := ws.WriteInputJSON("skills.json", graph.All()); err != nil {
+		if err := ws.WriteInputJSON("skills_graph.json", graph.All()); err != nil {
 			return r.fallback(jobID, profile, graph, fmt.Errorf("write skills graph input: %w", err))
+		}
+	}
+	if docs := strings.TrimSpace(profile.TargetDocs); docs != "" {
+		if err := ws.WriteInputText("target_docs.md", docs+"\n"); err != nil {
+			return r.fallback(jobID, profile, graph, fmt.Errorf("write target docs input: %w", err))
 		}
 	}
 
@@ -108,15 +119,20 @@ func (r *Runner) GeneratePath(
 	}()
 
 	initialPrompt := buildGeneratePrompt(profile)
-	if err := r.execAgy(runCtx, ws.Dir, jobID, initialPrompt); err != nil {
+	convID, err := r.execAgy(runCtx, ws, jobID, initialPrompt, "")
+	if err != nil {
 		return r.fallback(jobID, profile, graph, fmt.Errorf("agy execution failed: %w", err))
 	}
 
 	gaps, gapsRaw, gapsErr := loadAndValidateGaps(ws.OutputPath(ArtifactGaps))
 	if gapsErr != nil {
 		repairPrompt := fmt.Sprintf("Fix the JSON schema validation error in @output/%s: %v", ArtifactGaps, gapsErr)
-		if err := r.execAgy(runCtx, ws.Dir, jobID, repairPrompt); err != nil {
+		nextConvID, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID)
+		if err != nil {
 			return r.fallback(jobID, profile, graph, fmt.Errorf("repair %s failed: %w", ArtifactGaps, err))
+		}
+		if nextConvID != "" {
+			convID = nextConvID
 		}
 		gaps, gapsRaw, gapsErr = loadAndValidateGaps(ws.OutputPath(ArtifactGaps))
 		if gapsErr != nil {
@@ -127,7 +143,7 @@ func (r *Runner) GeneratePath(
 	lp, lpRaw, lpErr := loadAndValidateLearningPath(ws.OutputPath(ArtifactLearningPath))
 	if lpErr != nil {
 		repairPrompt := fmt.Sprintf("Fix the JSON schema validation error in @output/%s: %v", ArtifactLearningPath, lpErr)
-		if err := r.execAgy(runCtx, ws.Dir, jobID, repairPrompt); err != nil {
+		if _, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID); err != nil {
 			return r.fallback(jobID, profile, graph, fmt.Errorf("repair %s failed: %w", ArtifactLearningPath, err))
 		}
 		lp, lpRaw, lpErr = loadAndValidateLearningPath(ws.OutputPath(ArtifactLearningPath))
@@ -205,9 +221,38 @@ func (r *Runner) fallback(
 	return gaps, lp, true, nil
 }
 
-func (r *Runner) execAgy(ctx context.Context, dir, jobID, prompt string) error {
-	cmd := exec.CommandContext(ctx, r.AgyBin, "-p", prompt)
-	cmd.Dir = dir
+func (r *Runner) buildAgyArgs(ws *Workspace, prompt, conversationID string, streamJSON bool) []string {
+	args := []string{"-p", prompt}
+	if streamJSON {
+		args = append(args, "--output-format", "stream-json")
+	}
+	args = append(args, "--sandbox")
+	mode := strings.TrimSpace(r.Mode)
+	if mode == "" {
+		mode = defaultAgyMode
+	}
+	args = append(args, "--mode", mode)
+	if ws != nil && strings.TrimSpace(ws.SettingsPath) != "" {
+		args = append(args, "--settings", ws.SettingsPath)
+	}
+	if model := strings.TrimSpace(r.Model); model != "" {
+		args = append(args, "--model", model)
+	}
+	if effort := strings.TrimSpace(r.Effort); effort != "" {
+		args = append(args, "--effort", effort)
+	}
+	if conv := strings.TrimSpace(conversationID); conv != "" {
+		args = append(args, "--conversation", conv)
+	}
+	return args
+}
+
+func (r *Runner) execAgy(ctx context.Context, ws *Workspace, jobID, prompt, conversationID string) (string, error) {
+	args := r.buildAgyArgs(ws, prompt, conversationID, true)
+	cmd := exec.CommandContext(ctx, r.AgyBin, args...)
+	if ws != nil {
+		cmd.Dir = ws.Dir
+	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error {
 		if cmd.Process == nil {
@@ -219,33 +264,125 @@ func (r *Runner) execAgy(ctx context.Context, dir, jobID, prompt string) error {
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return fmt.Errorf("stdout pipe: %w", err)
+		return "", fmt.Errorf("stdout pipe: %w", err)
 	}
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
-		return fmt.Errorf("stderr pipe: %w", err)
+		return "", fmt.Errorf("stderr pipe: %w", err)
 	}
 
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("start %q: %w", r.AgyBin, err)
+		return "", fmt.Errorf("start %q: %w", r.AgyBin, err)
+	}
+
+	var (
+		convMu   sync.Mutex
+		captured string
+	)
+	recordConv := func(id string) {
+		if strings.TrimSpace(id) == "" {
+			return
+		}
+		convMu.Lock()
+		captured = strings.TrimSpace(id)
+		convMu.Unlock()
 	}
 
 	var wg sync.WaitGroup
 	wg.Add(2)
-	go r.streamLines(&wg, stdout, jobID)
-	go r.streamLines(&wg, stderr, jobID)
+	go r.streamLines(&wg, stdout, jobID, true, recordConv)
+	go r.streamLines(&wg, stderr, jobID, false, nil)
 
 	wg.Wait()
 	if err := cmd.Wait(); err != nil {
 		if ctx.Err() != nil {
-			return fmt.Errorf("command context done: %w", ctx.Err())
+			return captured, fmt.Errorf("command context done: %w", ctx.Err())
 		}
-		return fmt.Errorf("agy exited with error: %w", err)
+		return captured, fmt.Errorf("agy exited with error: %w", err)
 	}
-	return nil
+	return captured, nil
 }
 
-func (r *Runner) streamLines(wg *sync.WaitGroup, rc io.Reader, jobID string) {
+type agyStreamEnvelope struct {
+	Event          string `json:"event"`
+	ConversationID string `json:"conversation_id"`
+	Init           *struct {
+		PermissionMode string   `json:"permission_mode"`
+		Model          string   `json:"model"`
+		Tools          []string `json:"tools"`
+	} `json:"init"`
+	StepUpdate *struct {
+		ConversationID string `json:"conversation_id"`
+		State          string `json:"state"`
+		StepType       string `json:"step_type"`
+		ToolName       string `json:"tool_name"`
+		TextDelta      string `json:"text_delta"`
+	} `json:"step_update"`
+	Result *struct {
+		ConversationID  string  `json:"conversation_id"`
+		Status          string  `json:"status"`
+		Error           string  `json:"error"`
+		DurationSeconds float64 `json:"duration_seconds"`
+		Usage           *struct {
+			TotalTokens int `json:"total_tokens"`
+		} `json:"usage"`
+	} `json:"result"`
+}
+
+// formatStreamLine converts an agy --output-format stream-json NDJSON line into
+// a concise human-readable thought line and returns any observed conversation_id.
+// Non-JSON lines (e.g. stderr or simple mock scripts) pass through unchanged.
+func formatStreamLine(line string) (display string, conversationID string) {
+	if !strings.HasPrefix(line, "{") {
+		return line, ""
+	}
+	var env agyStreamEnvelope
+	if err := json.Unmarshal([]byte(line), &env); err != nil || env.Event == "" {
+		return line, ""
+	}
+
+	conversationID = env.ConversationID
+	switch env.Event {
+	case "init":
+		if env.Init != nil {
+			return fmt.Sprintf("[init] agy agent ready (mode=%s, tools=%d)", env.Init.PermissionMode, len(env.Init.Tools)), conversationID
+		}
+		return "[init] agy agent ready", conversationID
+	case "step_update":
+		if env.StepUpdate == nil {
+			return "", conversationID
+		}
+		if env.StepUpdate.ConversationID != "" {
+			conversationID = env.StepUpdate.ConversationID
+		}
+		if env.StepUpdate.StepType == "tool" && env.StepUpdate.ToolName != "" {
+			return fmt.Sprintf("[tool] %s (%s)", env.StepUpdate.ToolName, env.StepUpdate.State), conversationID
+		}
+		if delta := strings.TrimSpace(env.StepUpdate.TextDelta); delta != "" {
+			return delta, conversationID
+		}
+		return "", conversationID
+	case "result":
+		if env.Result == nil {
+			return "", conversationID
+		}
+		if env.Result.ConversationID != "" {
+			conversationID = env.Result.ConversationID
+		}
+		if env.Result.Error != "" {
+			return fmt.Sprintf("[result] %s: %s", env.Result.Status, env.Result.Error), conversationID
+		}
+		tokens := 0
+		if env.Result.Usage != nil {
+			tokens = env.Result.Usage.TotalTokens
+		}
+		return fmt.Sprintf("[result] %s (%.1fs, %d tokens)", env.Result.Status, env.Result.DurationSeconds, tokens), conversationID
+	default:
+		return "", conversationID
+	}
+}
+
+func (r *Runner) streamLines(wg *sync.WaitGroup, rc io.Reader, jobID string, parseJSON bool, onConv func(string)) {
 	defer wg.Done()
 	scanner := bufio.NewScanner(rc)
 	scanner.Buffer(make([]byte, 0, 64*1024), scannerMaxBytes)
@@ -254,10 +391,21 @@ func (r *Runner) streamLines(wg *sync.WaitGroup, rc io.Reader, jobID string) {
 		if line == "" {
 			continue
 		}
+		display := line
+		if parseJSON {
+			var convID string
+			display, convID = formatStreamLine(line)
+			if convID != "" && onConv != nil {
+				onConv(convID)
+			}
+			if display == "" {
+				continue
+			}
+		}
 		r.publish(domain.AgentEvent{
 			JobID:   jobID,
 			Type:    domain.EventThought,
-			Payload: line,
+			Payload: display,
 		})
 	}
 }
@@ -273,10 +421,16 @@ func (r *Runner) publish(ev domain.AgentEvent) {
 }
 
 func buildGeneratePrompt(profile domain.SkillProfile) string {
+	docsClause := ""
+	if strings.TrimSpace(profile.TargetDocs) != "" {
+		docsClause = " Also use the doc-analyzer skill on @input/target_docs.md to ground katas in the target repo/docs."
+	}
 	return fmt.Sprintf(
-		"Read @input/profile.json and @input/skills.json, follow all skills in @skills/, "+
-			"and write raw valid JSON to output/%s (GapAnalysis) and output/%s (LearningPath) "+
+		"Use the gap-analyzer, path-builder, anti-fluff-curator, and schema-self-healer skills. "+
+			"Read @input/profile.json and @input/skills_graph.json.%s "+
+			"Write raw valid JSON to output/%s (GapAnalysis) and output/%s (LearningPath) "+
 			"for target goal: %s",
+		docsClause,
 		ArtifactGaps,
 		ArtifactLearningPath,
 		strings.TrimSpace(profile.TargetGoal),

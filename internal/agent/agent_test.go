@@ -463,3 +463,45 @@ sleep 5
 		t.Fatalf("expected EventError and EventDone on timeout fallback, got %+v", events)
 	}
 }
+
+func TestFormatStreamLineAndBuildAgyArgs(t *testing.T) {
+	// Verify NDJSON stream-json parsing for init, tool step, text delta, and result.
+	display, conv := formatStreamLine(`{"event":"init","conversation_id":"conv-123","init":{"permission_mode":"accept-edits","tools":["read_file","write_to_file"]}}`)
+	if conv != "conv-123" || !strings.Contains(display, "tools=2") {
+		t.Fatalf("unexpected init parse: display=%q conv=%q", display, conv)
+	}
+
+	display, conv = formatStreamLine(`{"event":"step_update","step_update":{"conversation_id":"conv-123","state":"DONE","step_type":"tool","tool_name":"write_to_file"}}`)
+	if conv != "conv-123" || !strings.Contains(display, "[tool] write_to_file (DONE)") {
+		t.Fatalf("unexpected tool parse: display=%q conv=%q", display, conv)
+	}
+
+	display, _ = formatStreamLine(`{"event":"result","result":{"conversation_id":"conv-123","status":"SUCCESS","duration_seconds":1.5,"usage":{"total_tokens":4200}}}`)
+	if !strings.Contains(display, "SUCCESS") || !strings.Contains(display, "4200 tokens") {
+		t.Fatalf("unexpected result parse: display=%q", display)
+	}
+
+	// Plain text lines pass through unchanged.
+	display, conv = formatStreamLine("plain thought line")
+	if display != "plain thought line" || conv != "" {
+		t.Fatalf("unexpected plain parse: display=%q conv=%q", display, conv)
+	}
+
+	// Verify native agy flags including --settings, --sandbox, --mode, --model, --effort, --conversation.
+	ws, err := NewWorkspace(t.TempDir(), "u1", "s1", "")
+	if err != nil {
+		t.Fatalf("NewWorkspace() error: %v", err)
+	}
+	if !strings.HasSuffix(ws.SkillsDir, filepath.Join(".agents", "skills")) {
+		t.Errorf("SkillsDir = %q, expected .agents/skills suffix", ws.SkillsDir)
+	}
+	r := NewRunner(t.TempDir(), "", "agy", time.Minute, nil)
+	r.Model = "gemini-2.5-pro"
+	r.Effort = "high"
+	args := strings.Join(r.buildAgyArgs(ws, "hello", "conv-123", true), " ")
+	for _, want := range []string{"--output-format stream-json", "--sandbox", "--mode accept-edits", "--settings " + ws.SettingsPath, "--model gemini-2.5-pro", "--effort high", "--conversation conv-123"} {
+		if !strings.Contains(args, want) {
+			t.Errorf("buildAgyArgs missing %q in %q", want, args)
+		}
+	}
+}

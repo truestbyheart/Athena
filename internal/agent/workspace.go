@@ -14,15 +14,17 @@ const lockedSettingsJSON = `{"enableTerminalSandbox":true,"allowNonWorkspaceAcce
 
 // Workspace manages an isolated per-session directory tree for an agy subprocess.
 type Workspace struct {
-	Dir       string
-	InputDir  string
-	OutputDir string
-	SkillsDir string
+	Dir          string
+	InputDir     string
+	OutputDir    string
+	SkillsDir    string
+	SettingsPath string
 }
 
 // NewWorkspace provisions <root>/<userID>/<sessionID>/ with input/, output/,
-// skills/ (copied from runtimeSkillsDir if provided), and a locked
-// .gemini/antigravity-cli/settings.json file.
+// .agents/skills/ (canonical agy progressive-disclosure skill discovery path,
+// copied from runtimeSkillsDir if provided), and a locked
+// .gemini/antigravity-cli/settings.json file passed via --settings.
 func NewWorkspace(root, userID, sessionID, runtimeSkillsDir string) (*Workspace, error) {
 	if strings.TrimSpace(root) == "" {
 		return nil, errors.New("workspace root is required")
@@ -35,14 +37,15 @@ func NewWorkspace(root, userID, sessionID, runtimeSkillsDir string) (*Workspace,
 	}
 
 	dir := filepath.Join(root, userID, sessionID)
+	settingsDir := filepath.Join(dir, ".gemini", "antigravity-cli")
 	ws := &Workspace{
-		Dir:       dir,
-		InputDir:  filepath.Join(dir, "input"),
-		OutputDir: filepath.Join(dir, "output"),
-		SkillsDir: filepath.Join(dir, "skills"),
+		Dir:          dir,
+		InputDir:     filepath.Join(dir, "input"),
+		OutputDir:    filepath.Join(dir, "output"),
+		SkillsDir:    filepath.Join(dir, ".agents", "skills"),
+		SettingsPath: filepath.Join(settingsDir, "settings.json"),
 	}
 
-	settingsDir := filepath.Join(dir, ".gemini", "antigravity-cli")
 	for _, d := range []string{ws.InputDir, ws.OutputDir, ws.SkillsDir, settingsDir} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			return nil, fmt.Errorf("create workspace dir %q: %w", d, err)
@@ -55,9 +58,8 @@ func NewWorkspace(root, userID, sessionID, runtimeSkillsDir string) (*Workspace,
 		}
 	}
 
-	settingsPath := filepath.Join(settingsDir, "settings.json")
-	if err := os.WriteFile(settingsPath, []byte(lockedSettingsJSON), 0o600); err != nil {
-		return nil, fmt.Errorf("write locked agy settings %q: %w", settingsPath, err)
+	if err := os.WriteFile(ws.SettingsPath, []byte(lockedSettingsJSON), 0o600); err != nil {
+		return nil, fmt.Errorf("write locked agy settings %q: %w", ws.SettingsPath, err)
 	}
 
 	return ws, nil
@@ -83,6 +85,24 @@ func (w *Workspace) WriteInputJSON(relPath string, v any) error {
 
 	if err := os.WriteFile(target, data, 0o600); err != nil {
 		return fmt.Errorf("write input JSON %q: %w", target, err)
+	}
+	return nil
+}
+
+// WriteInputText writes plain text or Markdown to <ws>/input/<relPath>.
+func (w *Workspace) WriteInputText(relPath, content string) error {
+	cleanRel := filepath.Clean(relPath)
+	if cleanRel == "." || cleanRel == ".." || filepath.IsAbs(cleanRel) || strings.HasPrefix(cleanRel, ".."+string(os.PathSeparator)) {
+		return fmt.Errorf("invalid input relative path %q", relPath)
+	}
+
+	target := filepath.Join(w.InputDir, cleanRel)
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return fmt.Errorf("create input parent dir for %q: %w", relPath, err)
+	}
+
+	if err := os.WriteFile(target, []byte(content), 0o600); err != nil {
+		return fmt.Errorf("write input text %q: %w", target, err)
 	}
 	return nil
 }

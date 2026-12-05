@@ -123,6 +123,17 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** Coding agent built `internal/ui/`, interactive `agy` debate/tester/friction runner methods, `internal/http/`, and `cmd/server/main.go` verified in Docker.
 - **Commits:** tagged `Decision: D7`
 
+### D8. Native `agy` CLI container install, `.agents/skills/` discovery & `stream-json` continuity
+
+- **When:** day 1
+- **Area:** agent runtime / infrastructure
+- **Context:** Auditing Athena against `agy` 1.5.3 revealed `Dockerfile` lacked `agy`, workspace skills were in `skills/` instead of `.agents/skills/`, and `agy -p` used plain text without `--sandbox`, `--mode`, `--settings`, or `--conversation` continuity.
+- **Options considered:** (1) Keep plain `agy -p` text mode; (2) Install official `agy` CLI in `Dockerfile`, move workspace skills to `.agents/skills/`, pass `--output-format stream-json --sandbox --mode accept-edits --settings`, and pass `--conversation <id>` on repair retries.
+- **Choice:** Full native `agy` agent integration + NDJSON stream parser + `zfleak` (`athena`) environment rules.
+- **Why:** Unlocks progressive-disclosure skills, live tool-call & token streaming in SSE, stateful repair retries, and live `"agy":"ok"` execution inside Docker.
+- **Agent's role:** Audited `agy --help` and live Antigravity CLI docs, upgraded `Dockerfile`, `internal/agent/`, `internal/config/`, `scripts/smoke_docker.sh`, and `AGENTS.md`.
+- **Commits:** tagged `Decision: D8`
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

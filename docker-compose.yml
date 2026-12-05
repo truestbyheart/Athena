@@ -8,6 +8,9 @@ services:
     environment:
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
       AGY_TIMEOUT: "${AGY_TIMEOUT:-120s}"
+      AGY_MODEL: "${AGY_MODEL:-}"
+      AGY_EFFORT: "${AGY_EFFORT:-}"
+      AGY_MODE: "${AGY_MODE:-accept-edits}"
     volumes:
       - athena_data:/data
     tmpfs:
