@@ -47,6 +47,9 @@ func (r *Repo) UpsertUser(ctx context.Context, user domain.User) (persisted doma
 	}
 
 	if found {
+		if existing.GoogleSub != "" && user.GoogleSub != "" && existing.GoogleSub != user.GoogleSub {
+			return domain.User{}, fmt.Errorf("upsert user %s: email already linked to a different Google account", user.Email)
+		}
 		user.ID = existing.ID
 		user.CreatedAt = existing.CreatedAt
 		user.UpdatedAt = updatedAt
@@ -173,14 +176,190 @@ ORDER BY lp.updated_at DESC, lp.id ASC;
 		return paths, nil
 	}
 
-	stepsByPath, err := loadAllStepsByPath(ctx, r.db)
-	if err != nil {
-		return nil, fmt.Errorf("load steps for user %s paths: %w", userID, err)
-	}
 	for i := range paths {
-		paths[i].Steps = stepsByPath[paths[i].ID]
+		steps, err := loadStepsForPath(ctx, r.db, paths[i].ID)
+		if err != nil {
+			return nil, fmt.Errorf("load steps for user %s path %s: %w", userID, paths[i].ID, err)
+		}
+		paths[i].Steps = steps
 	}
 	return paths, nil
+}
+
+// ListAnonymousPaths returns only LearningPaths not owned by any signed-in user
+// (profiles with empty user_id or NULL profile_id).
+func (r *Repo) ListAnonymousPaths(ctx context.Context) (paths []domain.LearningPath, retErr error) {
+	const q = `
+SELECT lp.id, lp.profile_id, lp.capstone_project, lp.total_mins, lp.created_at, lp.updated_at
+FROM learning_paths lp
+LEFT JOIN profiles p ON p.id = lp.profile_id
+WHERE lp.profile_id IS NULL OR p.user_id = ''
+ORDER BY lp.updated_at DESC, lp.id ASC;
+`
+	rows, err := r.db.QueryContext(ctx, q)
+	if err != nil {
+		return nil, fmt.Errorf("list anonymous paths: %w", err)
+	}
+	defer func() {
+		if closeErr := rows.Close(); closeErr != nil && retErr == nil {
+			retErr = fmt.Errorf("close anonymous paths rows: %w", closeErr)
+		}
+	}()
+
+	for rows.Next() {
+		lp, err := scanPath(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan anonymous path: %w", err)
+		}
+		paths = append(paths, lp)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate anonymous paths: %w", err)
+	}
+
+	for i := range paths {
+		steps, err := loadStepsForPath(ctx, r.db, paths[i].ID)
+		if err != nil {
+			return nil, fmt.Errorf("load steps for anonymous path %s: %w", paths[i].ID, err)
+		}
+		paths[i].Steps = steps
+	}
+	return paths, nil
+}
+
+// ClaimExamForGrading atomically transitions a diagnostic exam from pending to
+// submitted. Returns (false, nil) if the exam was already claimed or graded.
+func (r *Repo) ClaimExamForGrading(ctx context.Context, examID string) (bool, error) {
+	const q = `
+UPDATE diagnostic_exams
+SET status = ?, updated_at = ?
+WHERE id = ? AND status = ?;
+`
+	res, err := r.db.ExecContext(ctx, q, string(domain.ExamStatusSubmitted), formatTime(time.Now().UTC()), examID, string(domain.ExamStatusPending))
+	if err != nil {
+		return false, fmt.Errorf("claim exam %s for grading: %w", examID, err)
+	}
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("claim exam %s rows affected: %w", examID, err)
+	}
+	return rows > 0, nil
+}
+
+// RevertExamToPending conditionally reverts a submitted exam back to pending if
+// grading failed before a result was persisted.
+func (r *Repo) RevertExamToPending(ctx context.Context, examID string) error {
+	const q = `
+UPDATE diagnostic_exams
+SET status = ?, updated_at = ?
+WHERE id = ? AND status = ?;
+`
+	if _, err := r.db.ExecContext(ctx, q, string(domain.ExamStatusPending), formatTime(time.Now().UTC()), examID, string(domain.ExamStatusSubmitted)); err != nil {
+		return fmt.Errorf("revert exam %s to pending: %w", examID, err)
+	}
+	return nil
+}
+
+// SaveExamResultAndMarkGraded persists the ExamResult and marks the exam graded
+// atomically within a single SQLite transaction.
+func (r *Repo) SaveExamResultAndMarkGraded(ctx context.Context, result domain.ExamResult) (retErr error) {
+	if strings.TrimSpace(result.ExamID) == "" {
+		return fmt.Errorf("save exam result: exam_id is required")
+	}
+	if err := result.Validate(); err != nil {
+		return fmt.Errorf("save exam result %s: %w", result.ExamID, err)
+	}
+
+	known := result.KnownConcepts
+	if known == nil {
+		known = []string{}
+	}
+	knownJSON, err := json.Marshal(known)
+	if err != nil {
+		return fmt.Errorf("marshal known_concepts for exam %s: %w", result.ExamID, err)
+	}
+
+	missing := result.MissingConcepts
+	if missing == nil {
+		missing = []string{}
+	}
+	missingJSON, err := json.Marshal(missing)
+	if err != nil {
+		return fmt.Errorf("marshal missing_concepts for exam %s: %w", result.ExamID, err)
+	}
+
+	mastery := result.ConceptMastery
+	if mastery == nil {
+		mastery = []domain.ConceptMastery{}
+	}
+	masteryJSON, err := json.Marshal(mastery)
+	if err != nil {
+		return fmt.Errorf("marshal concept_mastery for exam %s: %w", result.ExamID, err)
+	}
+
+	feedback := result.QuestionFeedback
+	if feedback == nil {
+		feedback = []domain.QuestionFeedback{}
+	}
+	feedbackJSON, err := json.Marshal(feedback)
+	if err != nil {
+		return fmt.Errorf("marshal question_feedback for exam %s: %w", result.ExamID, err)
+	}
+
+	gradedAt := result.GradedAt
+	if gradedAt.IsZero() {
+		gradedAt = time.Now().UTC()
+	}
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin tx save exam result %s: %w", result.ExamID, err)
+	}
+	defer rollbackTx(tx, &retErr)
+
+	const upsertQ = `
+INSERT INTO exam_results (
+	exam_id, profile_id, overall_score, readiness_summary,
+	known_concepts_json, missing_concepts_json, concept_mastery_json,
+	question_feedback_json, recommended_focus, graded_at
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(exam_id) DO UPDATE SET
+	profile_id = excluded.profile_id,
+	overall_score = excluded.overall_score,
+	readiness_summary = excluded.readiness_summary,
+	known_concepts_json = excluded.known_concepts_json,
+	missing_concepts_json = excluded.missing_concepts_json,
+	concept_mastery_json = excluded.concept_mastery_json,
+	question_feedback_json = excluded.question_feedback_json,
+	recommended_focus = excluded.recommended_focus,
+	graded_at = excluded.graded_at;
+`
+	if _, err := tx.ExecContext(
+		ctx, upsertQ,
+		result.ExamID,
+		result.ProfileID,
+		result.OverallScore,
+		result.ReadinessSummary,
+		string(knownJSON),
+		string(missingJSON),
+		string(masteryJSON),
+		string(feedbackJSON),
+		result.RecommendedFocus,
+		formatTime(gradedAt),
+	); err != nil {
+		return fmt.Errorf("upsert exam result %s: %w", result.ExamID, err)
+	}
+
+	const statusQ = `UPDATE diagnostic_exams SET status = ?, updated_at = ? WHERE id = ?;`
+	if _, err := tx.ExecContext(ctx, statusQ, string(domain.ExamStatusGraded), formatTime(gradedAt), result.ExamID); err != nil {
+		return fmt.Errorf("mark exam %s graded: %w", result.ExamID, err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit exam result %s: %w", result.ExamID, err)
+	}
+	return nil
 }
 
 // SaveExam inserts or updates a DiagnosticExam.

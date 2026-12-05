@@ -12,6 +12,8 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -106,14 +108,18 @@ func (m *Manager) ExchangeAndFetchUser(ctx context.Context, code string) (domain
 		return domain.User{}, errors.New("exchange oauth code: code is required")
 	}
 
-	accessToken, err := m.exchangeCode(ctx, code)
+	tok, err := m.exchangeCode(ctx, code)
 	if err != nil {
 		return domain.User{}, err
 	}
 
-	info, err := m.fetchUserInfo(ctx, accessToken)
+	info, err := m.fetchUserInfo(ctx, tok.AccessToken)
 	if err != nil {
 		return domain.User{}, err
+	}
+
+	if !info.EmailVerified {
+		return domain.User{}, errors.New("fetch google userinfo: email is not verified")
 	}
 
 	email := strings.ToLower(strings.TrimSpace(info.Email))
@@ -134,13 +140,14 @@ func (m *Manager) ExchangeAndFetchUser(ctx context.Context, code string) (domain
 		}
 	}
 
+	grantedGemini := slices.Contains(strings.Fields(tok.Scope), GeminiRetrieverScope)
 	return domain.User{
 		ID:           "google-" + sub,
 		GoogleSub:    sub,
 		Name:         name,
 		Email:        email,
 		AvatarURL:    strings.TrimSpace(info.Picture),
-		GeminiAccess: m.IncludeGeminiScope,
+		GeminiAccess: grantedGemini,
 	}, nil
 }
 
@@ -148,7 +155,7 @@ func (m *Manager) ExchangeAndFetchUser(ctx context.Context, code string) (domain
 func (m *Manager) SignSessionCookie(userID string) *http.Cookie {
 	return &http.Cookie{
 		Name:     SessionCookieName,
-		Value:    m.signValue("session", strings.TrimSpace(userID)),
+		Value:    m.signValue("session", strings.TrimSpace(userID), sessionMaxAgeSeconds),
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
@@ -191,7 +198,7 @@ func (m *Manager) VerifySessionCookie(r *http.Request) (string, bool) {
 func (m *Manager) SignStateCookie(state string) *http.Cookie {
 	return &http.Cookie{
 		Name:     StateCookieName,
-		Value:    m.signValue("state", strings.TrimSpace(state)),
+		Value:    m.signValue("state", strings.TrimSpace(state), stateMaxAgeSeconds),
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
@@ -233,16 +240,18 @@ func (m *Manager) VerifyState(r *http.Request, state string) bool {
 type tokenResponse struct {
 	AccessToken string `json:"access_token"`
 	TokenType   string `json:"token_type"`
+	Scope       string `json:"scope"`
 }
 
 type userInfoResponse struct {
-	Sub     string `json:"sub"`
-	Name    string `json:"name"`
-	Email   string `json:"email"`
-	Picture string `json:"picture"`
+	Sub           string `json:"sub"`
+	Name          string `json:"name"`
+	Email         string `json:"email"`
+	EmailVerified bool   `json:"email_verified"`
+	Picture       string `json:"picture"`
 }
 
-func (m *Manager) exchangeCode(ctx context.Context, code string) (string, error) {
+func (m *Manager) exchangeCode(ctx context.Context, code string) (tokenResponse, error) {
 	form := url.Values{}
 	form.Set("code", code)
 	form.Set("client_id", m.ClientID)
@@ -252,14 +261,14 @@ func (m *Manager) exchangeCode(ctx context.Context, code string) (string, error)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, m.tokenURL(), strings.NewReader(form.Encode()))
 	if err != nil {
-		return "", fmt.Errorf("build token exchange request: %w", err)
+		return tokenResponse{}, fmt.Errorf("build token exchange request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
 
 	resp, err := m.httpClient().Do(req)
 	if err != nil {
-		return "", fmt.Errorf("exchange oauth code: %w", err)
+		return tokenResponse{}, fmt.Errorf("exchange oauth code: %w", err)
 	}
 	defer func() {
 		_ = resp.Body.Close()
@@ -267,20 +276,20 @@ func (m *Manager) exchangeCode(ctx context.Context, code string) (string, error)
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBodyBytes))
 	if err != nil {
-		return "", fmt.Errorf("read token exchange response: %w", err)
+		return tokenResponse{}, fmt.Errorf("read token exchange response: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("exchange oauth code: upstream status %d", resp.StatusCode)
+		return tokenResponse{}, fmt.Errorf("exchange oauth code: upstream status %d", resp.StatusCode)
 	}
 
 	var tok tokenResponse
 	if err := json.Unmarshal(body, &tok); err != nil {
-		return "", fmt.Errorf("decode token exchange response: %w", err)
+		return tokenResponse{}, fmt.Errorf("decode token exchange response: %w", err)
 	}
 	if strings.TrimSpace(tok.AccessToken) == "" {
-		return "", errors.New("exchange oauth code: empty access_token in response")
+		return tokenResponse{}, errors.New("exchange oauth code: empty access_token in response")
 	}
-	return tok.AccessToken, nil
+	return tok, nil
 }
 
 func (m *Manager) fetchUserInfo(ctx context.Context, accessToken string) (userInfoResponse, error) {
@@ -314,8 +323,10 @@ func (m *Manager) fetchUserInfo(ctx context.Context, accessToken string) (userIn
 	return info, nil
 }
 
-func (m *Manager) signValue(purpose, payload string) string {
-	encodedPayload := base64.RawURLEncoding.EncodeToString([]byte(payload))
+func (m *Manager) signValue(purpose, payload string, ttlSeconds int) string {
+	exp := time.Now().UTC().Add(time.Duration(ttlSeconds) * time.Second).Unix()
+	raw := payload + "|" + strconv.FormatInt(exp, 10)
+	encodedPayload := base64.RawURLEncoding.EncodeToString([]byte(raw))
 	mac := m.computeMAC(purpose, encodedPayload)
 	return encodedPayload + "." + base64.RawURLEncoding.EncodeToString(mac)
 }
@@ -340,7 +351,16 @@ func (m *Manager) verifyValue(purpose, token string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	return string(rawPayload), true
+	sep := strings.LastIndexByte(string(rawPayload), '|')
+	if sep <= 0 {
+		return "", false
+	}
+	payload := string(rawPayload[:sep])
+	expUnix, err := strconv.ParseInt(string(rawPayload[sep+1:]), 10, 64)
+	if err != nil || time.Now().UTC().Unix() > expUnix {
+		return "", false
+	}
+	return payload, true
 }
 
 func (m *Manager) computeMAC(purpose, encodedPayload string) []byte {
