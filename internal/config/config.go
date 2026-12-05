@@ -12,36 +12,50 @@ import (
 // are never accidentally serialized or logged; subprocesses inherit them from
 // the process environment.
 type Config struct {
-	Port             string
-	DBPath           string
-	WorkspaceRoot    string
-	SkillsGraphPath  string
-	RuntimeSkillsDir string
-	AGYBin           string
-	AGYTimeout       time.Duration
-	AGYModel         string
-	AGYEffort        string
-	AGYMode          string
-	LogLevel         string
-	LogFormat        string
+	Port                     string
+	DBPath                   string
+	WorkspaceRoot            string
+	SkillsGraphPath          string
+	RuntimeSkillsDir         string
+	AGYBin                   string
+	AGYTimeout               time.Duration
+	AGYModel                 string
+	AGYEffort                string
+	AGYMode                  string
+	AGYAuthMode              string // auto | api_key | google_subscription
+	GoogleClientID           string
+	GoogleRedirectURL        string
+	GoogleIncludeGeminiScope bool
+	LogLevel                 string
+	LogFormat                string
 }
 
 // Load reads runtime configuration from environment variables with
 // container-friendly defaults.
 func Load() (Config, error) {
 	cfg := Config{
-		Port:             envOr("PORT", "8080"),
-		DBPath:           envOr("DB_PATH", "./data/athena.db"),
-		WorkspaceRoot:    envOr("WORKSPACE_ROOT", "/tmp/workspaces"),
-		SkillsGraphPath:  envOr("SKILLS_GRAPH_PATH", "./skills.json"),
-		RuntimeSkillsDir: envOr("RUNTIME_SKILLS_DIR", "./runtime/skills"),
-		AGYBin:           envOr("AGY_BIN", "agy"),
-		AGYTimeout:       2 * time.Minute,
-		AGYModel:         envOr("AGY_MODEL", "gemini-3.8-flash-low"),
-		AGYEffort:        envOr("AGY_EFFORT", "low"),
-		AGYMode:          envOr("AGY_MODE", "accept-edits"),
-		LogLevel:         strings.ToLower(envOr("LOG_LEVEL", "info")),
-		LogFormat:        strings.ToLower(envOr("LOG_FORMAT", "text")),
+		Port:                     envOr("PORT", "8080"),
+		DBPath:                   envOr("DB_PATH", "./data/athena.db"),
+		WorkspaceRoot:            envOr("WORKSPACE_ROOT", "/tmp/workspaces"),
+		SkillsGraphPath:          envOr("SKILLS_GRAPH_PATH", "./skills.json"),
+		RuntimeSkillsDir:         envOr("RUNTIME_SKILLS_DIR", "./runtime/skills"),
+		AGYBin:                   envOr("AGY_BIN", "agy"),
+		AGYTimeout:               2 * time.Minute,
+		AGYModel:                 envOr("AGY_MODEL", "gemini-3.8-flash-low"),
+		AGYEffort:                envOr("AGY_EFFORT", "low"),
+		AGYMode:                  envOr("AGY_MODE", "accept-edits"),
+		AGYAuthMode:              strings.ToLower(envOr("AGY_AUTH_MODE", "auto")),
+		GoogleClientID:           strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
+		GoogleRedirectURL:        envOr("GOOGLE_REDIRECT_URL", "http://localhost:8080/auth/google/callback"),
+		GoogleIncludeGeminiScope: strings.ToLower(envOr("GOOGLE_INCLUDE_GEMINI_SCOPE", "true")) != "false",
+		LogLevel:                 strings.ToLower(envOr("LOG_LEVEL", "info")),
+		LogFormat:                strings.ToLower(envOr("LOG_FORMAT", "text")),
+	}
+
+	switch cfg.AGYAuthMode {
+	case "auto", "api_key", "google_subscription":
+	default:
+		return Config{}, fmt.Errorf("invalid AGY_AUTH_MODE %q (must be auto, api_key, or google_subscription)", cfg.AGYAuthMode)
 	}
 
 	switch cfg.LogLevel {
@@ -75,6 +89,26 @@ func (c Config) Addr() string {
 		return c.Port
 	}
 	return ":" + c.Port
+}
+
+// GoogleOAuthEnabled reports whether both Google OAuth client ID and secret are configured.
+func (c Config) GoogleOAuthEnabled() bool {
+	return c.GoogleClientID != "" && strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET")) != ""
+}
+
+// GoogleClientSecret reads GOOGLE_CLIENT_SECRET directly from the environment
+// so the secret is never stored inside Config structs or logs.
+func GoogleClientSecret() string {
+	return strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET"))
+}
+
+// SessionSecret reads SESSION_SECRET directly from the environment, falling back
+// to an ephemeral process-local default for local/demo runs.
+func SessionSecret() string {
+	if v := strings.TrimSpace(os.Getenv("SESSION_SECRET")); v != "" {
+		return v
+	}
+	return "athena-local-dev-session-secret"
 }
 
 func envOr(key, fallback string) string {

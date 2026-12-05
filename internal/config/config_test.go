@@ -63,4 +63,19 @@ func TestLoadOverridesAndValidation(t *testing.T) {
 	if _, err := Load(); err == nil {
 		t.Fatal("Load() expected error for negative AGY_TIMEOUT, got nil")
 	}
+
+	t.Setenv("AGY_TIMEOUT", "30s")
+	t.Setenv("AGY_AUTH_MODE", "google_subscription")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("Load() unexpected error for google_subscription: %v", err)
+	}
+	if cfg.AGYAuthMode != "google_subscription" {
+		t.Errorf("AGYAuthMode = %q, want google_subscription", cfg.AGYAuthMode)
+	}
+
+	t.Setenv("AGY_AUTH_MODE", "invalid_mode")
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() expected error for invalid AGY_AUTH_MODE, got nil")
+	}
 }
