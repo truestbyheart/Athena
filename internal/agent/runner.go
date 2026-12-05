@@ -69,6 +69,21 @@ func (r *Runner) GeneratePath(
 	profile domain.SkillProfile,
 	graph *domain.SkillGraph,
 ) (domain.GapAnalysis, domain.LearningPath, bool, error) {
+	return r.GeneratePathWithExam(ctx, userID, jobID, profile, graph, nil)
+}
+
+// GeneratePathWithExam runs the agy learning-path workflow inside an isolated
+// workspace, optionally grounded in a graded diagnostic ExamResult. When
+// examResult is non-nil, it writes input/exam_result.json, instructs the agent
+// to respect verified exam mastery, and overlays KnownConcepts (skip) and
+// MissingConcepts (learn) onto the deterministic fallback if agy fails.
+func (r *Runner) GeneratePathWithExam(
+	ctx context.Context,
+	userID, jobID string,
+	profile domain.SkillProfile,
+	graph *domain.SkillGraph,
+	examResult *domain.ExamResult,
+) (domain.GapAnalysis, domain.LearningPath, bool, error) {
 	runCtx := ctx
 	var cancel context.CancelFunc
 	if r.Timeout > 0 {
@@ -78,7 +93,7 @@ func (r *Runner) GeneratePath(
 
 	ws, err := NewWorkspace(r.WorkspaceRoot, userID, jobID, r.RuntimeSkillsDir)
 	if err != nil {
-		return r.fallback(jobID, profile, graph, fmt.Errorf("create workspace: %w", err))
+		return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("create workspace: %w", err))
 	}
 	if !r.KeepWorkspace {
 		defer func() {
@@ -87,16 +102,21 @@ func (r *Runner) GeneratePath(
 	}
 
 	if err := ws.WriteInputJSON("profile.json", profile); err != nil {
-		return r.fallback(jobID, profile, graph, fmt.Errorf("write profile input: %w", err))
+		return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("write profile input: %w", err))
 	}
 	if graph != nil {
 		if err := ws.WriteInputJSON("skills_graph.json", graph.All()); err != nil {
-			return r.fallback(jobID, profile, graph, fmt.Errorf("write skills graph input: %w", err))
+			return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("write skills graph input: %w", err))
+		}
+	}
+	if examResult != nil {
+		if err := ws.WriteInputJSON("exam_result.json", examResult); err != nil {
+			return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("write exam result input: %w", err))
 		}
 	}
 	if docs := strings.TrimSpace(profile.TargetDocs); docs != "" {
 		if err := ws.WriteInputText("target_docs.md", docs+"\n"); err != nil {
-			return r.fallback(jobID, profile, graph, fmt.Errorf("write target docs input: %w", err))
+			return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("write target docs input: %w", err))
 		}
 	}
 
@@ -112,17 +132,17 @@ func (r *Runner) GeneratePath(
 	watchDone, err := watcher.Start(watchCtx)
 	if err != nil {
 		stopWatch()
-		return r.fallback(jobID, profile, graph, fmt.Errorf("start output watcher: %w", err))
+		return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("start output watcher: %w", err))
 	}
 	defer func() {
 		stopWatch()
 		<-watchDone
 	}()
 
-	initialPrompt := buildGeneratePrompt(profile)
+	initialPrompt := buildGeneratePrompt(profile, examResult != nil)
 	convID, err := r.execAgy(runCtx, ws, jobID, initialPrompt, "")
 	if err != nil {
-		return r.fallback(jobID, profile, graph, fmt.Errorf("agy execution failed: %w", err))
+		return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("agy execution failed: %w", err))
 	}
 
 	gaps, gapsRaw, gapsErr := loadAndValidateGaps(ws.OutputPath(ArtifactGaps))
@@ -136,14 +156,14 @@ func (r *Runner) GeneratePath(
 		repairPrompt := fmt.Sprintf("Fix the JSON schema validation error in @output/%s: %v", ArtifactGaps, gapsErr)
 		nextConvID, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID)
 		if err != nil {
-			return r.fallback(jobID, profile, graph, fmt.Errorf("repair %s failed: %w", ArtifactGaps, err))
+			return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("repair %s failed: %w", ArtifactGaps, err))
 		}
 		if nextConvID != "" {
 			convID = nextConvID
 		}
 		gaps, gapsRaw, gapsErr = loadAndValidateGaps(ws.OutputPath(ArtifactGaps))
 		if gapsErr != nil {
-			return r.fallback(jobID, profile, graph, fmt.Errorf("%s invalid after repair: %w", ArtifactGaps, gapsErr))
+			return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("%s invalid after repair: %w", ArtifactGaps, gapsErr))
 		}
 	}
 
@@ -157,11 +177,11 @@ func (r *Runner) GeneratePath(
 		)
 		repairPrompt := fmt.Sprintf("Fix the JSON schema validation error in @output/%s: %v", ArtifactLearningPath, lpErr)
 		if _, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID); err != nil {
-			return r.fallback(jobID, profile, graph, fmt.Errorf("repair %s failed: %w", ArtifactLearningPath, err))
+			return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("repair %s failed: %w", ArtifactLearningPath, err))
 		}
 		lp, lpRaw, lpErr = loadAndValidateLearningPath(ws.OutputPath(ArtifactLearningPath))
 		if lpErr != nil {
-			return r.fallback(jobID, profile, graph, fmt.Errorf("%s invalid after repair: %w", ArtifactLearningPath, lpErr))
+			return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("%s invalid after repair: %w", ArtifactLearningPath, lpErr))
 		}
 	}
 
@@ -194,12 +214,14 @@ func (r *Runner) fallback(
 	jobID string,
 	profile domain.SkillProfile,
 	graph *domain.SkillGraph,
+	examResult *domain.ExamResult,
 	cause error,
 ) (domain.GapAnalysis, domain.LearningPath, bool, error) {
 	slog.Warn("agy_fallback_triggered",
 		"job_id", jobID,
 		"op", "generate",
 		"target_goal", profile.TargetGoal,
+		"has_exam_result", examResult != nil,
 		"reason", cause.Error(),
 	)
 	r.publish(domain.AgentEvent{
@@ -212,6 +234,9 @@ func (r *Runner) fallback(
 		graph = domain.NewSkillGraph(nil)
 	}
 	gaps := graph.DeterministicGapFallback(profile.CurrentStack, profile.TargetGoal)
+	if examResult != nil {
+		gaps = applyExamResultToGaps(gaps, examResult)
+	}
 	lp := buildDeterministicFallbackPath(jobID, profile, gaps)
 
 	if rawGaps, err := json.Marshal(gaps); err == nil {
@@ -477,21 +502,59 @@ func (r *Runner) publish(ev domain.AgentEvent) {
 	r.Broker.Publish(ev)
 }
 
-func buildGeneratePrompt(profile domain.SkillProfile) string {
+func buildGeneratePrompt(profile domain.SkillProfile, hasExamResult bool) string {
+	examClause := ""
+	if hasExamResult {
+		examClause = " Also read @input/exam_result.json and use the verified diagnostic exam results to mark known_concepts as skip and missing_concepts as learn."
+	}
 	docsClause := ""
 	if strings.TrimSpace(profile.TargetDocs) != "" {
 		docsClause = " Also use the doc-analyzer skill on @input/target_docs.md to ground katas in the target repo/docs."
 	}
 	return fmt.Sprintf(
 		"Use the gap-analyzer, path-builder, anti-fluff-curator, and schema-self-healer skills. "+
-			"Read @input/profile.json and @input/skills_graph.json.%s "+
+			"Read @input/profile.json and @input/skills_graph.json.%s%s "+
 			"Write raw valid JSON to output/%s (GapAnalysis) and output/%s (LearningPath) "+
 			"for target goal: %s",
+		examClause,
 		docsClause,
 		ArtifactGaps,
 		ArtifactLearningPath,
 		strings.TrimSpace(profile.TargetGoal),
 	)
+}
+
+func applyExamResultToGaps(gaps domain.GapAnalysis, examResult *domain.ExamResult) domain.GapAnalysis {
+	if examResult == nil {
+		return gaps
+	}
+	for _, concept := range examResult.KnownConcepts {
+		c := strings.TrimSpace(concept)
+		if c == "" {
+			continue
+		}
+		_ = gaps.AddSkill(domain.ConceptDiff{
+			Concept:       c,
+			Status:        domain.ConceptStatusSkip,
+			MappedFrom:    c,
+			Reason:        "Verified as mastered in the diagnostic exam.",
+			EstimatedMins: 0,
+		})
+	}
+	for _, concept := range examResult.MissingConcepts {
+		c := strings.TrimSpace(concept)
+		if c == "" {
+			continue
+		}
+		_ = gaps.AddSkill(domain.ConceptDiff{
+			Concept:       c,
+			Status:        domain.ConceptStatusLearn,
+			Reason:        "Identified as a knowledge gap in the diagnostic exam.",
+			EstimatedMins: 20,
+		})
+	}
+	gaps.RecalculateCounts()
+	return gaps
 }
 
 func loadAndValidateGaps(path string) (domain.GapAnalysis, []byte, error) {
