@@ -57,7 +57,7 @@ func (r *Runner) DebateReorder(
 	defer cancel()
 
 	sessionID := nextInteractionSessionID("debate")
-	ws, err := NewWorkspace(r.WorkspaceRoot, userID, sessionID, r.RuntimeSkillsDir)
+	ws, err := NewWorkspace(r.WorkspaceRoot, normalizeUserID(userID), sessionID, r.RuntimeSkillsDir)
 	if err != nil {
 		return fallbackDebateReorder(path, proposedOrder, justification), true, nil
 	}
@@ -114,7 +114,7 @@ func (r *Runner) TestSkill(
 	defer cancel()
 
 	sessionID := nextInteractionSessionID("skilltest")
-	ws, err := NewWorkspace(r.WorkspaceRoot, userID, sessionID, r.RuntimeSkillsDir)
+	ws, err := NewWorkspace(r.WorkspaceRoot, normalizeUserID(userID), sessionID, r.RuntimeSkillsDir)
 	if err != nil {
 		return fallbackTestSkill(step, submission), true, nil
 	}
@@ -167,7 +167,7 @@ func (r *Runner) UnblockFriction(
 	defer cancel()
 
 	sessionID := nextInteractionSessionID("friction")
-	ws, err := NewWorkspace(r.WorkspaceRoot, userID, sessionID, r.RuntimeSkillsDir)
+	ws, err := NewWorkspace(r.WorkspaceRoot, normalizeUserID(userID), sessionID, r.RuntimeSkillsDir)
 	if err != nil {
 		return fallbackUnblockFriction(step, blocker), true, nil
 	}
