@@ -1,0 +1,229 @@
+package ui
+
+import (
+	"fmt"
+	"strconv"
+
+	"athena/internal/domain"
+)
+
+templ OnboardingPage(skills []domain.SkillNode, existingPaths []domain.LearningPath) {
+	@Layout("Athena — Adaptive Learning Path Engine") {
+		<div class="grid gap-8 lg:grid-cols-12">
+			<section class="lg:col-span-8 space-y-6">
+				<div class="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm">
+					<div class="mb-6">
+						<h1 class="text-2xl font-semibold tracking-tight text-slate-100">
+							Build Your Delta Learning Path
+						</h1>
+						<p class="mt-1.5 text-sm text-slate-400">
+							Skip what you already know. Athena maps your current engineering stack to your target goal in atomic &le;25-minute micro-sprints.
+						</p>
+					</div>
+					<form
+						hx-post="/api/paths/generate"
+						hx-target="#generation-area"
+						hx-swap="innerHTML"
+						class="space-y-6"
+					>
+						<div>
+							<label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+								Current Stack
+							</label>
+							if len(skills) > 0 {
+								<div class="grid grid-cols-2 gap-2 sm:grid-cols-3 max-h-56 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/70 p-3">
+									for _, skill := range skills {
+										<label class="flex items-center gap-2 rounded-md border border-slate-800/80 bg-slate-900/80 px-2.5 py-1.5 text-xs text-slate-200 hover:border-indigo-500/50 cursor-pointer transition-colors">
+											<input
+												type="checkbox"
+												name="current_stack"
+												value={ skill.Name }
+												class="h-3.5 w-3.5 rounded border-slate-700 bg-slate-950 text-indigo-500 focus:ring-indigo-500"
+											/>
+											<span class="truncate">{ skill.Name }</span>
+										</label>
+									}
+								</div>
+							}
+							<input
+								type="text"
+								name="custom_stack"
+								placeholder="Add comma-separated skills not listed above (e.g. FastAPI, Kafka, Terraform)"
+								class="mt-2.5 w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+							/>
+						</div>
+						<div class="grid gap-4 sm:grid-cols-2">
+							<div>
+								<label for="experience" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+									Experience Level
+								</label>
+								<select
+									id="experience"
+									name="experience"
+									required
+									class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+								>
+									<option value="Junior Engineer (0-2 yrs)">Junior Engineer (0-2 yrs)</option>
+									<option value="Mid-Level Engineer (2-5 yrs)">Mid-Level Engineer (2-5 yrs)</option>
+									<option value="Senior Engineer (5+ yrs)" selected>Senior Engineer (5+ yrs)</option>
+									<option value="Staff / Principal Engineer (8+ yrs)">Staff / Principal Engineer (8+ yrs)</option>
+								</select>
+							</div>
+							<div>
+								<label for="target_goal" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+									Target Goal
+								</label>
+								<input
+									id="target_goal"
+									type="text"
+									name="target_goal"
+									required
+									placeholder="e.g. Production Go concurrency & net/http services"
+									class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+								/>
+							</div>
+						</div>
+						<div>
+							<label for="target_docs" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+								Target Docs / RFC / Repo URL <span class="text-slate-500 font-normal normal-case">(optional)</span>
+							</label>
+							<textarea
+								id="target_docs"
+								name="target_docs"
+								rows="3"
+								placeholder="Paste documentation URLs, architecture notes, or specific APIs you need to ship with..."
+								class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+							></textarea>
+						</div>
+						<div class="flex items-center justify-end gap-3 pt-1">
+							<button
+								type="submit"
+								class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors"
+							>
+								<span>Generate Learning Path</span>
+							</button>
+						</div>
+					</form>
+				</div>
+				<div id="generation-area" class="space-y-4"></div>
+			</section>
+			<aside class="lg:col-span-4 space-y-4">
+				<div class="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+					<div class="flex items-center justify-between mb-4">
+						<h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">
+							Saved Learning Paths
+						</h2>
+						<span class="rounded-full bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-400">
+							{ strconv.Itoa(len(existingPaths)) }
+						</span>
+					</div>
+					if len(existingPaths) == 0 {
+						<p class="text-xs text-slate-500">
+							No saved paths yet. Submit your stack and goal to generate your first personalized micro-sprint roadmap.
+						</p>
+					} else {
+						<ul class="space-y-2.5">
+							for _, lp := range existingPaths {
+								<li>
+									<a
+										href={ templ.SafeURL(fmt.Sprintf("/dashboard/%s", lp.ID)) }
+										class="block rounded-lg border border-slate-800 bg-slate-950/70 p-3.5 hover:border-indigo-500/50 hover:bg-slate-900 transition-colors"
+									>
+										<p class="text-sm font-medium text-slate-100 line-clamp-2">
+											{ lp.CapstoneProject }
+										</p>
+										<div class="mt-2 flex items-center gap-3 font-mono text-[11px] text-slate-400">
+											<span>{ strconv.Itoa(len(lp.Steps)) } steps</span>
+											<span>&bull;</span>
+											<span>{ strconv.Itoa(lp.TotalMins) } mins</span>
+										</div>
+									</a>
+								</li>
+							}
+						</ul>
+					}
+				</div>
+			</aside>
+		</div>
+	}
+}
+
+templ LiveStreamPanel(jobID, pathID string) {
+	<section
+		id="live-stream-panel"
+		hx-ext="sse"
+		sse-connect={ fmt.Sprintf("/api/jobs/%s/stream", jobID) }
+		sse-close="done"
+		class="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4"
+	>
+		<div class="flex items-center justify-between border-b border-slate-800 pb-3">
+			<div class="flex items-center gap-2.5">
+				<span class="h-2.5 w-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+				<h2 class="text-sm font-semibold text-slate-100">Athena Generation Pipeline</h2>
+			</div>
+			<span class="font-mono text-xs text-slate-500">job:{ jobID }</span>
+		</div>
+		<details open class="rounded-lg border border-slate-800 bg-slate-950/80">
+			<summary class="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-300 hover:text-indigo-300">
+				Athena's Thought Process
+			</summary>
+			<div
+				sse-swap="thought"
+				hx-swap="beforeend"
+				aria-live="polite"
+				class="max-h-56 overflow-y-auto border-t border-slate-800/80 px-4 py-3 font-mono text-xs text-slate-300 space-y-1.5"
+			>
+				<p class="text-slate-500">Connecting to Athena agent runtime...</p>
+			</div>
+		</details>
+		<div sse-swap="artifact" hx-swap="beforeend" class="space-y-4"></div>
+		<div sse-swap="error" hx-swap="innerHTML"></div>
+		<div sse-swap="done" hx-swap="innerHTML">
+			if pathID != "" {
+				<p class="text-xs text-slate-500">
+					Preparing dashboard for path <span class="font-mono text-slate-400">{ pathID }</span>...
+				</p>
+			}
+		</div>
+	</section>
+}
+
+templ ThoughtLine(text string) {
+	<div class="flex items-start gap-2 leading-relaxed">
+		<span class="select-none text-indigo-400">&rsaquo;</span>
+		<span class="text-slate-300">{ text }</span>
+	</div>
+}
+
+templ ErrorBanner(message string, fallback bool) {
+	if fallback {
+		<div class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+			<div class="flex items-center gap-2 font-semibold text-amber-300">
+				<span>Deterministic Fallback Active</span>
+			</div>
+			<p class="mt-1 text-xs text-amber-200/90">{ message }</p>
+		</div>
+	} else {
+		<div class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+			<div class="flex items-center gap-2 font-semibold text-rose-300">
+				<span>Generation Error</span>
+			</div>
+			<p class="mt-1 text-xs text-rose-200/90">{ message }</p>
+		</div>
+	}
+}
+
+templ StreamDoneBanner(pathID string) {
+	<div class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3.5">
+		<div>
+			<p class="text-sm font-semibold text-emerald-300">Learning path ready</p>
+			<p class="text-xs text-emerald-200/80">Your delta roadmap, katas, and pre-standup queue have been saved.</p>
+		</div>
+		<a
+			href={ templ.SafeURL(fmt.Sprintf("/dashboard/%s", pathID)) }
+			class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 transition-colors"
+		>
+			<span>Open Dashboard &rarr;</span>
+		</a>
+	</div>
+}
