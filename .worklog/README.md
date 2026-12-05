@@ -52,8 +52,20 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Split build-time `.agents/` + `.githooks/` from runtime `runtime/skills/`.
 - **Why:** Mechanical `PreToolUse`, `Stop`, and git hooks stop drift deterministically, while isolating `runtime/skills/` prevents Antigravity from loading end-user `agy` prompts as coding-agent skills. Trade-off: small upfront setup cost on day 1.
 - **Agent's role:** Asked the coding agent to design and scaffold `AGENTS.md`, `.agents/` hooks/skills, `runtime/skills/`, and `.githooks/`; dry-runs caught and fixed a stdin-heredoc bug in the hook scripts before committing.
-- **Commits:** tagged `Decision: D1`
+- **Commits:** `60d678a`, `20c013b`, `0a0667f`
 - **Looking back:** Worth setting up before writing application code.
+
+### D2. Containerized sanity checks (`Dockerfile.check` + `scripts/check.sh`)
+
+- **When:** day 1
+- **Area:** tooling
+- **Context:** Running `templ generate`, `go vet`, and `go test -race` directly on the host risks toolchain/CGO drift across machines and agent runs.
+- **Options considered:** (1) Host Go + `templ` installation; (2) Reproducible Docker container (`golang:1.24-bookworm` + `templ`) with persistent Go cache volumes enforced by agent and git hooks.
+- **Choice:** Containerized checks via `./scripts/check.sh` enforced in `AGENTS.md`, `.agents/skills/container-sanity-checks`, `.agents/hooks/`, and `.githooks/`.
+- **Why:** Guarantees identical Go/CGO/`-race`/`templ` behavior everywhere while named volumes keep reruns fast. Trade-off: requires Docker Desktop running locally.
+- **Agent's role:** Asked the coding agent to add the container harness, skill, rule, and hook guards; verified bare host `go test`/`go vet`/`templ generate` are blocked while `./scripts/check.sh` passes.
+- **Commits:** tagged `Decision: D2`
+- **Looking back:** Eliminates "works on my machine" issues for judges and CI.
 
 ---
 
