@@ -25,7 +25,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/athena 
 FROM debian:bookworm-slim AS runtime
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates git curl \
+    && apt-get install -y --no-install-recommends ca-certificates git curl jq \
     && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user and runtime directories
@@ -36,24 +36,25 @@ RUN groupadd --gid 10001 athena \
 
 WORKDIR /app
 
-COPY --from=builder --chown=athena:athena /out/athena /app/athena
-COPY --chown=athena:athena skills.json /app/skills.json
-COPY --chown=athena:athena runtime/skills/ /app/runtime/skills/
-
 ENV PORT=8080 \
     DB_PATH=/data/athena.db \
     WORKSPACE_ROOT=/tmp/workspaces \
     SKILLS_GRAPH_PATH=/app/skills.json \
     RUNTIME_SKILLS_DIR=/app/runtime/skills \
     AGY_BIN=agy \
+    AGY_MODEL=gemini-3.8-flash-low \
+    AGY_EFFORT=low \
     AGY_MODE=accept-edits \
     PATH="/home/athena/.local/bin:${PATH}"
 
+# Install official Antigravity CLI (agy) before copying app layers so Docker caches it across code edits
 USER athena
-
-# Install official Antigravity CLI (agy) for the non-root athena user and verify
-RUN curl -fsSL https://antigravity.google/cli/install.sh | bash \
+RUN (curl -fsSL https://antigravity.google/cli/install.sh | bash || (sleep 3 && curl -fsSL https://antigravity.google/cli/install.sh | bash)) \
     && agy --version
+
+COPY --from=builder --chown=athena:athena /out/athena /app/athena
+COPY --chown=athena:athena skills.json /app/skills.json
+COPY --chown=athena:athena runtime/ /app/runtime/
 
 EXPOSE 8080
 

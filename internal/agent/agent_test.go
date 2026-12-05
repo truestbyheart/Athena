@@ -505,3 +505,39 @@ func TestFormatStreamLineAndBuildAgyArgs(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkspaceGeminiProviderAndRuntimeGuardrails(t *testing.T) {
+	t.Setenv("GEMINI_API_KEY", "test-placeholder-not-real")
+	t.Setenv("AGY_MODEL_PROVIDER", "")
+
+	runtimeSkills := filepath.Join("..", "..", "runtime", "skills")
+	ws, err := NewWorkspace(t.TempDir(), "u1", "s-guardrails", runtimeSkills)
+	if err != nil {
+		t.Fatalf("NewWorkspace() error: %v", err)
+	}
+
+	rawSettings, err := os.ReadFile(ws.SettingsPath)
+	if err != nil {
+		t.Fatalf("read settings.json: %v", err)
+	}
+	if !strings.Contains(string(rawSettings), `"modelProvider":"gemini"`) {
+		t.Fatalf("expected modelProvider=gemini in settings.json when GEMINI_API_KEY is set, got: %s", rawSettings)
+	}
+
+	// Verify runtime AGENTS.md, hooks.json, and executable hook scripts are provisioned.
+	for _, rel := range []string{
+		"AGENTS.md",
+		filepath.Join(".agents", "hooks.json"),
+		filepath.Join(".agents", "hooks", "pre-tool-scope-guard.sh"),
+		filepath.Join(".agents", "hooks", "post-write-json-guard.sh"),
+	} {
+		full := filepath.Join(ws.Dir, rel)
+		info, err := os.Stat(full)
+		if err != nil {
+			t.Fatalf("expected %s to be provisioned in workspace: %v", rel, err)
+		}
+		if strings.HasSuffix(rel, ".sh") && info.Mode().Perm()&0o111 == 0 {
+			t.Errorf("expected hook script %s to be executable, mode=%o", rel, info.Mode().Perm())
+		}
+	}
+}

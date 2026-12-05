@@ -35,8 +35,8 @@ func Load() (Config, error) {
 		RuntimeSkillsDir: envOr("RUNTIME_SKILLS_DIR", "./runtime/skills"),
 		AGYBin:           envOr("AGY_BIN", "agy"),
 		AGYTimeout:       2 * time.Minute,
-		AGYModel:         strings.TrimSpace(os.Getenv("AGY_MODEL")),
-		AGYEffort:        strings.TrimSpace(os.Getenv("AGY_EFFORT")),
+		AGYModel:         envOr("AGY_MODEL", "gemini-3.8-flash-low"),
+		AGYEffort:        envOr("AGY_EFFORT", "low"),
 		AGYMode:          envOr("AGY_MODE", "accept-edits"),
 	}
 
