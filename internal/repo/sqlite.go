@@ -123,6 +123,72 @@ CREATE TABLE IF NOT EXISTS exam_results (
 	graded_at TEXT NOT NULL,
 	FOREIGN KEY (exam_id) REFERENCES diagnostic_exams(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS kb_sources (
+	id TEXT PRIMARY KEY,
+	language TEXT NOT NULL,
+	version TEXT NOT NULL DEFAULT '',
+	kind TEXT NOT NULL,
+	base_url TEXT NOT NULL,
+	etag TEXT NOT NULL DEFAULT '',
+	chunk_count INTEGER NOT NULL DEFAULT 0,
+	synced_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS kb_chunks (
+	seq INTEGER PRIMARY KEY AUTOINCREMENT,
+	id TEXT NOT NULL UNIQUE,
+	source_id TEXT NOT NULL,
+	language TEXT NOT NULL,
+	version TEXT NOT NULL DEFAULT '',
+	url TEXT NOT NULL,
+	heading_path TEXT NOT NULL,
+	concept_slug TEXT NOT NULL,
+	summary_md TEXT NOT NULL,
+	core_apis_json TEXT NOT NULL DEFAULT '[]',
+	idioms_json TEXT NOT NULL DEFAULT '[]',
+	gotchas_json TEXT NOT NULL DEFAULT '[]',
+	kata_hook TEXT NOT NULL DEFAULT '',
+	content_hash TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL,
+	FOREIGN KEY (source_id) REFERENCES kb_sources(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_kb_chunks_language_concept
+	ON kb_chunks(language, concept_slug);
+
+CREATE INDEX IF NOT EXISTS idx_kb_chunks_source_id
+	ON kb_chunks(source_id);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS kb_chunks_fts USING fts5(
+	heading_path,
+	concept_slug,
+	summary_md,
+	core_apis_json,
+	idioms_json,
+	gotchas_json,
+	kata_hook,
+	content='kb_chunks',
+	content_rowid='seq',
+	tokenize='unicode61'
+);
+
+CREATE TRIGGER IF NOT EXISTS kb_chunks_ai AFTER INSERT ON kb_chunks BEGIN
+	INSERT INTO kb_chunks_fts(rowid, heading_path, concept_slug, summary_md, core_apis_json, idioms_json, gotchas_json, kata_hook)
+	VALUES (new.seq, new.heading_path, new.concept_slug, new.summary_md, new.core_apis_json, new.idioms_json, new.gotchas_json, new.kata_hook);
+END;
+
+CREATE TRIGGER IF NOT EXISTS kb_chunks_ad AFTER DELETE ON kb_chunks BEGIN
+	INSERT INTO kb_chunks_fts(kb_chunks_fts, rowid, heading_path, concept_slug, summary_md, core_apis_json, idioms_json, gotchas_json, kata_hook)
+	VALUES ('delete', old.seq, old.heading_path, old.concept_slug, old.summary_md, old.core_apis_json, old.idioms_json, old.gotchas_json, old.kata_hook);
+END;
+
+CREATE TRIGGER IF NOT EXISTS kb_chunks_au AFTER UPDATE ON kb_chunks BEGIN
+	INSERT INTO kb_chunks_fts(kb_chunks_fts, rowid, heading_path, concept_slug, summary_md, core_apis_json, idioms_json, gotchas_json, kata_hook)
+	VALUES ('delete', old.seq, old.heading_path, old.concept_slug, old.summary_md, old.core_apis_json, old.idioms_json, old.gotchas_json, old.kata_hook);
+	INSERT INTO kb_chunks_fts(rowid, heading_path, concept_slug, summary_md, core_apis_json, idioms_json, gotchas_json, kata_hook)
+	VALUES (new.seq, new.heading_path, new.concept_slug, new.summary_md, new.core_apis_json, new.idioms_json, new.gotchas_json, new.kata_hook);
+END;
 `
 
 var profileColumnMigrations = []string{

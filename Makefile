@@ -1,7 +1,8 @@
 IMAGE ?= athena:local
 SMOKE_PORT ?= 8080
+KB_LANG ?= go
 
-.PHONY: check vet test templ build docker-build docker-up docker-down docker-smoke
+.PHONY: check vet test templ build kb-sync docker-build docker-up docker-down docker-smoke
 
 check:
 	./scripts/check.sh all
@@ -17,6 +18,9 @@ templ:
 
 build:
 	./scripts/check.sh build
+
+kb-sync:
+	docker compose exec -T athena /app/kb-sync -lang $(KB_LANG)
 
 docker-build:
 	docker build -t $(IMAGE) .

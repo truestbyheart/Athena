@@ -165,6 +165,16 @@ The first command should list the commits for that decision. The second should s
 - **Why:** Evidence-based gap analysis skips genuinely mastered topics, supports both API keys and Google subscriptions, and remains testable offline.
 - **Commits:** tagged `Decision: D11`
 
+### D12. Official-docs Knowledge Base built on `agy` CLI + SQLite FTS5
+
+- **When:** day 2
+- **Area:** knowledge base / agent runtime
+- **Context:** Manual `target_docs` copy-paste cannot keep exams, learning paths, and blocker hints grounded in version-accurate official language documentation.
+- **Options considered:** (1) External vector DB + ad-hoc HTML scraper; (2) Hybrid Go fetcher (`github_md`/`llms_txt`/`sitemap_html`) + headless `agy` CLI `kb-distiller` skill emitting `kb_chunks.json` into pure-Go SQLite FTS5 with deterministic Markdown-chunker fallback.
+- **Choice:** Hybrid Go fetch + `agy` CLI distillation into SQLite FTS5 (`KBSource`, `KBChunk`, `KBChunkBatch`), staged as `@input/kb_context.md` for downstream skills.
+- **Why:** Zero extra infra, reuses `agy` workspace/hooks/SSE/repair loop, cites canonical official doc URLs, and degrades cleanly offline.
+- **Commits:** tagged `Decision: D12`
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

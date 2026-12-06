@@ -57,6 +57,7 @@ func run() error {
 	runner.Model = cfg.AGYModel
 	runner.Effort = cfg.AGYEffort
 	runner.Mode = cfg.AGYMode
+	runner.KB = dbRepo
 	appServer := athenahttp.NewServer(dbRepo, graph, runner, broker, cfg.AGYBin)
 	authMgr := &auth.Manager{
 		ClientID:           cfg.GoogleClientID,

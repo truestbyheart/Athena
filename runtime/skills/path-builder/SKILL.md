@@ -14,6 +14,7 @@ Turn the gap analysis into a single cohesive capstone micro-project broken into 
 - `@output/01_gaps.json` — classified `skip` / `diff` / `learn` concepts from `gap-analyzer`.
 - `@input/profile.json` — developer's `current_stack`, `skill_levels`, `experience`, and `target_goal`.
 - `@output/target_context.md` (optional) — extracted idioms, APIs, and constraints from `doc-analyzer` if present.
+- `@input/kb_context.md` (optional) — distilled official documentation chunks (`Core APIs`, `Idioms`, `Gotchas`, `Kata Hook`, and canonical `Source` URLs) from Athena's knowledge base.
 - `@input/exam_result.json` (optional) — graded diagnostic exam (`domain.ExamResult`) containing `known_concepts`, `missing_concepts`, `concept_mastery`, `question_feedback`, and `recommended_focus`.
 
 ## Design Rules
@@ -31,7 +32,8 @@ Turn the gap analysis into a single cohesive capstone micro-project broken into 
    - Set initial `status` to `"pending"` for every step.
 5. **Mental Model Note**: Every step must use the comparative format from `anti-fluff-curator`:
    `In [Known_Stack], you write X. In [Target_Stack], you write Y because [specific runtime/compiler reason].`
-6. **Kata Prompt (`<= 15 lines`)**: Write a concrete coding task solvable in `<= 15` lines of core logic (excluding boilerplate imports/package declarations) with a clear pass/fail verification criterion.
+   When `@input/kb_context.md` is present, ground `Y` in real official APIs/gotchas and append the relevant canonical official doc URL from `@input/kb_context.md` (e.g., `Ref: https://...`). Never fabricate URLs.
+6. **Kata Prompt (`<= 15 lines`)**: Write a concrete coding task solvable in `<= 15` lines of core logic (excluding boilerplate imports/package declarations) with a clear pass/fail verification criterion. When `@input/kb_context.md` is present, reference exact official APIs and include the relevant official doc URL so the learner can verify signatures directly. If `@input/kb_context.md` is absent, degrade cleanly using `@output/01_gaps.json`, `@input/profile.json`, and `@output/target_context.md` (if present).
 7. **Feynman Question (2-sentence check)**: Ask one sharp diagnostic question the learner must answer in 2 sentences to prove they grasp the underlying mechanism (not rote syntax).
 8. **Accurate Totals**: Set `total_mins` to the exact integer sum of `duration_mins` across all steps.
 

@@ -14,6 +14,7 @@ import (
 	"athena/internal/agent"
 	"athena/internal/auth"
 	"athena/internal/domain"
+	"athena/internal/kb"
 	"athena/internal/repo"
 )
 
@@ -46,11 +47,15 @@ type Server struct {
 	authMode       string
 	allowDemoLogin bool
 	agyBin         string
+	kbFetcher      *kb.Fetcher
+	kbSourceLookup func(string) (domain.KBSource, bool)
 	mux            *stdhttp.ServeMux
 
-	jobsMu sync.RWMutex
-	jobs   map[string]*jobMeta
-	jobSem chan struct{}
+	jobsMu       sync.RWMutex
+	jobs         map[string]*jobMeta
+	jobSem       chan struct{}
+	kbSyncMu     sync.Mutex
+	kbSyncActive map[string]bool
 
 	shutdownCh chan struct{}
 	closeOnce  sync.Once
@@ -81,9 +86,11 @@ func NewServer(
 		authMode:       "auto",
 		allowDemoLogin: true,
 		agyBin:         agyBin,
+		kbFetcher:      kb.NewFetcher(),
 		mux:            stdhttp.NewServeMux(),
 		jobs:           make(map[string]*jobMeta),
 		jobSem:         make(chan struct{}, maxConcurrentJobs),
+		kbSyncActive:   make(map[string]bool),
 		shutdownCh:     make(chan struct{}),
 	}
 	s.registerRoutes()
@@ -104,6 +111,15 @@ func (s *Server) SetAuth(mgr *auth.Manager, authMode string) {
 // SetAllowDemoLogin explicitly enables or disables POST /auth/demo.
 func (s *Server) SetAllowDemoLogin(allow bool) {
 	s.allowDemoLogin = allow
+}
+
+// SetKBOverrides configures a custom KB fetcher and optional source lookup
+// (useful for offline tests and custom doc mirrors).
+func (s *Server) SetKBOverrides(fetcher *kb.Fetcher, lookup func(string) (domain.KBSource, bool)) {
+	if fetcher != nil {
+		s.kbFetcher = fetcher
+	}
+	s.kbSourceLookup = lookup
 }
 
 func (s *Server) registerRoutes() {
@@ -129,6 +145,9 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/verify", s.handleVerifyStep)
 	s.mux.HandleFunc("POST /api/paths/{id}/recalibrate", s.handleRecalibratePath)
 	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/friction", s.handleLogFriction)
+	s.mux.HandleFunc("GET /api/kb/sources", s.handleKBSources)
+	s.mux.HandleFunc("GET /api/kb/search", s.handleKBSearch)
+	s.mux.HandleFunc("POST /api/kb/sync", s.handleKBSync)
 }
 
 type reqIDContextKey struct{}
@@ -314,6 +333,22 @@ func (s *Server) releaseJobSlot() {
 	case <-s.jobSem:
 	default:
 	}
+}
+
+func (s *Server) acquireKBSync(sourceID string) bool {
+	s.kbSyncMu.Lock()
+	defer s.kbSyncMu.Unlock()
+	if s.kbSyncActive[sourceID] {
+		return false
+	}
+	s.kbSyncActive[sourceID] = true
+	return true
+}
+
+func (s *Server) releaseKBSync(sourceID string) {
+	s.kbSyncMu.Lock()
+	delete(s.kbSyncActive, sourceID)
+	s.kbSyncMu.Unlock()
 }
 
 func randomSecretHex() string {
