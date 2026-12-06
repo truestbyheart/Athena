@@ -40,107 +40,100 @@ templ OnboardingPage(skills []domain.SkillNode, existingPaths []domain.LearningP
 }
 
 templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existingPaths []domain.LearningPath) {
-	@LayoutWithUser("Athena — Adaptive Learning Path Engine", user) {
-		<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-			<section class="lg:col-span-8 space-y-6">
-				<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/80 shadow-sm overflow-hidden">
-					<div class="px-6 sm:px-8 pt-6 pb-5 border-b border-outline-variant/60">
-						<span class="inline-flex items-center gap-1.5 rounded-full border border-primary-fixed bg-surface-container-low px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-primary">
-							<span class="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
-							<span>Certification &amp; Mastery Setup</span>
-						</span>
-						<h1 class="mt-2.5 text-2xl font-bold tracking-tight text-on-surface">
-							Build Your Delta Learning Path
-						</h1>
-						<p class="mt-1.5 text-sm leading-relaxed text-on-surface-variant">
-							Skip what you already know. Take a calibrated AI diagnostic exam or jump straight into atomic &le;25-minute micro-sprints grounded in official documentation.
-						</p>
-					</div>
-					<nav aria-label="Onboarding steps" class="px-6 sm:px-8 py-5 bg-surface-container-low border-b border-outline-variant/80">
-						<ol id="wizard-stepper" class="flex items-center justify-between">
-							<li class="shrink-0">
-								<button
-									type="button"
-									data-wizard-tab="1"
-									aria-current="step"
-									class="group flex items-center gap-3 text-left focus:outline-none"
-								>
-									<span
-										data-step-badge="1"
-										class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-mono-code text-xs font-semibold shrink-0 shadow-sm transition-colors"
+	@StitchDocument("Athena — Technical Assessment & Mastery", "bg-background text-on-background min-h-screen antialiased flex flex-col") {
+		@StitchTopNav(user, "onboarding")
+		<main class="max-w-7xl w-full mx-auto px-6 py-8">
+			<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+				<!-- 1. Left Main Column (8 columns) -->
+				<div class="lg:col-span-8 space-y-6">
+					<section class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+						<!-- 3-Step Horizontal Wizard Stepper -->
+						<nav aria-label="Onboarding steps" class="px-6 sm:px-8 py-6 bg-surface-container-low border-b border-outline-variant">
+							<ol id="wizard-stepper" class="flex items-center justify-between">
+								<!-- Step 1 -->
+								<li class="shrink-0">
+									<button
+										type="button"
+										data-wizard-tab="1"
+										aria-current="step"
+										class="group flex items-center gap-3 text-left focus:outline-none"
 									>
-										1
-									</span>
-									<span class="hidden sm:block leading-tight">
-										<span data-step-kicker="1" class="block text-[11px] font-semibold uppercase tracking-wider text-primary">Step 1</span>
-										<span data-step-title="1" class="block text-sm font-semibold text-on-surface">Profile &amp; Languages</span>
-									</span>
-								</button>
-							</li>
-							<li aria-hidden="true" data-step-connector="1" class="flex-1 h-0.5 mx-3 sm:mx-4 bg-outline-variant/70 transition-colors"></li>
-							<li class="shrink-0">
-								<button
-									type="button"
-									data-wizard-tab="2"
-									class="group flex items-center gap-3 text-left focus:outline-none"
-								>
-									<span
-										data-step-badge="2"
-										class="w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-xs font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors"
+										<span
+											data-step-badge="1"
+											class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 shadow-sm transition-colors"
+										>
+											1
+										</span>
+										<span class="hidden sm:block leading-tight">
+											<span data-step-kicker="1" class="block font-label-sm text-[11px] font-semibold tracking-wider text-primary">Step 1</span>
+											<span data-step-title="1" class="block font-label-lg text-sm font-semibold text-on-surface">Profile &amp; Languages</span>
+										</span>
+									</button>
+								</li>
+								<!-- Connector 1 -> 2 -->
+								<li aria-hidden="true" data-step-connector="1" class="flex-1 h-0.5 mx-4 bg-outline-variant transition-colors"></li>
+								<!-- Step 2 -->
+								<li class="shrink-0">
+									<button
+										type="button"
+										data-wizard-tab="2"
+										class="group flex items-center gap-3 text-left focus:outline-none"
 									>
-										2
-									</span>
-									<span class="hidden sm:block leading-tight">
-										<span data-step-kicker="2" class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant group-hover:text-primary transition-colors">Step 2</span>
-										<span data-step-title="2" class="block text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors">Current Stack</span>
-									</span>
-								</button>
-							</li>
-							<li aria-hidden="true" data-step-connector="2" class="flex-1 h-0.5 mx-3 sm:mx-4 bg-outline-variant/70 transition-colors"></li>
-							<li class="shrink-0">
-								<button
-									type="button"
-									data-wizard-tab="3"
-									class="group flex items-center gap-3 text-left focus:outline-none"
-								>
-									<span
-										data-step-badge="3"
-										class="w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-xs font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors"
+										<span
+											data-step-badge="2"
+											class="w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors"
+										>
+											2
+										</span>
+										<span class="hidden sm:block leading-tight">
+											<span data-step-kicker="2" class="block font-label-sm text-[11px] font-semibold tracking-wider text-on-surface-variant group-hover:text-primary transition-colors">Step 2</span>
+											<span data-step-title="2" class="block font-label-lg text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors">Current Stack</span>
+										</span>
+									</button>
+								</li>
+								<!-- Connector 2 -> 3 -->
+								<li aria-hidden="true" data-step-connector="2" class="flex-1 h-0.5 mx-4 bg-outline-variant transition-colors"></li>
+								<!-- Step 3 -->
+								<li class="shrink-0">
+									<button
+										type="button"
+										data-wizard-tab="3"
+										class="group flex items-center gap-3 text-left focus:outline-none"
 									>
-										3
-									</span>
-									<span class="hidden sm:block leading-tight">
-										<span data-step-kicker="3" class="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant group-hover:text-primary transition-colors">Step 3</span>
-										<span data-step-title="3" class="block text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors">Goal &amp; Exam Setup</span>
-									</span>
-								</button>
-							</li>
-						</ol>
-					</nav>
-					<form
-						id="onboarding-wizard-form"
-						hx-post="/api/exams/generate"
-						hx-target="#generation-area"
-						hx-swap="innerHTML"
-						hx-on::after-request="document.getElementById('generation-area')?.scrollIntoView({behavior:'smooth',block:'start'})"
-						class="p-6 sm:p-8 space-y-6"
-					>
-						<div data-wizard-step="1" class="space-y-6">
-							<div class="flex items-start gap-3">
-								<div class="w-9 h-9 rounded-lg bg-surface-container-low border border-primary-fixed text-primary flex items-center justify-center shrink-0 mt-0.5">
-									<span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
-								</div>
+										<span
+											data-step-badge="3"
+											class="w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors"
+										>
+											3
+										</span>
+										<span class="hidden sm:block leading-tight">
+											<span data-step-kicker="3" class="block font-label-sm text-[11px] font-semibold tracking-wider text-on-surface-variant group-hover:text-primary transition-colors">Step 3</span>
+											<span data-step-title="3" class="block font-label-lg text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors">Goal &amp; Exam Setup</span>
+										</span>
+									</button>
+								</li>
+							</ol>
+						</nav>
+						<!-- Wizard Form -->
+						<form
+							id="onboarding-wizard-form"
+							hx-post="/api/exams/generate"
+							hx-target="#generation-area"
+							hx-swap="innerHTML"
+							hx-on::after-request="document.getElementById('generation-area')?.scrollIntoView({behavior:'smooth',block:'start'})"
+							class="p-6 sm:p-8 space-y-6"
+						>
+							<!-- Step 1: Profile & Languages -->
+							<div data-wizard-step="1" class="space-y-6">
 								<div>
-									<h2 class="text-lg font-semibold tracking-tight text-on-surface">Developer Profile &amp; Languages</h2>
-									<p class="text-sm text-on-surface-variant mt-0.5">
-										Calibrate question difficulty and depth to your real engineering background.
+									<h1 class="font-headline-lg text-2xl font-semibold tracking-tight text-on-surface">Profile &amp; Languages</h1>
+									<p class="font-body-md text-sm text-on-surface-variant mt-1">
+										Build Your Delta Learning Path — calibrate diagnostic question depth to your real engineering background.
 									</p>
 								</div>
-							</div>
-							<div class="space-y-5">
-								<div class="grid gap-4 sm:grid-cols-2">
+								<div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
 									<div>
-										<label for="name" class="block text-xs font-semibold text-on-surface mb-1.5">
+										<label for="name" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
 											Full Name
 										</label>
 										<input
@@ -149,11 +142,11 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 											name="name"
 											value={ userName(user) }
 											placeholder="e.g. Ada Lovelace"
-											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
+											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
 										/>
 									</div>
 									<div>
-										<label for="email" class="block text-xs font-semibold text-on-surface mb-1.5">
+										<label for="email" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
 											Email
 										</label>
 										<input
@@ -162,30 +155,35 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 											name="email"
 											value={ userEmail(user) }
 											placeholder="e.g. ada@athena.dev"
-											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
+											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
 										/>
 									</div>
 								</div>
-								<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
+								<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
 									<div>
-										<label for="experience" class="block text-xs font-semibold text-on-surface mb-1.5 whitespace-nowrap">
+										<label for="experience" class="block font-label-lg text-sm font-medium text-on-surface mb-2 whitespace-nowrap">
 											Seniority Level
 										</label>
-										<select
-											id="experience"
-											name="experience"
-											required
-											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
-										>
-											<option value="Junior Engineer (0-2 yrs)">0-2 yrs (Junior)</option>
-											<option value="Mid-Level Engineer (2-5 yrs)">2-5 yrs (Mid-Level)</option>
-											<option value="Senior Engineer (5+ yrs)" selected>5+ yrs (Senior)</option>
-											<option value="Staff / Principal Engineer (8+ yrs)">8+ yrs (Staff / Principal)</option>
-										</select>
+										<div class="relative">
+											<select
+												id="experience"
+												name="experience"
+												required
+												class="w-full appearance-none rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 pr-9 font-body-md text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											>
+												<option value="Junior Engineer (0-2 yrs)">0-2 yrs (Junior)</option>
+												<option value="Mid-Level Engineer (2-5 yrs)">2-5 yrs (Mid-Level)</option>
+												<option value="Senior Engineer (5+ yrs)" selected>5+ yrs (Senior)</option>
+												<option value="Staff / Principal Engineer (8+ yrs)">8+ yrs (Staff / Principal)</option>
+											</select>
+											<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" aria-hidden="true">
+												keyboard_arrow_down
+											</span>
+										</div>
 									</div>
 									<div>
-										<label for="experience_years" class="block text-xs font-semibold text-on-surface mb-1.5 whitespace-nowrap">
-											Experience (Years)
+										<label for="experience_years" class="block font-label-lg text-sm font-medium text-on-surface mb-2 whitespace-nowrap">
+											Experience (Yrs)
 										</label>
 										<input
 											id="experience_years"
@@ -194,81 +192,89 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 											min="0"
 											max="50"
 											value="5"
-											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 font-mono-code tabular-nums text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
+											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-mono-code tabular-nums text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
 										/>
 									</div>
 									<div>
-										<label for="focus_field" class="block text-xs font-semibold text-on-surface mb-1.5 whitespace-nowrap">
+										<label for="focus_field" class="block font-label-lg text-sm font-medium text-on-surface mb-2 whitespace-nowrap">
 											Focus Field
 										</label>
-										<select
-											id="focus_field"
-											name="focus_field"
-											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
-										>
-											<option value="Backend" selected>Backend</option>
-											<option value="Frontend">Frontend</option>
-											<option value="Full-Stack">Full-Stack</option>
-											<option value="Data / ML">Data / ML</option>
-											<option value="DevOps / Platform">DevOps / Platform</option>
-											<option value="Mobile">Mobile</option>
-										</select>
+										<div class="relative">
+											<select
+												id="focus_field"
+												name="focus_field"
+												class="w-full appearance-none rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 pr-9 font-body-md text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											>
+												<option value="Backend" selected>Backend</option>
+												<option value="Frontend">Frontend</option>
+												<option value="Full-Stack">Full-Stack</option>
+												<option value="Data / ML">Data / ML</option>
+												<option value="DevOps / Platform">DevOps / Platform</option>
+												<option value="Mobile">Mobile</option>
+											</select>
+											<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" aria-hidden="true">
+												keyboard_arrow_down
+											</span>
+										</div>
 									</div>
 									<div>
-										<label for="industry" class="block text-xs font-semibold text-on-surface mb-1.5 whitespace-nowrap">
+										<label for="industry" class="block font-label-lg text-sm font-medium text-on-surface mb-2 whitespace-nowrap">
 											Industry
 										</label>
-										<select
-											id="industry"
-											name="industry"
-											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
-										>
-											<option value="FinTech">FinTech</option>
-											<option value="SaaS / B2B" selected>SaaS / B2B</option>
-											<option value="E-Commerce">E-Commerce</option>
-											<option value="HealthTech">HealthTech</option>
-											<option value="AI / Developer Tools">AI / Developer Tools</option>
-											<option value="Gaming">Gaming</option>
-											<option value="Other">Other</option>
-										</select>
+										<div class="relative">
+											<select
+												id="industry"
+												name="industry"
+												class="w-full appearance-none rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 pr-9 font-body-md text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											>
+												<option value="FinTech">FinTech</option>
+												<option value="SaaS / B2B" selected>SaaS / B2B</option>
+												<option value="E-Commerce">E-Commerce</option>
+												<option value="HealthTech">HealthTech</option>
+												<option value="AI / Developer Tools">AI / Developer Tools</option>
+												<option value="Gaming">Gaming</option>
+												<option value="Other">Other</option>
+											</select>
+											<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" aria-hidden="true">
+												keyboard_arrow_down
+											</span>
+										</div>
 									</div>
 								</div>
-								<div class="space-y-3 pt-5 border-t border-outline-variant/60">
+								<!-- Repeatable Programming Languages Section -->
+								<div class="space-y-3 pt-5 border-t border-outline-variant">
 									<div class="flex flex-wrap items-center justify-between gap-3">
-										<div class="flex items-start gap-2.5">
-											<span class="material-symbols-outlined text-primary text-[20px] mt-0.5" aria-hidden="true">code</span>
-											<div>
-												<span class="block text-sm font-semibold text-on-surface">
-													Programming Languages &amp; Time Used
-												</span>
-												<span class="block text-xs text-on-surface-variant">
-													Record each language you have shipped with and how many years you used it.
-												</span>
-											</div>
+										<div>
+											<span class="block font-label-lg text-sm font-semibold text-on-surface">
+												Programming Languages &amp; Time Used
+											</span>
+											<span class="block font-body-sm text-[13px] text-on-surface-variant mt-0.5">
+												Record each language you have shipped with so Athena bridges from familiar idioms.
+											</span>
 										</div>
 										<button
 											type="button"
 											id="add-lang-exp-btn"
-											class="inline-flex items-center gap-1.5 rounded-lg border border-primary-fixed bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary-container hover:border-primary-container hover:text-on-primary transition-colors"
+											class="inline-flex items-center gap-1.5 rounded-lg border border-primary-fixed bg-surface-container-low px-3 py-1.5 font-label-md text-xs font-semibold text-primary hover:bg-primary-container hover:border-primary-container hover:text-on-primary transition-colors"
 										>
 											<span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
 											<span>Add Language</span>
 										</button>
 									</div>
-									<div class="hidden sm:grid sm:grid-cols-12 gap-2.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+									<div class="hidden sm:grid sm:grid-cols-12 gap-2.5 px-1 font-label-sm text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
 										<span class="sm:col-span-5">Language</span>
 										<span class="sm:col-span-3">Years Used</span>
 										<span class="sm:col-span-3">Proficiency</span>
 										<span class="sm:col-span-1 text-right"></span>
 									</div>
 									<div id="lang-exp-rows" class="space-y-2.5">
-										<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-lg border border-outline-variant/70 bg-surface-container-low/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
+										<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-lg border border-outline-variant bg-surface-container-low/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
 											<input
 												type="text"
 												name="lang_exp_name"
 												value="Python"
 												placeholder="Language (e.g. Python, Go)"
-												class="sm:col-span-5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
+												class="sm:col-span-5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
 											/>
 											<input
 												type="number"
@@ -278,11 +284,11 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 												step="0.5"
 												value="3"
 												placeholder="Years"
-												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 font-mono-code tabular-nums text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
+												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-mono-code tabular-nums text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
 											/>
 											<select
 												name="lang_exp_level"
-												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
+												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body-md text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
 											>
 												<option value="foundational">Foundational</option>
 												<option value="working">Working</option>
@@ -294,19 +300,19 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 													type="button"
 													data-remove-lang-row="true"
 													aria-label="Remove language row"
-													class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-outline-variant/80 bg-surface-container-lowest text-sm font-semibold text-on-surface-variant hover:border-error/40 hover:bg-error-container hover:text-error transition-colors"
+													class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest text-sm font-semibold text-on-surface-variant hover:border-error/40 hover:bg-error-container hover:text-error transition-colors"
 												>
 													&times;
 												</button>
 											</div>
 										</div>
-										<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-lg border border-outline-variant/70 bg-surface-container-low/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
+										<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-lg border border-outline-variant bg-surface-container-low/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
 											<input
 												type="text"
 												name="lang_exp_name"
 												value="TypeScript"
 												placeholder="Language (e.g. Python, Go)"
-												class="sm:col-span-5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
+												class="sm:col-span-5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
 											/>
 											<input
 												type="number"
@@ -316,11 +322,11 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 												step="0.5"
 												value="2"
 												placeholder="Years"
-												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 font-mono-code tabular-nums text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
+												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-mono-code tabular-nums text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
 											/>
 											<select
 												name="lang_exp_level"
-												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
+												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body-md text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
 											>
 												<option value="foundational">Foundational</option>
 												<option value="working" selected>Working</option>
@@ -332,7 +338,7 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 													type="button"
 													data-remove-lang-row="true"
 													aria-label="Remove language row"
-													class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-outline-variant/80 bg-surface-container-lowest text-sm font-semibold text-on-surface-variant hover:border-error/40 hover:bg-error-container hover:text-error transition-colors"
+													class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest text-sm font-semibold text-on-surface-variant hover:border-error/40 hover:bg-error-container hover:text-error transition-colors"
 												>
 													&times;
 												</button>
@@ -340,12 +346,12 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 										</div>
 									</div>
 									<template id="lang-exp-row-template">
-										<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-lg border border-outline-variant/70 bg-surface-container-low/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
+										<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-lg border border-outline-variant bg-surface-container-low/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
 											<input
 												type="text"
 												name="lang_exp_name"
 												placeholder="Language (e.g. Rust, Java, C++)"
-												class="sm:col-span-5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
+												class="sm:col-span-5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
 											/>
 											<input
 												type="number"
@@ -355,11 +361,11 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 												step="0.5"
 												value="1"
 												placeholder="Years"
-												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 font-mono-code tabular-nums text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
+												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-mono-code tabular-nums text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
 											/>
 											<select
 												name="lang_exp_level"
-												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
+												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body-md text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
 											>
 												<option value="foundational">Foundational</option>
 												<option value="working" selected>Working</option>
@@ -371,7 +377,7 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 													type="button"
 													data-remove-lang-row="true"
 													aria-label="Remove language row"
-													class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-outline-variant/80 bg-surface-container-lowest text-sm font-semibold text-on-surface-variant hover:border-error/40 hover:bg-error-container hover:text-error transition-colors"
+													class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest text-sm font-semibold text-on-surface-variant hover:border-error/40 hover:bg-error-container hover:text-error transition-colors"
 												>
 													&times;
 												</button>
@@ -379,324 +385,324 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 										</div>
 									</template>
 								</div>
-							</div>
-							<div class="pt-5 border-t border-outline-variant/60 flex items-center justify-end">
-								<button
-									type="button"
-									data-wizard-goto="2"
-									class="inline-flex items-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 text-sm font-semibold text-on-primary shadow-sm hover:bg-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed active:scale-[0.99] transition-all"
-								>
-									<span>Next: Current Stack</span>
-									<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
-								</button>
-							</div>
-						</div>
-						<div data-wizard-step="2" class="hidden space-y-6">
-							<div class="flex items-start gap-3">
-								<div class="w-9 h-9 rounded-lg bg-surface-container-low border border-primary-fixed text-primary flex items-center justify-center shrink-0 mt-0.5">
-									<span class="material-symbols-outlined text-[20px]" aria-hidden="true">code</span>
-								</div>
-								<div>
-									<h2 class="text-lg font-semibold tracking-tight text-on-surface">Current Stack &amp; Proficient Tools</h2>
-									<p class="text-sm text-on-surface-variant mt-0.5">
-										Select technologies you already know so Athena maps concepts and skips redundant fundamentals.
-									</p>
-								</div>
-							</div>
-							<div class="space-y-4">
-								if len(skills) > 0 {
-									<div class="flex flex-wrap items-center justify-between gap-3">
-										<div class="relative flex-1 min-w-[200px]">
-											<span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]" aria-hidden="true">search</span>
-											<input
-												id="skill-filter-input"
-												type="search"
-												placeholder="Filter skills &amp; tools..."
-												aria-label="Filter skills and tools"
-												class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-10 pr-3.5 py-2.5 text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
-											/>
-										</div>
-										<span id="skill-filter-count" class="rounded-full border border-outline-variant/80 bg-surface-container-low px-3 py-1 font-mono-code text-xs font-medium tabular-nums text-on-surface-variant">
-											{ strconv.Itoa(len(skills)) } skills
-										</span>
-									</div>
-									<div id="skill-chip-grid" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 max-h-64 overflow-y-auto rounded-xl border border-outline-variant/80 bg-surface-container-low/50 p-3">
-										for _, skill := range skills {
-											<label data-skill-chip="true" data-skill-name={ skill.Name } class="relative cursor-pointer select-none">
-												<input
-													type="checkbox"
-													name="current_stack"
-													value={ skill.Name }
-													class="sr-only peer"
-												/>
-												<span class="flex items-center justify-between gap-2 w-full rounded-lg border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs font-medium text-on-surface-variant hover:border-primary-container/60 hover:bg-surface-container-low hover:text-on-surface peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:text-primary peer-checked:font-semibold peer-checked:shadow-xs peer-checked:[&>.skill-dot]:border-primary-container peer-checked:[&>.skill-dot]:bg-primary-container peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-colors">
-													<span class="truncate">{ skill.Name }</span>
-													<span class="skill-dot h-2 w-2 shrink-0 rounded-full border border-outline-variant bg-surface-container-low transition-colors"></span>
-												</span>
-											</label>
-										}
-										<p id="skill-filter-empty" class="hidden col-span-full py-4 text-center text-xs text-on-surface-variant">
-											No matching skills in catalog. Add custom tools below.
-										</p>
-									</div>
-								}
-								<div>
-									<label for="custom_stack" class="block text-xs font-semibold text-on-surface mb-1.5">
-										Additional Stack &amp; Tools <span class="text-on-surface-variant font-normal">(optional)</span>
-									</label>
-									<input
-										id="custom_stack"
-										type="text"
-										name="custom_stack"
-										placeholder="Comma-separated tools not listed above (e.g. FastAPI, Kafka, Terraform)"
-										class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
-									/>
-								</div>
-							</div>
-							<div class="pt-5 border-t border-outline-variant/60 flex flex-wrap items-center justify-between gap-3">
-								<button
-									type="button"
-									data-wizard-goto="1"
-									class="inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-sm font-medium text-on-surface hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
-								>
-									<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-									<span>Back</span>
-								</button>
-								<button
-									type="button"
-									data-wizard-goto="3"
-									class="inline-flex items-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 text-sm font-semibold text-on-primary shadow-sm hover:bg-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed active:scale-[0.99] transition-all"
-								>
-									<span>Next: Goal &amp; Exam Setup</span>
-									<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
-								</button>
-							</div>
-						</div>
-						<div data-wizard-step="3" class="hidden space-y-6">
-							<div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg bg-surface-container-low border border-outline-variant/80">
-								<div class="flex items-center gap-2.5 min-w-0">
-									<span class="material-symbols-outlined text-secondary text-[18px] shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
-									<span class="text-xs text-on-surface-variant truncate">
-										<span class="font-semibold text-on-surface">Profile Summary:</span>
-										<span id="wizard-profile-summary" class="ml-1">5 yrs experience · Python (3y), TypeScript (2y) · Backend</span>
-									</span>
-								</div>
-								<button
-									type="button"
-									data-wizard-goto="1"
-									class="text-xs font-semibold text-primary hover:underline shrink-0"
-								>
-									Edit
-								</button>
-							</div>
-							<div class="flex items-start gap-3">
-								<div class="w-9 h-9 rounded-lg bg-surface-container-low border border-primary-fixed text-primary flex items-center justify-center shrink-0 mt-0.5">
-									<span class="material-symbols-outlined text-[20px]" aria-hidden="true">target</span>
-								</div>
-								<div>
-									<h2 class="text-lg font-semibold tracking-tight text-on-surface">Goal &amp; Exam Setup</h2>
-									<p class="text-sm text-on-surface-variant mt-0.5">
-										Define your target language, project objective, and diagnostic exam format.
-									</p>
-								</div>
-							</div>
-							<div class="grid grid-cols-1 md:grid-cols-12 gap-5">
-								<div class="md:col-span-5">
-									<label for="target_language" class="block text-xs font-semibold text-on-surface mb-1.5">
-										Target Language
-									</label>
-									<input
-										id="target_language"
-										type="text"
-										name="target_language"
-										list="target-language-options"
-										required
-										placeholder="e.g. Go, Rust, TypeScript"
-										class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
-									/>
-									<datalist id="target-language-options">
-										for _, skill := range skills {
-											<option value={ skill.Name }></option>
-										}
-									</datalist>
-								</div>
-								<div class="md:col-span-7">
-									<label for="target_goal" class="block text-xs font-semibold text-on-surface mb-1.5">
-										Specific Project Goal <span class="text-on-surface-variant font-normal">(optional)</span>
-									</label>
-									<input
-										id="target_goal"
-										type="text"
-										name="target_goal"
-										placeholder="e.g. Concurrent Go HTTP services &amp; SQLite"
-										class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
-									/>
-								</div>
-							</div>
-							<div class="space-y-3">
-								<span class="block text-xs font-semibold text-on-surface">
-									Certification Exam Duration
-								</span>
-								<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-									<label class="relative cursor-pointer block">
-										<input
-											type="radio"
-											name="exam_duration_mins"
-											value="30"
-											class="peer sr-only"
-										/>
-										<div class="h-full rounded-xl border border-outline-variant bg-surface-container-lowest p-4 hover:bg-surface-container-low/70 peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3">
-											<div class="flex items-center justify-between w-full">
-												<span class="dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface">30 min</span>
-												<span class="dur-timer material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">timer</span>
-												<span class="dur-check hidden material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
-											</div>
-											<div>
-												<p class="dur-title text-sm font-medium text-on-surface">Quick Check</p>
-												<p class="text-xs text-on-surface-variant mt-0.5">6 Questions · Core baseline</p>
-											</div>
-										</div>
-									</label>
-									<label class="relative cursor-pointer block">
-										<input
-											type="radio"
-											name="exam_duration_mins"
-											value="60"
-											checked
-											class="peer sr-only"
-										/>
-										<div class="h-full rounded-xl border border-outline-variant bg-surface-container-lowest p-4 hover:bg-surface-container-low/70 peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3">
-											<div class="flex items-center justify-between w-full">
-												<span class="dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface">60 min</span>
-												<span class="dur-timer material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">timer</span>
-												<span class="dur-check hidden material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
-											</div>
-											<div>
-												<p class="dur-title text-sm font-medium text-on-surface">Standard Assessment</p>
-												<p class="text-xs text-on-surface-variant mt-0.5">9 Questions · MCQ &amp; Coding</p>
-											</div>
-										</div>
-									</label>
-									<label class="relative cursor-pointer block">
-										<input
-											type="radio"
-											name="exam_duration_mins"
-											value="90"
-											class="peer sr-only"
-										/>
-										<div class="h-full rounded-xl border border-outline-variant bg-surface-container-lowest p-4 hover:bg-surface-container-low/70 peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3">
-											<div class="flex items-center justify-between w-full">
-												<span class="dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface">90 min</span>
-												<span class="dur-timer material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">timer</span>
-												<span class="dur-check hidden material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
-											</div>
-											<div>
-												<p class="dur-title text-sm font-medium text-on-surface">Deep Certification</p>
-												<p class="text-xs text-on-surface-variant mt-0.5">12 Questions · MCQ, Coding &amp; Audio</p>
-											</div>
-										</div>
-									</label>
-								</div>
-							</div>
-							<div>
-								<label for="target_docs" class="block text-xs font-semibold text-on-surface mb-1.5">
-									Target Docs / RFC / Repo URL <span class="text-on-surface-variant font-normal">(optional)</span>
-								</label>
-								<textarea
-									id="target_docs"
-									name="target_docs"
-									rows="3"
-									placeholder="Paste documentation URLs, architecture notes, or specific APIs you need to ship with..."
-									class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
-								></textarea>
-							</div>
-							<div class="pt-5 border-t border-outline-variant/60 flex flex-wrap items-center justify-between gap-3">
-								<button
-									type="button"
-									data-wizard-goto="2"
-									class="inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-sm font-medium text-on-surface hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
-								>
-									<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-									<span>Back</span>
-								</button>
-								<div class="flex flex-wrap items-center justify-end gap-3">
+								<!-- Step 1 Footer Actions -->
+								<div class="pt-4 border-t border-outline-variant flex items-center justify-end">
 									<button
 										type="button"
-										hx-post="/api/paths/generate"
-										hx-target="#generation-area"
-										hx-swap="innerHTML"
-										hx-include="closest form"
-										class="inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-sm font-medium text-on-surface hover:border-primary-container/60 hover:bg-surface-container-low hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
+										data-wizard-goto="2"
+										class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95"
 									>
-										<span>Skip Exam &amp; Generate Path Directly</span>
-									</button>
-									<button
-										type="submit"
-										class="inline-flex items-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 text-sm font-semibold text-on-primary shadow-sm hover:bg-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed active:scale-[0.99] transition-all"
-									>
-										<span>Take AI Diagnostic Exam</span>
+										<span>Next: Current Stack</span>
 										<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
 									</button>
 								</div>
 							</div>
+							<!-- Step 2: Current Stack -->
+							<div data-wizard-step="2" class="hidden space-y-6">
+								<div>
+									<h1 class="font-headline-lg text-2xl font-semibold tracking-tight text-on-surface">Current Stack</h1>
+									<p class="font-body-md text-sm text-on-surface-variant mt-1">
+										Select technologies you already know so Athena skips redundant fundamentals and maps mental models cleanly.
+									</p>
+								</div>
+								<div class="space-y-4">
+									if len(skills) > 0 {
+										<div class="flex flex-wrap items-center justify-between gap-3">
+											<div class="relative flex-1 min-w-[200px]">
+												<span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]" aria-hidden="true">search</span>
+												<input
+													id="skill-filter-input"
+													type="search"
+													placeholder="Filter skills &amp; tools..."
+													aria-label="Filter skills and tools"
+													class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-10 pr-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+												/>
+											</div>
+											<span id="skill-filter-count" class="rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 font-mono-code text-xs font-medium tabular-nums text-on-surface-variant">
+												{ strconv.Itoa(len(skills)) } skills
+											</span>
+										</div>
+										<div id="skill-chip-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-low/50 p-3">
+											for _, skill := range skills {
+												<label data-skill-chip="true" data-skill-name={ skill.Name } class="relative cursor-pointer select-none">
+													<input
+														type="checkbox"
+														name="current_stack"
+														value={ skill.Name }
+														class="sr-only peer"
+													/>
+													<span class="flex items-center justify-between gap-2 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs font-medium text-on-surface-variant hover:border-primary-container hover:bg-surface-container-low hover:text-on-surface peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:text-primary peer-checked:font-semibold peer-checked:shadow-sm peer-checked:[&>.skill-dot]:border-primary-container peer-checked:[&>.skill-dot]:bg-primary-container peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-colors">
+														<span class="truncate">{ skill.Name }</span>
+														<span class="skill-dot h-2 w-2 shrink-0 rounded-full border border-outline-variant bg-surface-container-low transition-colors"></span>
+													</span>
+												</label>
+											}
+											<p id="skill-filter-empty" class="hidden col-span-full py-4 text-center font-body-sm text-[13px] text-on-surface-variant">
+												No matching skills in catalog. Add custom tools below.
+											</p>
+										</div>
+									}
+									<div>
+										<label for="custom_stack" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
+											Additional Stack &amp; Tools <span class="text-on-surface-variant font-normal">(optional)</span>
+										</label>
+										<input
+											id="custom_stack"
+											type="text"
+											name="custom_stack"
+											placeholder="Comma-separated tools not listed above (e.g. FastAPI, Kafka, Terraform)"
+											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+										/>
+									</div>
+								</div>
+								<!-- Step 2 Footer Actions -->
+								<div class="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-4">
+									<button
+										type="button"
+										data-wizard-goto="1"
+										class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low font-label-lg text-sm font-medium text-on-surface transition-colors"
+									>
+										<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+										<span>Back</span>
+									</button>
+									<button
+										type="button"
+										data-wizard-goto="3"
+										class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95"
+									>
+										<span>Next: Goal &amp; Exam Setup</span>
+										<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+									</button>
+								</div>
+							</div>
+							<!-- Step 3: Goal & Exam Setup -->
+							<div data-wizard-step="3" class="hidden space-y-6">
+								<!-- Compact Summary Bar of Step 1 & 2 -->
+								<div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg bg-surface-container-low border border-outline-variant">
+									<div class="flex items-center gap-2.5 min-w-0">
+										<span class="material-symbols-outlined text-secondary text-[18px] shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+										<span class="font-body-sm text-[13px] text-on-surface-variant truncate">
+											<span class="font-semibold text-on-surface">Profile Summary:</span>
+											<span id="wizard-profile-summary" class="ml-1">5 yrs experience · Python (3y), TypeScript (2y) · Backend</span>
+										</span>
+									</div>
+									<button
+										type="button"
+										data-wizard-goto="1"
+										class="font-label-md text-xs font-medium text-primary hover:underline shrink-0"
+									>
+										Edit
+									</button>
+								</div>
+								<!-- Section Header -->
+								<div>
+									<h1 class="font-headline-lg text-2xl font-semibold tracking-tight text-on-surface">Goal &amp; Exam Setup</h1>
+									<p class="font-body-md text-sm text-on-surface-variant mt-1">
+										Define your target language, project objective, and diagnostic exam format.
+									</p>
+								</div>
+								<!-- Form Fields -->
+								<div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+									<!-- Target Language -->
+									<div class="md:col-span-4">
+										<label for="target_language" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
+											Target Language
+										</label>
+										<input
+											id="target_language"
+											type="text"
+											name="target_language"
+											list="target-language-options"
+											required
+											placeholder="e.g. Go, Rust, TypeScript"
+											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+										/>
+										<datalist id="target-language-options">
+											for _, skill := range skills {
+												<option value={ skill.Name }></option>
+											}
+										</datalist>
+									</div>
+									<!-- Specific Project Goal -->
+									<div class="md:col-span-8">
+										<label for="target_goal" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
+											Specific Project Goal <span class="text-on-surface-variant font-normal">(optional)</span>
+										</label>
+										<input
+											id="target_goal"
+											type="text"
+											name="target_goal"
+											placeholder="Build concurrent Go HTTP services with SQLite"
+											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+										/>
+									</div>
+								</div>
+								<!-- 3-Card Certification Exam Duration Selector -->
+								<div>
+									<span class="block font-label-lg text-sm font-medium text-on-surface mb-3">
+										Certification Exam Duration
+									</span>
+									<div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="duration-selector">
+										<!-- Option 1: 30 min -->
+										<label class="relative cursor-pointer block">
+											<input
+												type="radio"
+												name="exam_duration_mins"
+												value="30"
+												class="peer sr-only"
+											/>
+											<div class="h-full text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3">
+												<div class="flex items-center justify-between w-full">
+													<span class="dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface">30 min</span>
+													<span class="dur-timer material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">timer</span>
+													<span class="dur-check hidden material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+												</div>
+												<div>
+													<p class="dur-title font-label-lg text-sm font-medium text-on-surface">Quick Check</p>
+													<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5">6 Questions</p>
+												</div>
+											</div>
+										</label>
+										<!-- Option 2: 60 min (Default Checked) -->
+										<label class="relative cursor-pointer block">
+											<input
+												type="radio"
+												name="exam_duration_mins"
+												value="60"
+												checked
+												class="peer sr-only"
+											/>
+											<div class="h-full text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3">
+												<div class="flex items-center justify-between w-full">
+													<span class="dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface">60 min</span>
+													<span class="dur-timer material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">timer</span>
+													<span class="dur-check hidden material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+												</div>
+												<div>
+													<p class="dur-title font-label-lg text-sm font-medium text-on-surface">Standard Assessment</p>
+													<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5">9 Questions</p>
+												</div>
+											</div>
+										</label>
+										<!-- Option 3: 90 min -->
+										<label class="relative cursor-pointer block">
+											<input
+												type="radio"
+												name="exam_duration_mins"
+												value="90"
+												class="peer sr-only"
+											/>
+											<div class="h-full text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3">
+												<div class="flex items-center justify-between w-full">
+													<span class="dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface">90 min</span>
+													<span class="dur-timer material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">timer</span>
+													<span class="dur-check hidden material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+												</div>
+												<div>
+													<p class="dur-title font-label-lg text-sm font-medium text-on-surface">Deep Certification</p>
+													<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5">12 Questions &middot; MCQ, Coding &amp; Audio</p>
+												</div>
+											</div>
+										</label>
+									</div>
+								</div>
+								<!-- Optional Target Docs -->
+								<div>
+									<label for="target_docs" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
+										Target Docs / RFC / Repo URL <span class="text-on-surface-variant font-normal">(optional)</span>
+									</label>
+									<textarea
+										id="target_docs"
+										name="target_docs"
+										rows="3"
+										placeholder="Paste documentation URLs, architecture notes, or specific APIs you need to ship with..."
+										class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+									></textarea>
+								</div>
+								<!-- Footer Actions -->
+								<div class="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-4">
+									<button
+										type="button"
+										data-wizard-goto="2"
+										class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low font-label-lg text-sm font-medium text-on-surface transition-colors"
+									>
+										<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+										<span>Back</span>
+									</button>
+									<div class="flex flex-wrap items-center justify-end gap-3">
+										<button
+											type="button"
+											hx-post="/api/paths/generate"
+											hx-target="#generation-area"
+											hx-swap="innerHTML"
+											hx-include="closest form"
+											class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low hover:border-primary-container hover:text-primary font-label-lg text-sm font-medium text-on-surface transition-colors"
+										>
+											<span>Skip Exam &amp; Generate Path Directly</span>
+										</button>
+										<button
+											type="submit"
+											id="start-exam-btn"
+											class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95"
+										>
+											<span>Take AI Diagnostic Exam</span>
+											<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+										</button>
+									</div>
+								</div>
+							</div>
+						</form>
+					</section>
+					<!-- Live SSE Generation Area -->
+					<div id="generation-area" class="space-y-4"></div>
+				</div>
+				<!-- 2. Right Sticky Sidebar (4 columns) -->
+				<aside class="lg:col-span-4 lg:sticky lg:top-24 bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm p-6 space-y-5">
+					<div class="flex items-center justify-between gap-3">
+						<div>
+							<h2 class="font-headline-sm text-base font-semibold tracking-tight text-on-surface">Saved Assessments &amp; Paths</h2>
+							<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5">Recent Assessments &amp; Paths</p>
 						</div>
-					</form>
-				</div>
-				<div id="generation-area" class="space-y-4"></div>
-			</section>
-			<aside class="lg:col-span-4 lg:sticky lg:top-24 bg-surface-container-lowest rounded-xl border border-outline-variant/80 shadow-sm p-6 space-y-5">
-				<div class="flex items-start justify-between gap-3">
-					<div>
-						<h2 class="text-base font-semibold tracking-tight text-on-surface">
-							Saved Assessments &amp; Paths
-						</h2>
-						<p class="text-xs text-on-surface-variant mt-0.5">
-							Recent Assessments &amp; Paths
-						</p>
+						<div class="flex items-center gap-2">
+							<span class="rounded-full border border-primary-fixed bg-surface-container-low px-2.5 py-0.5 font-mono-code tabular-nums text-xs font-semibold text-primary">
+								{ strconv.Itoa(len(existingPaths)) }
+							</span>
+							<span class="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">bookmark</span>
+						</div>
 					</div>
-					<div class="flex items-center gap-2">
-						<span class="rounded-full border border-primary-fixed bg-surface-container-low px-2.5 py-0.5 font-mono-code tabular-nums text-xs font-semibold text-primary">
-							{ strconv.Itoa(len(existingPaths)) }
-						</span>
-						<span class="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">bookmark</span>
-					</div>
-				</div>
-				if len(existingPaths) == 0 {
-					<div class="rounded-xl border border-dashed border-outline-variant bg-surface-container-low/50 p-4 text-xs leading-relaxed text-on-surface-variant">
-						No saved paths yet. Submit your stack and target language to take a diagnostic exam or generate your first micro-sprint roadmap.
-					</div>
-				} else {
-					<ul class="space-y-3.5">
-						for _, lp := range existingPaths {
-							{{ completedSteps, totalSteps, pct := pathProgress(lp) }}
-							<li>
+					if len(existingPaths) == 0 {
+						<div class="rounded-xl border border-dashed border-outline-variant bg-surface-container-low/50 p-4 font-body-sm text-[13px] leading-relaxed text-on-surface-variant">
+							No saved paths yet. Complete the 3-step setup to take a diagnostic exam or generate your first micro-sprint roadmap.
+						</div>
+					} else {
+						<div class="space-y-4">
+							for _, lp := range existingPaths {
+								{{ completedSteps, totalSteps, pct := pathProgress(lp) }}
 								<a
 									href={ templ.SafeURL(fmt.Sprintf("/dashboard/%s", lp.ID)) }
-									class="block p-4 rounded-xl border border-outline-variant/80 bg-surface-container-low/50 hover:bg-surface-container-low hover:border-primary-container/60 transition-colors space-y-3"
+									class="block p-4 rounded-xl border border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-low hover:border-primary-container transition-colors space-y-3"
 								>
 									<div class="flex items-start justify-between gap-2">
 										<div class="min-w-0">
-											<p class="text-sm font-semibold text-on-surface line-clamp-2">
-												{ lp.CapstoneProject }
-											</p>
-											<p class="text-xs text-on-surface-variant mt-1 font-mono-code tabular-nums">
+											<p class="font-label-lg text-sm font-semibold text-on-surface line-clamp-2">{ lp.CapstoneProject }</p>
+											<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5 font-mono-code tabular-nums">
 												{ strconv.Itoa(completedSteps) }/{ strconv.Itoa(totalSteps) } steps &middot; { strconv.Itoa(lp.TotalMins) } mins
 											</p>
 										</div>
-										<span class="font-mono-code tabular-nums text-xs font-semibold text-primary shrink-0">
+										<span class="font-mono-code text-[13px] tabular-nums font-semibold text-primary shrink-0">
 											{ strconv.Itoa(pct) }%
 										</span>
 									</div>
 									<div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
-										<div class="h-full rounded-full bg-primary-container transition-all" style={ fmt.Sprintf("width: %d%%", pct) }></div>
+										<div class="h-full rounded-full bg-primary-container transition-all" style={ fmt.Sprintf("width: %d%%;", pct) }></div>
 									</div>
 								</a>
-							</li>
-						}
-					</ul>
-				}
-			</aside>
-		</div>
+							}
+						</div>
+					}
+				</aside>
+			</div>
+		</main>
 		<script>
 			(function () {
 				var wizardForm = document.getElementById("onboarding-wizard-form");
@@ -748,10 +754,12 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 					}
 
 					if (connector1) {
-						connector1.className = "flex-1 h-0.5 mx-3 sm:mx-4 transition-colors " + (currentStep > 1 ? "bg-secondary" : "bg-outline-variant/70");
+						var c1Color = currentStep > 2 ? "bg-secondary" : (currentStep === 2 ? "bg-primary-container" : "bg-outline-variant");
+						connector1.className = "flex-1 h-0.5 mx-4 transition-colors " + c1Color;
 					}
 					if (connector2) {
-						connector2.className = "flex-1 h-0.5 mx-3 sm:mx-4 transition-colors " + (currentStep > 2 ? "bg-primary-container" : "bg-outline-variant/70");
+						var c2Color = currentStep > 2 ? "bg-primary-container" : "bg-outline-variant";
+						connector2.className = "flex-1 h-0.5 mx-4 transition-colors " + c2Color;
 					}
 
 					stepTabs.forEach(function (tab) {
@@ -763,14 +771,14 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 						if (idx === currentStep) {
 							tab.setAttribute("aria-current", "step");
 							if (badge) {
-								badge.className = "w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-mono-code text-xs font-semibold shrink-0 shadow-sm transition-colors";
+								badge.className = "w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 shadow-sm transition-colors";
 								badge.textContent = String(idx);
 							}
 							if (kicker) {
-								kicker.className = "block text-[11px] font-semibold uppercase tracking-wider text-primary";
+								kicker.className = "block font-label-sm text-[11px] font-semibold tracking-wider text-primary";
 							}
 							if (title) {
-								title.className = "block text-sm font-semibold text-on-surface";
+								title.className = "block font-label-lg text-sm font-semibold text-on-surface";
 							}
 						} else if (idx < currentStep) {
 							tab.removeAttribute("aria-current");
@@ -779,22 +787,22 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 								badge.innerHTML = '<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: \'FILL\' 1;" aria-hidden="true">check</span>';
 							}
 							if (kicker) {
-								kicker.className = "block text-[11px] font-semibold uppercase tracking-wider text-secondary";
+								kicker.className = "block font-label-sm text-[11px] font-semibold tracking-wider text-secondary";
 							}
 							if (title) {
-								title.className = "block text-sm font-medium text-on-surface";
+								title.className = "block font-label-lg text-sm font-medium text-on-surface";
 							}
 						} else {
 							tab.removeAttribute("aria-current");
 							if (badge) {
-								badge.className = "w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-xs font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors";
+								badge.className = "w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors";
 								badge.textContent = String(idx);
 							}
 							if (kicker) {
-								kicker.className = "block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant group-hover:text-primary transition-colors";
+								kicker.className = "block font-label-sm text-[11px] font-semibold tracking-wider text-on-surface-variant group-hover:text-primary transition-colors";
 							}
 							if (title) {
-								title.className = "block text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors";
+								title.className = "block font-label-lg text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors";
 							}
 						}
 					});
@@ -882,14 +890,14 @@ templ ExamStreamPanel(jobID, examID string) {
 		hx-ext="sse"
 		sse-connect={ fmt.Sprintf("/api/jobs/%s/stream", jobID) }
 		sse-close="done"
-		class="rounded-xl border border-outline-variant/80 bg-surface-container-lowest p-5 sm:p-6 shadow-sm space-y-4"
+		class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6 shadow-sm space-y-4"
 	>
-		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/60 pb-3.5">
+		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3.5">
 			<div class="flex items-center gap-2.5">
 				<span class="material-symbols-outlined text-primary text-[20px] animate-pulse" aria-hidden="true">auto_awesome</span>
-				<h2 class="text-sm font-bold tracking-tight text-on-surface">Athena Diagnostic Exam Generator</h2>
+				<h2 class="font-headline-sm text-sm font-bold tracking-tight text-on-surface">Athena Diagnostic Exam Generator</h2>
 			</div>
-			<span class="rounded-md border border-outline-variant/80 bg-surface-container-low px-2.5 py-0.5 font-mono-code text-[11px] text-on-surface-variant">job:{ jobID }</span>
+			<span class="rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-mono-code text-[11px] text-on-surface-variant">job:{ jobID }</span>
 		</div>
 		<div class="flex flex-wrap items-center gap-2 rounded-lg border border-primary-fixed bg-surface-container-low px-3.5 py-2.5 text-xs font-medium text-on-surface-variant">
 			<span class="inline-flex items-center gap-1.5 text-on-surface font-semibold">
@@ -957,14 +965,14 @@ templ LiveStreamPanel(jobID, pathID string) {
 		hx-ext="sse"
 		sse-connect={ fmt.Sprintf("/api/jobs/%s/stream", jobID) }
 		sse-close="done"
-		class="rounded-xl border border-outline-variant/80 bg-surface-container-lowest p-5 sm:p-6 shadow-sm space-y-4"
+		class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6 shadow-sm space-y-4"
 	>
-		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/60 pb-3.5">
+		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3.5">
 			<div class="flex items-center gap-2.5">
 				<span class="material-symbols-outlined text-primary text-[20px] animate-pulse" aria-hidden="true">auto_awesome</span>
-				<h2 class="text-sm font-bold tracking-tight text-on-surface">Athena Generation Pipeline</h2>
+				<h2 class="font-headline-sm text-sm font-bold tracking-tight text-on-surface">Athena Generation Pipeline</h2>
 			</div>
-			<span class="rounded-md border border-outline-variant/80 bg-surface-container-low px-2.5 py-0.5 font-mono-code text-[11px] text-on-surface-variant">job:{ jobID }</span>
+			<span class="rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-mono-code text-[11px] text-on-surface-variant">job:{ jobID }</span>
 		</div>
 		<div class="flex flex-wrap items-center gap-2 rounded-lg border border-primary-fixed bg-surface-container-low px-3.5 py-2.5 text-xs font-medium text-on-surface-variant">
 			<span class="inline-flex items-center gap-1.5 text-on-surface font-semibold">

@@ -18,63 +18,68 @@ templ athenaHead(title string) {
 				theme: {
 					extend: {
 						colors: {
-							"canvas": "#F7F8FA",
-							"cobalt": "#2563EB",
-							"cobalt-dark": "#1D4ED8",
-							"cobalt-soft": "#EFF6FF",
-							"primary": "#004ac6",
-							"primary-container": "#2563eb",
-							"primary-fixed": "#dbe1ff",
-							"primary-fixed-dim": "#b4c5ff",
-							"on-primary": "#ffffff",
-							"on-primary-container": "#eeefff",
-							"on-primary-fixed": "#00174b",
-							"on-primary-fixed-variant": "#003ea8",
-							"inverse-primary": "#b4c5ff",
-							"secondary": "#006c49",
-							"secondary-container": "#6cf8bb",
-							"secondary-fixed": "#6ffbbe",
+							"on-tertiary": "#ffffff",
 							"secondary-fixed-dim": "#4edea3",
-							"on-secondary": "#ffffff",
-							"on-secondary-container": "#00714d",
-							"on-secondary-fixed": "#002113",
+							"error": "#ba1a1a",
+							"on-primary": "#ffffff",
+							"inverse-on-surface": "#eaf1ff",
+							"surface-container-high": "#dce9ff",
+							"surface-container-low": "#eff4ff",
+							"surface-tint": "#0053db",
 							"on-secondary-fixed-variant": "#005236",
-							"tertiary": "#784b00",
+							"surface-container-highest": "#d3e4fe",
+							"secondary-fixed": "#6ffbbe",
+							"surface-container-lowest": "#ffffff",
+							"on-error-container": "#93000a",
+							"on-primary-fixed-variant": "#003ea8",
+							"outline": "#737686",
+							"surface-variant": "#d3e4fe",
+							"primary": "#004ac6",
+							"inverse-primary": "#b4c5ff",
+							"surface-dim": "#cbdbf5",
+							"on-surface-variant": "#434655",
+							"on-secondary": "#ffffff",
+							"error-container": "#ffdad6",
+							"inverse-surface": "#213145",
+							"secondary": "#006c49",
+							"on-background": "#0b1c30",
 							"tertiary-container": "#996100",
+							"on-tertiary-container": "#ffeedd",
+							"background": "#f8f9ff",
 							"tertiary-fixed": "#ffddb8",
 							"tertiary-fixed-dim": "#ffb95f",
-							"on-tertiary": "#ffffff",
-							"on-tertiary-container": "#ffeedd",
-							"on-tertiary-fixed": "#2a1700",
-							"on-tertiary-fixed-variant": "#653e00",
-							"error": "#ba1a1a",
-							"error-container": "#ffdad6",
-							"on-error": "#ffffff",
-							"on-error-container": "#93000a",
-							"background": "#f8f9ff",
-							"on-background": "#0b1c30",
-							"surface": "#f8f9ff",
+							"on-secondary-container": "#00714d",
 							"surface-bright": "#f8f9ff",
-							"surface-dim": "#cbdbf5",
-							"surface-tint": "#0053db",
-							"surface-variant": "#d3e4fe",
-							"surface-container-lowest": "#ffffff",
-							"surface-container-low": "#eff4ff",
-							"surface-container": "#e5eeff",
-							"surface-container-high": "#dce9ff",
-							"surface-container-highest": "#d3e4fe",
-							"on-surface": "#0b1c30",
-							"on-surface-variant": "#434655",
-							"inverse-surface": "#213145",
-							"inverse-on-surface": "#eaf1ff",
-							"outline": "#737686",
+							"surface": "#f8f9ff",
+							"on-tertiary-fixed": "#2a1700",
 							"outline-variant": "#c3c6d7",
+							"on-secondary-fixed": "#002113",
+							"on-error": "#ffffff",
+							"on-primary-fixed": "#00174b",
+							"on-primary-container": "#eeefff",
+							"tertiary": "#784b00",
+							"on-tertiary-fixed-variant": "#653e00",
+							"primary-fixed-dim": "#b4c5ff",
+							"primary-container": "#2563eb",
+							"secondary-container": "#6cf8bb",
+							"primary-fixed": "#dbe1ff",
+							"surface-container": "#e5eeff",
+							"on-surface": "#0b1c30",
 						},
 						fontFamily: {
-							sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-							mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-							"mono-code": ['"JetBrains Mono"', 'monospace'],
-							"mono-timer": ['"JetBrains Mono"', 'monospace'],
+							sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+							mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+							"body-md": ["Inter", "system-ui", "sans-serif"],
+							"body-sm": ["Inter", "system-ui", "sans-serif"],
+							"body-lg": ["Inter", "system-ui", "sans-serif"],
+							"label-sm": ["Inter", "system-ui", "sans-serif"],
+							"label-md": ["Inter", "system-ui", "sans-serif"],
+							"label-lg": ["Inter", "system-ui", "sans-serif"],
+							"headline-sm": ["Inter", "system-ui", "sans-serif"],
+							"headline-md": ["Inter", "system-ui", "sans-serif"],
+							"headline-lg": ["Inter", "system-ui", "sans-serif"],
+							"mono-code": ["JetBrains Mono", "monospace"],
+							"mono-timer": ["JetBrains Mono", "monospace"],
 						},
 					},
 				},
@@ -93,10 +98,93 @@ templ athenaHead(title string) {
 	</head>
 }
 
-templ AthenaCrestSVG() {
-	<span class="material-symbols-outlined text-white text-[20px]" aria-hidden="true">school</span>
+// StitchDocument is a zero-chrome document shell that lets every screen own its
+// exact Stitch full-bleed header, main canvas, sidebar, and fixed footer.
+templ StitchDocument(title string, bodyClass string) {
+	<!DOCTYPE html>
+	<html lang="en" class="light">
+		@athenaHead(title)
+		<body class={ bodyClass }>
+			{ children... }
+		</body>
+	</html>
 }
 
+// StitchTopNav renders the exact 64px full-bleed Stitch top bar used by
+// Onboarding, Dashboard, and Knowledge Base screens.
+templ StitchTopNav(user *domain.User, activeTab string) {
+	<header class="sticky top-0 z-40 w-full h-16 bg-surface-container-lowest border-b border-outline-variant/60 shadow-xs">
+		<div class="max-w-7xl mx-auto h-full px-6 flex items-center justify-between gap-4">
+			<div class="flex items-center gap-6 h-full">
+				<a href="/" class="flex items-center gap-2.5 text-on-surface hover:opacity-90 transition-opacity">
+					<span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary-container text-on-primary shadow-xs">
+						<span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+					</span>
+					<div class="leading-tight">
+						<span class="block text-sm font-bold tracking-tight text-on-surface">Athena</span>
+						<span class="block text-[11px] font-medium text-on-surface-variant">Technical Assessment &amp; Mastery</span>
+					</div>
+				</a>
+				<nav class="hidden md:flex items-center gap-1 h-full">
+					if activeTab == "onboarding" {
+						<a href="/" class="inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary">
+							<span class="material-symbols-outlined text-[16px]" aria-hidden="true">quiz</span>
+							<span>New Path</span>
+						</a>
+					} else {
+						<a href="/" class="inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors">
+							<span class="material-symbols-outlined text-[16px]" aria-hidden="true">quiz</span>
+							<span>New Path</span>
+						</a>
+					}
+					if activeTab == "kb" {
+						<a href="/kb" class="inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary">
+							<span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
+							<span>Knowledge Base</span>
+						</a>
+					} else {
+						<a href="/kb" class="inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors">
+							<span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
+							<span>Knowledge Base</span>
+						</a>
+					}
+				</nav>
+			</div>
+			<div class="flex items-center gap-3">
+				if user != nil {
+					<div class="flex items-center gap-2 rounded-full border border-outline-variant/70 bg-surface-container-low/70 px-3 py-1">
+						<span class="h-2 w-2 rounded-full bg-secondary"></span>
+						<span class="text-xs font-semibold text-on-surface">{ user.Name }</span>
+						if user.Email != "" {
+							<span class="hidden sm:inline font-mono text-[11px] text-on-surface-variant">{ user.Email }</span>
+						}
+					</div>
+					<form method="POST" action="/auth/logout" class="inline">
+						<button
+							type="submit"
+							class="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors"
+						>
+							Sign Out
+						</button>
+					</form>
+				} else {
+					<a
+						href="/login"
+						class="rounded-lg bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary hover:bg-primary transition-colors"
+					>
+						Sign In
+					</a>
+				}
+			</div>
+		</div>
+	</header>
+}
+
+templ AthenaCrestSVG() {
+	<span class="material-symbols-outlined text-on-primary text-[20px]" aria-hidden="true">school</span>
+}
+
+// Layout and LayoutWithUser remain available for compatibility with existing callers.
 templ Layout(title string) {
 	@LayoutWithUser(title, nil) {
 		{ children... }
@@ -104,78 +192,16 @@ templ Layout(title string) {
 }
 
 templ LayoutWithUser(title string, user *domain.User) {
-	<!DOCTYPE html>
-	<html lang="en" class="light">
-		@athenaHead(title)
-		<body class="min-h-screen bg-[#F7F8FA] font-sans text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
-			<header class="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur">
-				<div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-					<a href="/" class="flex items-center gap-2.5 text-on-surface hover:text-primary-container transition-colors">
-						<span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container shadow-xs">
-							@AthenaCrestSVG()
-						</span>
-						<div class="leading-tight">
-							<span class="block text-sm font-bold tracking-tight text-on-surface">Athena</span>
-							<span class="block text-[11px] font-medium text-on-surface-variant">Technical Assessment &amp; Mastery</span>
-						</div>
-					</a>
-					<nav class="flex items-center gap-1.5 sm:gap-2 text-xs font-medium text-on-surface-variant">
-						<a href="/" class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 hover:bg-surface-container-low hover:text-primary transition-colors">
-							<span class="material-symbols-outlined text-[16px]" aria-hidden="true">quiz</span>
-							<span>New Path</span>
-						</a>
-						<a href="/kb" class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 hover:bg-surface-container-low hover:text-primary transition-colors">
-							<span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
-							<span>Knowledge Base</span>
-						</a>
-						if user != nil {
-							<div class="flex items-center gap-2.5 pl-2.5 ml-1 border-l border-slate-200">
-								<div class="flex items-center gap-2 rounded-full border border-slate-200 bg-surface-container-low/70 px-3 py-1">
-									<span class="h-2 w-2 rounded-full bg-secondary"></span>
-									<div class="leading-tight">
-										<span class="text-xs font-semibold text-on-surface">{ user.Name }</span>
-										if user.Email != "" {
-											<span class="hidden sm:inline ml-1.5 font-mono text-[11px] font-normal text-on-surface-variant">{ user.Email }</span>
-										}
-									</div>
-								</div>
-								<form method="POST" action="/auth/logout" class="inline">
-									<button
-										type="submit"
-										class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-on-surface-variant hover:bg-slate-100 hover:text-on-surface transition-colors"
-									>
-										Sign Out
-									</button>
-								</form>
-							</div>
-						} else {
-							<a
-								href="/login"
-								class="rounded-lg bg-primary-container px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-primary transition-colors"
-							>
-								Sign In
-							</a>
-						}
-					</nav>
-				</div>
-			</header>
-			<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-				{ children... }
-			</main>
-		</body>
-	</html>
+	@StitchDocument(title, "bg-background text-on-background font-body-md antialiased min-h-screen flex flex-col") {
+		@StitchTopNav(user, "")
+		<main class="flex-1 w-full max-w-7xl mx-auto px-6 py-8">
+			{ children... }
+		</main>
+	}
 }
 
-// LayoutFocusWithUser renders a distraction-free certification exam shell with
-// no global website header so the Exam HUD owns the full viewport.
 templ LayoutFocusWithUser(title string, user *domain.User) {
-	<!DOCTYPE html>
-	<html lang="en" class="light">
-		@athenaHead(title)
-		<body class="min-h-screen bg-[#F7F8FA] font-sans text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
-			<main class="mx-auto max-w-[1440px] px-4 py-4 sm:px-6">
-				{ children... }
-			</main>
-		</body>
-	</html>
+	@StitchDocument(title, "bg-surface text-on-surface font-body-md antialiased min-h-screen flex flex-col selection:bg-primary-fixed selection:text-on-primary-fixed") {
+		{ children... }
+	}
 }

@@ -14,29 +14,53 @@ func formatAuthModeLabel(authMode string) string {
 }
 
 templ LoginPage(googleEnabled bool, geminiScopeEnabled bool, authMode string, errMsg string) {
-	@Layout("Sign In — Athena") {
-		<div class="flex min-h-[calc(100vh-8rem)] items-center justify-center py-6 sm:py-10">
-			<div class="w-full max-w-md rounded-xl border border-outline-variant bg-surface-container-lowest p-8 shadow-sm">
+	@StitchDocument("Sign In — Athena", "bg-background text-on-background font-body-md antialiased min-h-screen flex flex-col") {
+		<!-- Top Clean White Navbar -->
+		<header class="sticky top-0 z-40 w-full h-16 bg-surface-container-lowest border-b border-outline-variant">
+			<div class="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
+				<!-- Left: Logo + Brand Title -->
+				<a class="flex items-center gap-3 group focus:outline-none" href="/">
+					<div class="w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-sm transition-transform duration-150 group-hover:scale-95">
+						<span class="material-symbols-outlined text-xl" data-icon="school" data-weight="fill" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">school</span>
+					</div>
+					<span class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">
+						Athena <span class="text-on-surface-variant font-normal mx-1">·</span> <span class="font-medium text-on-surface-variant">Technical Assessment &amp; Mastery</span>
+					</span>
+				</a>
+				<!-- Right: Navigation Links -->
+				<nav class="flex items-center gap-2">
+					<a class="px-3.5 py-2 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150" href="/">
+						New Assessment
+					</a>
+					<a class="px-3.5 py-2 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150" href="/kb">
+						Knowledge Base
+					</a>
+				</nav>
+			</div>
+		</header>
+		<!-- Main Content: Centered Focused Auth Card -->
+		<main class="flex-1 flex items-center justify-center p-6">
+			<div class="w-full max-w-md bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm p-8">
 				<!-- Top Header -->
 				<div class="flex flex-col items-center text-center">
-					<div class="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-container text-on-primary shadow-sm">
-						<span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">school</span>
+					<div class="w-12 h-12 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shadow-sm mb-5">
+						<span class="material-symbols-outlined text-2xl" data-icon="school" data-weight="fill" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">school</span>
 					</div>
-					<h1 class="text-2xl font-bold leading-8 tracking-[-0.02em] text-on-surface">
+					<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface">
 						Sign in to Athena
 					</h1>
-					<p class="mt-2 text-sm leading-relaxed text-on-surface-variant">
+					<p class="font-body-md text-body-md text-on-surface-variant mt-2 leading-relaxed">
 						Benchmark your engineering skills, verify mastery, and train on official documentation.
 					</p>
 					<!-- Monospace Runtime Mode Pill -->
-					<div class="mt-5 inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1.5">
-						<span class="h-2 w-2 rounded-full bg-primary-container"></span>
-						<span class="font-mono text-[13px] font-medium leading-5 text-on-surface">Runtime Mode: { formatAuthModeLabel(authMode) }</span>
+					<div class="mt-5 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant">
+						<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+						<span class="font-mono-code text-mono-code text-on-surface font-medium">Runtime Mode: { formatAuthModeLabel(authMode) }</span>
 					</div>
 				</div>
 				if errMsg != "" {
-					<div role="alert" class="mt-6 flex items-start gap-2.5 rounded-lg border border-error/30 bg-error-container/60 px-4 py-3 text-xs text-on-error-container">
-						<span class="material-symbols-outlined mt-0.5 shrink-0 text-[18px] text-error" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">error</span>
+					<div role="alert" class="mt-6 flex items-start gap-2.5 rounded-lg border border-error/30 bg-error-container/60 px-4 py-3 font-body-sm text-body-sm text-on-error-container">
+						<span class="material-symbols-outlined text-lg text-error shrink-0 mt-0.5" data-icon="error" data-weight="fill" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">error</span>
 						<div>
 							<p class="font-semibold">Authentication Notice</p>
 							<p class="mt-0.5 leading-relaxed">{ errMsg }</p>
@@ -47,34 +71,36 @@ templ LoginPage(googleEnabled bool, geminiScopeEnabled bool, authMode string, er
 				<div class="mt-7 flex flex-col items-center">
 					if googleEnabled {
 						<a
+							class="w-full py-2.5 px-4 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-semibold flex items-center justify-center gap-2.5 shadow-sm transition-all duration-150 active:scale-98"
 							href="/auth/google/login"
-							class="flex w-full items-center justify-center gap-2.5 rounded-lg bg-primary-container px-4 py-2.5 text-sm font-semibold leading-5 text-on-primary shadow-sm hover:bg-primary focus:outline-none focus:ring-2 focus:ring-primary-container/30 transition-all duration-150 active:scale-[0.98]"
+							id="google-signin-btn"
 						>
-							<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-								<path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"></path>
+							<svg aria-hidden="true" class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+								<path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z" fill="currentColor"></path>
 							</svg>
 							<span>Continue with Google</span>
 						</a>
 						if geminiScopeEnabled {
 							<!-- Subtle Emerald Status Badge -->
-							<div class="mt-3 inline-flex items-center gap-1.5 rounded-full border border-secondary-fixed-dim/50 bg-secondary-fixed/30 px-3 py-1 text-secondary">
-								<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
-								<span class="text-[11px] font-semibold leading-[14px] tracking-[0.04em]">Gemini AI access included with Google Sign-In</span>
+							<div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/30 border border-secondary-fixed-dim/50 text-secondary">
+								<span class="material-symbols-outlined text-sm" data-icon="check_circle" data-weight="fill" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+								<span class="font-label-sm text-label-sm">Gemini AI access included with Google Sign-In</span>
 							</div>
 						}
 					} else {
 						<div class="w-full space-y-2.5">
 							<a
-								href="/auth/google/login"
 								aria-disabled="true"
-								class="flex w-full items-center justify-center gap-2.5 rounded-lg border border-outline-variant bg-surface-container-low/60 px-4 py-2.5 text-sm font-semibold leading-5 text-on-surface-variant/60 hover:bg-surface-container-low transition-colors"
+								class="w-full py-2.5 px-4 rounded-lg border border-outline-variant bg-surface-container-low/60 text-on-surface-variant/60 hover:bg-surface-container-low font-label-lg text-label-lg font-semibold flex items-center justify-center gap-2.5 transition-colors"
+								href="/auth/google/login"
+								id="google-signin-btn"
 							>
-								<svg class="h-4 w-4 shrink-0 text-on-surface-variant/60" viewBox="0 0 24 24" aria-hidden="true">
-									<path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"></path>
+								<svg aria-hidden="true" class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+									<path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z" fill="currentColor"></path>
 								</svg>
 								<span>Continue with Google</span>
 							</a>
-							<p class="text-center text-xs text-on-surface-variant">
+							<p class="text-center font-body-sm text-body-sm text-on-surface-variant">
 								Google OAuth is not configured locally. Use Local / Demo Developer Sign-In below.
 							</p>
 						</div>
@@ -86,50 +112,51 @@ templ LoginPage(googleEnabled bool, geminiScopeEnabled bool, authMode string, er
 						<div class="w-full border-t border-outline-variant"></div>
 					</div>
 					<div class="relative flex justify-center">
-						<span class="bg-surface-container-lowest px-3 text-[11px] font-semibold uppercase leading-[14px] tracking-wider text-on-surface-variant">
+						<span class="bg-surface-container-lowest px-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
 							Local / Demo Developer Sign-In
 						</span>
 					</div>
 				</div>
 				<!-- Developer Sign-In Form -->
-				<form method="POST" action="/auth/demo" class="space-y-4">
+				<form method="POST" action="/auth/demo" class="space-y-4" id="demo-signin-form">
 					<div>
-						<label for="demo-name" class="mb-1.5 block text-xs font-medium leading-4 tracking-[0.02em] text-on-surface">
+						<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="developer-name">
 							Developer Name
 						</label>
 						<input
-							id="demo-name"
-							type="text"
+							class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 focus:outline-none transition-colors"
+							id="developer-name"
 							name="name"
-							value="Ada Lovelace"
-							required
 							placeholder="Ada Lovelace"
-							class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm leading-[22px] text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/20 transition-colors"
+							required
+							type="text"
+							value="Ada Lovelace"
 						/>
 					</div>
 					<div>
-						<label for="demo-email" class="mb-1.5 block text-xs font-medium leading-4 tracking-[0.02em] text-on-surface">
+						<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="developer-email">
 							Developer Email
 						</label>
 						<input
-							id="demo-email"
-							type="email"
+							class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 focus:outline-none transition-colors"
+							id="developer-email"
 							name="email"
-							value="ada@athena.dev"
-							required
 							placeholder="ada@athena.dev"
-							class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm leading-[22px] text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/20 transition-colors"
+							required
+							type="email"
+							value="ada@athena.dev"
 						/>
 					</div>
 					<button
+						class="w-full mt-2 py-2.5 px-4 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-semibold shadow-sm transition-all duration-150 active:scale-98 flex items-center justify-center gap-2"
+						id="submit-btn"
 						type="submit"
-						class="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-primary-container px-4 py-2.5 text-sm font-semibold leading-5 text-on-primary shadow-sm hover:bg-primary focus:outline-none focus:ring-2 focus:ring-primary-container/30 transition-all duration-150 active:scale-[0.98]"
 					>
 						<span>Sign In to Assessment Portal</span>
-						<span class="material-symbols-outlined text-lg" aria-hidden="true">arrow_forward</span>
+						<span class="material-symbols-outlined text-lg" data-icon="arrow_forward" aria-hidden="true">arrow_forward</span>
 					</button>
 				</form>
 			</div>
-		</div>
+		</main>
 	}
 }
