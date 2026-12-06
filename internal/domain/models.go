@@ -64,32 +64,85 @@ func (u User) Validate() error {
 	return nil
 }
 
+const (
+	// DefaultExamDurationMins is used when ExamDurationMins is unset.
+	DefaultExamDurationMins = 60
+	// MinExamDurationMins is the shortest configurable diagnostic exam.
+	MinExamDurationMins = 15
+	// MaxExamDurationMins is the longest configurable diagnostic exam (90 min).
+	MaxExamDurationMins = 90
+)
+
+// NormalizeExamDuration bounds an exam duration to [15, 90] minutes.
+func NormalizeExamDuration(mins int) int {
+	if mins <= 0 {
+		return DefaultExamDurationMins
+	}
+	if mins < MinExamDurationMins {
+		return MinExamDurationMins
+	}
+	if mins > MaxExamDurationMins {
+		return MaxExamDurationMins
+	}
+	return mins
+}
+
+// LanguageExperience records a programming language a developer has used and
+// how long they have used it.
+type LanguageExperience struct {
+	Language    string  `json:"language"`
+	YearsUsed   float64 `json:"years_used"`
+	Proficiency string  `json:"proficiency,omitempty"` // foundational | working | production | expert
+}
+
+// Validate checks LanguageExperience fields.
+func (le LanguageExperience) Validate() error {
+	if strings.TrimSpace(le.Language) == "" {
+		return errors.New("language_experience language is required")
+	}
+	if le.YearsUsed < 0 || le.YearsUsed > 60 {
+		return fmt.Errorf("language_experience %q years_used must be 0..60, got %.1f", le.Language, le.YearsUsed)
+	}
+	return nil
+}
+
 // SkillProfile captures a developer's identity, background, starting skills,
-// levels, experience, and target language/goal.
+// per-language duration, experience in years, and target language/goal.
 type SkillProfile struct {
-	ID             string            `json:"id"`
-	UserID         string            `json:"user_id,omitempty"`
-	Name           string            `json:"name,omitempty"`
-	Email          string            `json:"email,omitempty"`
-	FocusField     string            `json:"focus_field,omitempty"`
-	Industry       string            `json:"industry,omitempty"`
-	TargetLanguage string            `json:"target_language,omitempty"`
-	CurrentStack   []string          `json:"current_stack"`
-	SkillLevels    map[string]string `json:"skill_levels,omitempty"`
-	Experience     string            `json:"experience"`
-	TargetGoal     string            `json:"target_goal"`
-	TargetDocs     string            `json:"target_docs,omitempty"`
-	CreatedAt      time.Time         `json:"created_at,omitempty"`
-	UpdatedAt      time.Time         `json:"updated_at,omitempty"`
+	ID                 string               `json:"id"`
+	UserID             string               `json:"user_id,omitempty"`
+	Name               string               `json:"name,omitempty"`
+	Email              string               `json:"email,omitempty"`
+	FocusField         string               `json:"focus_field,omitempty"`
+	Industry           string               `json:"industry,omitempty"`
+	TargetLanguage     string               `json:"target_language,omitempty"`
+	CurrentStack       []string             `json:"current_stack"`
+	LanguageExperience []LanguageExperience `json:"language_experience,omitempty"`
+	SkillLevels        map[string]string    `json:"skill_levels,omitempty"`
+	Experience         string               `json:"experience"`
+	ExperienceYears    int                  `json:"experience_years,omitempty"`
+	ExamDurationMins   int                  `json:"exam_duration_mins,omitempty"`
+	TargetGoal         string               `json:"target_goal"`
+	TargetDocs         string               `json:"target_docs,omitempty"`
+	CreatedAt          time.Time            `json:"created_at,omitempty"`
+	UpdatedAt          time.Time            `json:"updated_at,omitempty"`
 }
 
 // Validate checks required SkillProfile fields.
 func (p SkillProfile) Validate() error {
-	if len(p.CurrentStack) == 0 {
-		return errors.New("current_stack must contain at least one skill")
+	if len(p.CurrentStack) == 0 && len(p.LanguageExperience) == 0 {
+		return errors.New("current_stack or language_experience must contain at least one skill")
 	}
-	if strings.TrimSpace(p.Experience) == "" {
-		return errors.New("experience is required")
+	for i, le := range p.LanguageExperience {
+		if err := le.Validate(); err != nil {
+			return fmt.Errorf("language_experience[%d]: %w", i, err)
+		}
+	}
+	if p.ExperienceYears < 0 || p.ExperienceYears > 60 {
+		return fmt.Errorf("experience_years must be 0..60, got %d", p.ExperienceYears)
+	}
+	if strings.TrimSpace(p.Experience) == "" && p.ExperienceYears <= 0 {
+		return errors.New("experience or experience_years is required")
 	}
 	if strings.TrimSpace(p.TargetGoal) == "" {
 		return errors.New("target_goal is required")
