@@ -1,30 +1,28 @@
-# Design System: Athena — Warm Athenian Marble & Parchment
+# Design System: Athena — Crisp Slate Certification Runner
 
-**Stitch Project:** `projects/1578321468002134171` (`Athena Light Design System`)
-**Design System Asset:** `assets/canvas_node_node_10031810787060746852`
-
-## Overview
-Athena is designed like a sunlit Parthenon marble and parchment drafting table at 7:45 AM with a cup of coffee before standup. Rather than stark clinical white or neon dark SaaS, it uses warm limestone, vellum parchment, and deep charcoal ink tones to eliminate eye strain during focused micro-sprints and 90-minute assessments.
+**Direction:** Modern EdTech & Technical Certification Exam Platform (inspired by CodeSignal, Coursera, and Dribbble Certification Runners).
 
 ## Color Palette
 | Token | Hex | Role |
 | :--- | :--- | :--- |
-| `limestone` | `#F8F5EE` | Main page canvas |
-| `vellum` | `#FFFDF9` | Elevated cards, active studio, mentor drawer |
-| `travertine` | `#F0EBE0` | Sidebars, comparison panes, hover surfaces |
-| `parchment` | `#F4EFE6` | Mental-model panes and code ink on espresso |
-| `sandstone` | `#E2D9C8` | 1px hairline dividers and card borders |
-| `ink` | `#1E1C1A` | Primary headings and body copy |
-| `stone` | `#6B6359` | Secondary metadata, durations, captions |
-| `bronze` | `#B8862D` | Primary actions, active borders, countdown ring |
-| `bronze-dark` | `#9A6B1E` | Bronze hover/focus ring and high-contrast labels |
-| `bronze-soft` | `#F7EFE0` | Selected chip/option highlight fill |
-| `olive` / `olive-soft` | `#3E6B48` / `#EAF2EC` | Mastered concepts, answered steps, saved hours |
-| `aegean` / `aegean-soft` | `#255C8A` / `#EBF2F8` | Partial mastery, paradigm diffs, API tags |
-| `terracotta` / `terracotta-soft` | `#B84A27` / `#FCEEE9` | Missing gaps, flagged questions, mentor pushback |
-| `espresso` / `on-espresso` | `#23201D` / `#F4EFE6` | Code editors and live `agy` Oracle stream slabs |
+| `canvas` | `#F7F8FA` | Cool light-slate workspace background |
+| `surface` | `#FFFFFF` | Elevated cards, navbars, question stages |
+| `border` | `#E2E8F0` | 1px crisp neutral dividers (`slate-200`) |
+| `ink` | `#0F172A` | Primary headings & body copy (`slate-900`) |
+| `muted` | `#64748B` | Secondary labels & metadata (`slate-500`) |
+| `cobalt` | `#2563EB` | Primary actions, active rings, selected tabs (`blue-600`) |
+| `cobalt-dark` | `#1D4ED8` | Primary hover & focus (`blue-700`) |
+| `cobalt-soft` | `#EFF6FF` | Selected MCQ option & active step tint (`blue-50`) |
+| `emerald` | `#10B981` | Answered questions, mastered concepts, passed status |
+| `amber` | `#F59E0B` | Flagged for review, partial mastery, unanswered warnings |
+| `rose` | `#EF4444` | Missing concepts, `<5m` timer alert, errors |
+| `ide-bg` | `#0F172A` | Split-pane coding editor & live CLI trace surface |
 
 ## Typography
-- **Display & Headlines:** `Cinzel` (`font-display`) — Athena wordmark, studio headings, drawer titles.
-- **UI Body & Labels:** `Plus Jakarta Sans` (`font-sans`) — forms, cards, buttons, metadata.
-- **Code & Telemetry:** `JetBrains Mono` (`font-mono`, `tabular-nums`) — code editors, countdown timers, scores, Oracle stream.
+- **UI & Headings:** `Inter` (`font-sans`) — clean geometric sans-serif, zero serifs.
+- **Timers, Code & Scores:** `JetBrains Mono` (`font-mono`, `tabular-nums`).
+
+## Core Exam Ergonomics
+- **3-Step Onboarding Wizard** (`1. Developer Profile` → `2. Stack & Languages` → `3. Goal & Exam Length`).
+- **Single-Question Focus Exam Runner** (`← Previous` / `Next →`, jump-to-question rail, linear progress bar, `01:30:00` countdown HUD, and **Guarded Submit Confirmation Modal**).
+- **Split-Pane Coding Workbench** (problem statement + constraints on left, dark IDE editor on right).

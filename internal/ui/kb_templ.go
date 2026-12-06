@@ -45,7 +45,7 @@ func KnowledgeGroundPage(user *domain.User, sources []domain.KBSource) templ.Com
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-6\"><section class=\"rounded-xl border border-sandstone bg-vellum p-6 shadow-xs\"><span class=\"font-mono text-[11px] font-semibold uppercase tracking-wider text-bronze-dark\">Official Documentation Index &middot; SQLite FTS5</span><h1 class=\"mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink\">Official Docs Knowledge Ground</h1><p class=\"mt-1.5 max-w-3xl text-sm leading-relaxed text-stone\">Authoritative language specifications and official manuals distilled into versioned, searchable chunks so every Athena diagnostic exam, kata, and unblock hint is grounded in real documentation.</p></section><div class=\"grid gap-6 lg:grid-cols-12 items-start\"><div class=\"lg:col-span-8 space-y-6\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-6\"><section class=\"rounded-xl border border-slate-200 bg-white p-6 shadow-xs\"><span class=\"font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-600\">Official Documentation Index &middot; SQLite FTS5</span><h1 class=\"mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900\">Official Docs Knowledge Ground</h1><p class=\"mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600\">Authoritative language specifications and official manuals distilled into versioned, searchable chunks so every Athena diagnostic exam, kata, and unblock hint is grounded in real documentation.</p></section><div class=\"grid gap-6 lg:grid-cols-12 items-start\"><div class=\"lg:col-span-8 space-y-6\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -53,7 +53,7 @@ func KnowledgeGroundPage(user *domain.User, sources []domain.KBSource) templ.Com
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<section class=\"rounded-xl border border-sandstone bg-vellum p-5 shadow-xs space-y-4\"><div><span class=\"font-mono text-[11px] font-semibold uppercase tracking-wider text-aegean\">Full-Text Search</span><h2 class=\"mt-0.5 font-display text-lg font-bold tracking-tight text-ink\">FTS5 Knowledge Base Search</h2><p class=\"text-xs text-stone\">Query synced documentation chunks by language and concept to inspect the exact citations Athena retrieves.</p></div><form hx-get=\"/api/kb/search\" hx-target=\"#kb-search-results\" hx-swap=\"innerHTML\" hx-indicator=\"#kb-search-spinner\" class=\"grid gap-2.5 sm:grid-cols-12\"><select name=\"lang\" aria-label=\"Language filter\" class=\"sm:col-span-3 rounded-lg border border-sandstone bg-parchment/60 px-3 py-2 text-xs font-medium text-ink focus:border-bronze focus:bg-vellum focus:outline-none focus:ring-1 focus:ring-bronze\"><option value=\"go\">Go</option> <option value=\"rust\">Rust</option> <option value=\"python\">Python</option> <option value=\"typescript\">TypeScript</option> <option value=\"antigravity\">Antigravity</option></select> <input type=\"search\" name=\"q\" required placeholder=\"Search concepts, APIs, or idioms (e.g. ServeMux, borrow checker, asyncio)...\" class=\"sm:col-span-6 rounded-lg border border-sandstone bg-parchment/60 px-3 py-2 text-xs text-ink placeholder-stone/70 focus:border-bronze focus:bg-vellum focus:outline-none focus:ring-1 focus:ring-bronze\"> <button type=\"submit\" class=\"sm:col-span-3 rounded-lg bg-bronze px-3.5 py-2 text-xs font-semibold text-on-bronze hover:bg-bronze-dark hover:text-vellum transition-colors\">Search Docs</button></form><div class=\"flex items-center justify-between\"><span id=\"kb-search-spinner\" class=\"htmx-indicator font-mono text-[11px] text-bronze-dark\">Searching FTS5 index...</span></div><div id=\"kb-search-results\" class=\"rounded-lg border border-sandstone bg-parchment/60 p-4 text-xs text-stone\">Enter a concept or API query above to preview grounded documentation citations.</div></section></div><aside class=\"lg:col-span-4 space-y-4\"><section class=\"rounded-xl border border-espresso bg-espresso p-5 text-on-espresso shadow-xs space-y-4\"><div><span class=\"font-mono text-[11px] uppercase tracking-wider text-bronze\">Grounding Architecture</span><h2 class=\"mt-1 font-display text-lg font-bold tracking-tight text-on-espresso\">How agy Uses Official Docs</h2><p class=\"mt-1.5 text-xs leading-relaxed text-on-espresso/80\">Before running any <code class=\"rounded bg-white/10 px-1 py-0.5 font-mono text-[11px] text-bronze-soft\">agy</code> skill, Athena queries the local SQLite FTS5 index and injects version-pinned excerpts directly into the agent workspace.</p></div><div class=\"space-y-3 border-t border-white/10 pt-4\"><div class=\"rounded-lg border border-white/10 bg-white/5 p-3\"><span class=\"font-mono text-[11px] font-semibold uppercase tracking-wider text-bronze-soft\">01 &middot; Exams</span><p class=\"mt-1 text-xs leading-relaxed text-on-espresso/85\">Diagnostic questions and grading rubrics test current official syntax and stdlib semantics rather than stale trivia.</p></div><div class=\"rounded-lg border border-white/10 bg-white/5 p-3\"><span class=\"font-mono text-[11px] font-semibold uppercase tracking-wider text-bronze-soft\">02 &middot; Katas</span><p class=\"mt-1 text-xs leading-relaxed text-on-espresso/85\">Hands-on micro-sprint exercises and mental-model diffs map your existing stack to idiomatic target-language patterns.</p></div><div class=\"rounded-lg border border-white/10 bg-white/5 p-3\"><span class=\"font-mono text-[11px] font-semibold uppercase tracking-wider text-bronze-soft\">03 &middot; Friction Hints</span><p class=\"mt-1 text-xs leading-relaxed text-on-espresso/85\">When you log a blocker, Athena cites exact official documentation URLs—even when operating in deterministic fallback mode.</p></div></div></section></aside></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<section class=\"rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4\"><div><span class=\"font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-600\">Full-Text Search</span><h2 class=\"mt-0.5 text-lg font-bold tracking-tight text-slate-900\">FTS5 Knowledge Base Search</h2><p class=\"text-xs text-slate-500\">Query synced documentation chunks by language and concept to inspect the exact citations Athena retrieves.</p></div><form hx-get=\"/api/kb/search\" hx-target=\"#kb-search-results\" hx-swap=\"innerHTML\" hx-indicator=\"#kb-search-spinner\" class=\"grid gap-2.5 sm:grid-cols-12\"><select name=\"lang\" aria-label=\"Language filter\" class=\"sm:col-span-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20\"><option value=\"go\">Go</option> <option value=\"rust\">Rust</option> <option value=\"python\">Python</option> <option value=\"typescript\">TypeScript</option> <option value=\"antigravity\">Antigravity</option></select> <input type=\"search\" name=\"q\" required placeholder=\"Search concepts, APIs, or idioms (e.g. ServeMux, borrow checker, asyncio)...\" class=\"sm:col-span-6 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20\"> <button type=\"submit\" class=\"sm:col-span-3 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 transition-colors\">Search Docs</button></form><div class=\"flex items-center justify-between\"><span id=\"kb-search-spinner\" class=\"htmx-indicator font-mono text-[11px] text-blue-600\">Searching FTS5 index...</span></div><div id=\"kb-search-results\" class=\"rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600\">Enter a concept or API query above to preview grounded documentation citations.</div></section></div><aside class=\"lg:col-span-4 space-y-4\"><section class=\"rounded-xl border border-slate-800 bg-slate-900 p-5 text-slate-100 shadow-xs space-y-4\"><div><span class=\"font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-400\">Grounding Architecture</span><h2 class=\"mt-1 text-lg font-bold tracking-tight text-white\">How agy Uses Official Docs</h2><p class=\"mt-1.5 text-xs leading-relaxed text-slate-300\">Before running any <code class=\"rounded border border-slate-700 bg-slate-800 px-1 py-0.5 font-mono text-[11px] text-blue-300\">agy</code> skill, Athena queries the local SQLite FTS5 index and injects version-pinned excerpts directly into the agent workspace.</p></div><div class=\"space-y-3 border-t border-slate-800 pt-4\"><div class=\"rounded-lg border border-slate-800 bg-slate-800/60 p-3\"><span class=\"font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-300\">01 &middot; Exams</span><p class=\"mt-1 text-xs leading-relaxed text-slate-300\">Diagnostic questions and grading rubrics test current official syntax and stdlib semantics rather than stale trivia.</p></div><div class=\"rounded-lg border border-slate-800 bg-slate-800/60 p-3\"><span class=\"font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-300\">02 &middot; Katas</span><p class=\"mt-1 text-xs leading-relaxed text-slate-300\">Hands-on micro-sprint exercises and mental-model diffs map your existing stack to idiomatic target-language patterns.</p></div><div class=\"rounded-lg border border-slate-800 bg-slate-800/60 p-3\"><span class=\"font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-300\">03 &middot; Friction Hints</span><p class=\"mt-1 text-xs leading-relaxed text-slate-300\">When you log a blocker, Athena cites exact official documentation URLs—even when operating in deterministic fallback mode.</p></div></div></section></aside></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -84,22 +84,22 @@ func KBSourcesPanel(sources []domain.KBSource) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<section id=\"kb-sources-panel\" class=\"rounded-xl border border-sandstone bg-vellum p-5 shadow-xs space-y-4\"><div class=\"flex flex-wrap items-center justify-between gap-3\"><div><span class=\"font-mono text-[11px] font-semibold uppercase tracking-wider text-bronze-dark\">Official Docs Knowledge Base</span><h2 class=\"mt-0.5 font-display text-lg font-bold tracking-tight text-ink\">Synced Documentation Sources</h2><p class=\"text-xs text-stone\">Authoritative language documentation distilled into grounded chunks for Athena paths and katas.</p></div><form hx-post=\"/api/kb/sync\" hx-target=\"#kb-sources-panel\" hx-swap=\"outerHTML\" hx-disabled-elt=\"find button, find select\" hx-indicator=\"#kb-sync-spinner\" class=\"flex items-center gap-2\"><select name=\"language\" aria-label=\"Target language documentation\" class=\"rounded-md border border-sandstone bg-parchment/70 px-2.5 py-1.5 text-xs font-medium text-ink focus:border-bronze focus:bg-vellum focus:outline-none focus:ring-1 focus:ring-bronze\"><option value=\"go\">Go</option> <option value=\"rust\">Rust</option> <option value=\"python\">Python</option> <option value=\"typescript\">TypeScript</option> <option value=\"antigravity\">Antigravity</option></select> <button type=\"submit\" class=\"rounded-md bg-bronze px-3 py-1.5 text-xs font-semibold text-on-bronze hover:bg-bronze-dark hover:text-vellum disabled:opacity-50 transition-colors\">Sync Official Docs</button> <span id=\"kb-sync-spinner\" class=\"htmx-indicator font-mono text-[11px] text-bronze-dark\">Syncing...</span></form></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<section id=\"kb-sources-panel\" class=\"rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4\"><div class=\"flex flex-wrap items-center justify-between gap-3\"><div><span class=\"font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-600\">Official Docs Knowledge Base</span><h2 class=\"mt-0.5 text-lg font-bold tracking-tight text-slate-900\">Synced Documentation Sources</h2><p class=\"text-xs text-slate-500\">Authoritative language documentation distilled into grounded chunks for Athena paths and katas.</p></div><form hx-post=\"/api/kb/sync\" hx-target=\"#kb-sources-panel\" hx-swap=\"outerHTML\" hx-disabled-elt=\"find button, find select\" hx-indicator=\"#kb-sync-spinner\" class=\"flex items-center gap-2\"><select name=\"language\" aria-label=\"Target language documentation\" class=\"rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20\"><option value=\"go\">Go</option> <option value=\"rust\">Rust</option> <option value=\"python\">Python</option> <option value=\"typescript\">TypeScript</option> <option value=\"antigravity\">Antigravity</option></select> <button type=\"submit\" class=\"rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors\">Sync Official Docs</button> <span id=\"kb-sync-spinner\" class=\"htmx-indicator font-mono text-[11px] text-blue-600\">Syncing...</span></form></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if len(sources) == 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<p class=\"text-xs text-stone\">No official documentation sources synced yet. Trigger a sync to populate Athena&rsquo;s knowledge base.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<p class=\"text-xs text-slate-500\">No official documentation sources synced yet. Trigger a sync to populate Athena&rsquo;s knowledge base.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<ul class=\"divide-y divide-sandstone rounded-lg border border-sandstone bg-parchment/60\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<ul class=\"divide-y divide-slate-200 rounded-lg border border-slate-200 bg-slate-50/70\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			for _, src := range sources {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<li class=\"flex flex-wrap items-center justify-between gap-3 p-3.5 hover:bg-travertine/60 transition-colors\"><div class=\"min-w-0 flex-1 space-y-1\"><div class=\"flex flex-wrap items-center gap-2\"><span class=\"inline-flex items-center rounded border border-aegean/30 bg-aegean-soft px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-aegean\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<li class=\"flex flex-wrap items-center justify-between gap-3 p-3.5 hover:bg-slate-100/70 transition-colors\"><div class=\"min-w-0 flex-1 space-y-1\"><div class=\"flex flex-wrap items-center gap-2\"><span class=\"inline-flex items-center rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-blue-700\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -117,7 +117,7 @@ func KBSourcesPanel(sources []domain.KBSource) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				if strings.TrimSpace(src.Version) != "" {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<span class=\"rounded border border-sandstone bg-vellum px-2 py-0.5 font-mono text-[11px] text-ink\">v")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<span class=\"rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-800\">v")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -136,7 +136,7 @@ func KBSourcesPanel(sources []domain.KBSource) templ.Component {
 					}
 				}
 				if src.Kind != "" {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<span class=\"rounded border border-sandstone bg-travertine px-2 py-0.5 font-mono text-[11px] text-stone\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<span class=\"rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -172,7 +172,7 @@ func KBSourcesPanel(sources []domain.KBSource) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"block truncate font-mono text-xs text-aegean hover:text-ink hover:underline\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"block truncate font-mono text-xs text-blue-600 hover:text-blue-800 hover:underline\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -190,14 +190,14 @@ func KBSourcesPanel(sources []domain.KBSource) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				} else if strings.TrimSpace(src.BaseURL) != "" {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<span class=\"block truncate font-mono text-xs text-stone\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<span class=\"block truncate font-mono text-xs text-slate-500\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var9 string
 					templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(src.BaseURL)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/kb.templ`, Line: 195, Col: 79}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/kb.templ`, Line: 195, Col: 83}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 					if templ_7745c5c3_Err != nil {
@@ -208,7 +208,7 @@ func KBSourcesPanel(sources []domain.KBSource) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</div><div class=\"flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums\"><span class=\"rounded-md border border-olive/30 bg-olive-soft px-2.5 py-1 font-medium text-olive\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</div><div class=\"flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums\"><span class=\"rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -226,7 +226,7 @@ func KBSourcesPanel(sources []domain.KBSource) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				if !src.SyncedAt.IsZero() {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<span class=\"text-stone\">Synced ")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<span class=\"text-slate-500\">Synced ")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -244,7 +244,7 @@ func KBSourcesPanel(sources []domain.KBSource) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				} else {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<span class=\"text-stone\">Pending sync</span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<span class=\"text-slate-500\">Pending sync</span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -285,7 +285,7 @@ func KBCitationBadges(chunks []domain.KBChunk) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		if len(chunks) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<div class=\"flex flex-wrap items-center gap-1.5\" aria-label=\"Official documentation citations\"><span class=\"font-mono text-[10px] font-semibold uppercase tracking-wider text-stone mr-1\">Docs:</span> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<div class=\"flex flex-wrap items-center gap-1.5\" aria-label=\"Official documentation citations\"><span class=\"font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500 mr-1\">Docs:</span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -317,7 +317,7 @@ func KBCitationBadges(chunks []domain.KBChunk) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "\" class=\"inline-flex items-center gap-1.5 rounded-full border border-aegean/30 bg-aegean-soft px-2.5 py-0.5 font-mono text-[11px] text-aegean hover:border-aegean hover:bg-aegean hover:text-vellum transition-colors\"><span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "\" class=\"inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 font-mono text-[11px] text-blue-700 hover:border-blue-600 hover:bg-blue-600 hover:text-white transition-colors\"><span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -371,7 +371,7 @@ func KBCitationBadges(chunks []domain.KBChunk) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "\" class=\"inline-flex items-center gap-1.5 rounded-full border border-sandstone bg-travertine px-2.5 py-0.5 font-mono text-[11px] text-stone\"><span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "\" class=\"inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] text-slate-600\"><span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
