@@ -76,14 +76,14 @@ func LoginPageWithNext(googleEnabled bool, geminiScopeEnabled bool, authMode str
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<!-- Top Clean White Navbar --> <header class=\"sticky top-0 z-40 w-full h-16 bg-surface-container-lowest border-b border-outline-variant\"><div class=\"max-w-7xl mx-auto px-6 h-full flex items-center justify-between\"><!-- Left: Logo + Brand Title --><a class=\"flex items-center gap-3 group focus:outline-none\" href=\"/\"><div class=\"w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-sm transition-transform duration-150 group-hover:scale-95\"><span class=\"material-symbols-outlined text-xl\" data-icon=\"school\" data-weight=\"fill\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">school</span></div><span class=\"font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight\">Athena <span class=\"text-on-surface-variant font-normal mx-1\">·</span> <span class=\"font-medium text-on-surface-variant\">Technical Assessment &amp; Mastery</span></span></a><!-- Right: Navigation Links --><nav class=\"flex items-center gap-2\"><a class=\"px-3.5 py-2 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150\" href=\"/\">New Assessment</a> <a class=\"px-3.5 py-2 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150\" href=\"/kb\">Knowledge Base</a></nav></div></header><!-- Main Content: Centered Focused Auth Card --> <main class=\"flex-1 flex items-center justify-center p-6\"><div class=\"w-full max-w-md bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm p-8\"><!-- Top Header --><div class=\"flex flex-col items-center text-center\"><div class=\"w-12 h-12 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shadow-sm mb-5\"><span class=\"material-symbols-outlined text-2xl\" data-icon=\"school\" data-weight=\"fill\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">school</span></div><h1 class=\"font-headline-lg text-headline-lg font-bold text-on-surface\">Sign in to Athena</h1><p class=\"font-body-md text-body-md text-on-surface-variant mt-2 leading-relaxed\">Benchmark your engineering skills, verify mastery, and train on official documentation.</p><!-- Monospace Runtime Mode Pill --><div class=\"mt-5 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant\"><span class=\"w-2 h-2 rounded-full bg-primary-container\"></span> <span class=\"font-mono-code text-mono-code text-on-surface font-medium\">Runtime Mode: ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<!-- Top Clean White Navbar --> <header class=\"sticky top-0 z-40 w-full h-16 bg-surface-container-lowest border-b border-outline-variant\"><div class=\"max-w-7xl mx-auto px-6 h-full flex items-center justify-between\"><!-- Left: Logo + Brand Title --><a class=\"flex items-center gap-3 group focus:outline-none\" href=\"/login\"><div class=\"w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-sm transition-transform duration-150 group-hover:scale-95\"><span class=\"material-symbols-outlined text-xl\" data-icon=\"school\" data-weight=\"fill\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">school</span></div><span class=\"font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight\">Athena <span class=\"text-on-surface-variant font-normal mx-1\">·</span> <span class=\"font-medium text-on-surface-variant\">Technical Assessment &amp; Mastery</span></span></a></div></header><!-- Main Content: Centered Focused Auth Card --> <main class=\"flex-1 flex items-center justify-center p-6\"><div class=\"w-full max-w-md bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm p-8\"><!-- Top Header --><div class=\"flex flex-col items-center text-center\"><div class=\"w-12 h-12 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shadow-sm mb-5\"><span class=\"material-symbols-outlined text-2xl\" data-icon=\"school\" data-weight=\"fill\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">school</span></div><h1 class=\"font-headline-lg text-headline-lg font-bold text-on-surface\">Sign in to Athena</h1><p class=\"font-body-md text-body-md text-on-surface-variant mt-2 leading-relaxed\">Benchmark your engineering skills, verify mastery, and train on official documentation.</p><!-- Monospace Runtime Mode Pill --><div class=\"mt-5 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant\"><span class=\"w-2 h-2 rounded-full bg-primary-container\"></span> <span class=\"font-mono-code text-mono-code text-on-surface font-medium\">Runtime Mode: ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(formatAuthModeLabel(authMode))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/auth.templ`, Line: 62, Col: 123}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/auth.templ`, Line: 53, Col: 123}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 			if templ_7745c5c3_Err != nil {
@@ -101,7 +101,7 @@ func LoginPageWithNext(googleEnabled bool, geminiScopeEnabled bool, authMode str
 				var templ_7745c5c3_Var5 string
 				templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(errMsg)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/auth.templ`, Line: 70, Col: 49}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/auth.templ`, Line: 61, Col: 49}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 				if templ_7745c5c3_Err != nil {
@@ -145,7 +145,7 @@ func LoginPageWithNext(googleEnabled bool, geminiScopeEnabled bool, authMode str
 				var templ_7745c5c3_Var6 string
 				templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(nextPath).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/auth.templ`, Line: 127, Col: 55}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/auth.templ`, Line: 118, Col: 55}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 				if templ_7745c5c3_Err != nil {

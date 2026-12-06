@@ -23,7 +23,7 @@ templ LoginPageWithNext(googleEnabled bool, geminiScopeEnabled bool, authMode st
 		<header class="sticky top-0 z-40 w-full h-16 bg-surface-container-lowest border-b border-outline-variant">
 			<div class="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
 				<!-- Left: Logo + Brand Title -->
-				<a class="flex items-center gap-3 group focus:outline-none" href="/">
+				<a class="flex items-center gap-3 group focus:outline-none" href="/login">
 					<div class="w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-sm transition-transform duration-150 group-hover:scale-95">
 						<span class="material-symbols-outlined text-xl" data-icon="school" data-weight="fill" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">school</span>
 					</div>
@@ -31,15 +31,6 @@ templ LoginPageWithNext(googleEnabled bool, geminiScopeEnabled bool, authMode st
 						Athena <span class="text-on-surface-variant font-normal mx-1">·</span> <span class="font-medium text-on-surface-variant">Technical Assessment &amp; Mastery</span>
 					</span>
 				</a>
-				<!-- Right: Navigation Links -->
-				<nav class="flex items-center gap-2">
-					<a class="px-3.5 py-2 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150" href="/">
-						New Assessment
-					</a>
-					<a class="px-3.5 py-2 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150" href="/kb">
-						Knowledge Base
-					</a>
-				</nav>
 			</div>
 		</header>
 		<!-- Main Content: Centered Focused Auth Card -->
