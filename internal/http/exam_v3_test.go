@@ -615,3 +615,340 @@ func TestExamV3HTMLFormProfileAndMultimodalSubmission(t *testing.T) {
 		t.Fatalf("unexpected persisted result: %+v", res)
 	}
 }
+
+func TestExamV3LangExpYearsNaNReturns400(t *testing.T) {
+	ts, _ := newExamV3TestServer(t)
+	client := &stdhttp.Client{Timeout: 5 * time.Second}
+
+	form := url.Values{}
+	form.Set("name", "Grace Hopper")
+	form.Set("email", "grace@athena.dev")
+	form.Set("experience_years", "6")
+	form.Add("lang_exp_name[]", "Go")
+	form.Add("lang_exp_years[]", "NaN")
+	form.Add("lang_exp_level[]", "working")
+	form.Set("target_language", "Rust")
+	form.Set("target_goal", "Master Rust ownership")
+
+	req, err := stdhttp.NewRequest(stdhttp.MethodPost, ts.URL+"/api/exams/generate", strings.NewReader(form.Encode()))
+	if err != nil {
+		t.Fatalf("new request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatalf("POST /api/exams/generate: %v", err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if resp.StatusCode != stdhttp.StatusBadRequest {
+		t.Fatalf("POST /api/exams/generate with lang_exp_years=NaN status=%d, want 400; body=%s", resp.StatusCode, string(body))
+	}
+}
+
+func TestExamV3UntouchedStarterCodeScoresZero(t *testing.T) {
+	ts, dbRepo := newExamV3TestServer(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+
+	starter := "func process(ctx context.Context) error {\n\t// TODO: handle context cancellation\n\treturn nil\n}"
+
+	cases := []struct {
+		name   string
+		asJSON bool
+	}{
+		{name: "json_with_crlf", asJSON: true},
+		{name: "html_form_with_crlf", asJSON: false},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			profileID := "prof-starter-" + tc.name
+			examID := "exam-starter-" + tc.name
+
+			profile := domain.SkillProfile{
+				ID:               profileID,
+				Name:             "Ada",
+				Email:            "ada@athena.dev",
+				TargetLanguage:   "Go",
+				CurrentStack:     []string{"Python"},
+				Experience:       "Senior Engineer (6 yrs)",
+				ExperienceYears:  6,
+				ExamDurationMins: 30,
+				TargetGoal:       "Master Go concurrency",
+				CreatedAt:        now,
+				UpdatedAt:        now,
+			}
+			if err := dbRepo.SaveProfile(ctx, profile); err != nil {
+				t.Fatalf("SaveProfile: %v", err)
+			}
+
+			exam := domain.DiagnosticExam{
+				SchemaVersion:  domain.ExamSchemaVersion,
+				ID:             examID,
+				ProfileID:      profile.ID,
+				TargetLanguage: "Go",
+				DurationMins:   30,
+				Summary:        "Starter code grading test",
+				Status:         domain.ExamStatusPending,
+				CreatedAt:      now,
+				UpdatedAt:      now,
+				Questions: []domain.ExamQuestion{
+					{
+						ID:           "q-code",
+						Category:     domain.ExamCategoryCoding,
+						QuestionType: domain.QuestionTypeCoding,
+						Concept:      "Context Cancellation",
+						Difficulty:   "intermediate",
+						Prompt:       "Implement context cancellation handling.",
+						StarterCode:  starter,
+						Rubric:       "context cancellation select done return err",
+					},
+				},
+			}
+			if err := dbRepo.SaveExam(ctx, exam); err != nil {
+				t.Fatalf("SaveExam: %v", err)
+			}
+
+			crlfStarter := strings.ReplaceAll(starter, "\n", "\r\n")
+			client := &stdhttp.Client{
+				Timeout: 10 * time.Second,
+				CheckRedirect: func(*stdhttp.Request, []*stdhttp.Request) error {
+					return stdhttp.ErrUseLastResponse
+				},
+			}
+
+			if tc.asJSON {
+				payload, _ := json.Marshal(map[string]any{
+					"answers": []map[string]any{
+						{
+							"question_id":   "q-code",
+							"question_type": "coding",
+							"code":          crlfStarter,
+						},
+					},
+				})
+				req, _ := stdhttp.NewRequest(stdhttp.MethodPost, ts.URL+"/api/exams/"+examID+"/submit", bytes.NewReader(payload))
+				req.Header.Set("Content-Type", "application/json")
+				req.Header.Set("Accept", "application/json")
+				resp, err := client.Do(req)
+				if err != nil {
+					t.Fatalf("POST submit JSON: %v", err)
+				}
+				body, _ := io.ReadAll(resp.Body)
+				_ = resp.Body.Close()
+				if resp.StatusCode != stdhttp.StatusOK {
+					t.Fatalf("POST submit JSON status=%d, want 200; body=%s", resp.StatusCode, string(body))
+				}
+			} else {
+				form := url.Values{}
+				form.Set("code_q-code", crlfStarter)
+				resp, err := client.PostForm(ts.URL+"/api/exams/"+examID+"/submit", form)
+				if err != nil {
+					t.Fatalf("POST submit form: %v", err)
+				}
+				body, _ := io.ReadAll(resp.Body)
+				_ = resp.Body.Close()
+				if resp.StatusCode != stdhttp.StatusSeeOther {
+					t.Fatalf("POST submit form status=%d, want 303; body=%s", resp.StatusCode, string(body))
+				}
+			}
+
+			res, err := dbRepo.GetExamResult(ctx, examID)
+			if err != nil {
+				t.Fatalf("GetExamResult(%s): %v", examID, err)
+			}
+			if len(res.QuestionFeedback) != 1 {
+				t.Fatalf("len(QuestionFeedback)=%d, want 1", len(res.QuestionFeedback))
+			}
+			if res.QuestionFeedback[0].Score != 0 {
+				t.Fatalf("untouched StarterCode score=%d, want 0 (feedback=%q)", res.QuestionFeedback[0].Score, res.QuestionFeedback[0].Feedback)
+			}
+		})
+	}
+}
+
+func TestExamV3MCQNotesFieldCapturedOnFormSubmit(t *testing.T) {
+	ts, dbRepo := newExamV3TestServer(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+
+	profile := domain.SkillProfile{
+		ID:               "prof-mcq-notes",
+		Name:             "Barbara Liskov",
+		Email:            "barbara@athena.dev",
+		TargetLanguage:   "Go",
+		CurrentStack:     []string{"Java"},
+		Experience:       "Staff Engineer (10 yrs)",
+		ExperienceYears:  10,
+		ExamDurationMins: 30,
+		TargetGoal:       "Master Go resilience patterns",
+		CreatedAt:        now,
+		UpdatedAt:        now,
+	}
+	if err := dbRepo.SaveProfile(ctx, profile); err != nil {
+		t.Fatalf("SaveProfile: %v", err)
+	}
+
+	exam := domain.DiagnosticExam{
+		SchemaVersion:  domain.ExamSchemaVersion,
+		ID:             "exam-mcq-notes",
+		ProfileID:      profile.ID,
+		TargetLanguage: "Go",
+		DurationMins:   30,
+		Summary:        "MCQ notes capture test",
+		Status:         domain.ExamStatusPending,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+		Questions: []domain.ExamQuestion{
+			{
+				ID:           "q-mc",
+				Category:     domain.ExamCategoryGeneral,
+				QuestionType: domain.QuestionTypeMultipleChoice,
+				Concept:      "Resilience",
+				Difficulty:   "intermediate",
+				Prompt:       "Which retry strategy is safest for non-idempotent downstream calls?",
+				Choices: []domain.ExamChoice{
+					{ID: "a", Label: "A", Text: "Choice A"},
+					{ID: "b", Label: "B", Text: "Choice B"},
+				},
+				Rubric: "idempotency backoff circuitbreaker",
+			},
+		},
+	}
+	if err := dbRepo.SaveExam(ctx, exam); err != nil {
+		t.Fatalf("SaveExam: %v", err)
+	}
+
+	client := &stdhttp.Client{
+		Timeout: 10 * time.Second,
+		CheckRedirect: func(*stdhttp.Request, []*stdhttp.Request) error {
+			return stdhttp.ErrUseLastResponse
+		},
+	}
+
+	form := url.Values{}
+	form.Add("choice_q-mc", "a")
+	form.Set("notes_q-mc", "Use idempotency keys with exponential backoff and a circuitbreaker.")
+
+	resp, err := client.PostForm(ts.URL+"/api/exams/"+exam.ID+"/submit", form)
+	if err != nil {
+		t.Fatalf("POST submit form: %v", err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if resp.StatusCode != stdhttp.StatusSeeOther {
+		t.Fatalf("POST submit form status=%d, want 303; body=%s", resp.StatusCode, string(body))
+	}
+
+	res, err := dbRepo.GetExamResult(ctx, exam.ID)
+	if err != nil {
+		t.Fatalf("GetExamResult(%s): %v", exam.ID, err)
+	}
+	if len(res.QuestionFeedback) != 1 {
+		t.Fatalf("len(QuestionFeedback)=%d, want 1", len(res.QuestionFeedback))
+	}
+	// Primary choice alone ("Choice A") matches 0 rubric keywords -> score 60.
+	// Capturing notes_q-mc matches idempotency, backoff, circuitbreaker -> score 90.
+	if res.QuestionFeedback[0].Score <= 60 {
+		t.Fatalf("expected notes_q-mc to be captured and raise MCQ score above 60, got %d (feedback=%q)", res.QuestionFeedback[0].Score, res.QuestionFeedback[0].Feedback)
+	}
+}
+
+func TestExamV3ForbiddenReturnsJSONWhenAcceptJSON(t *testing.T) {
+	ts, dbRepo := newExamV3TestServer(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+
+	_ = demoSignedInClient(t, ts.URL, "Alice Owner", "alice@athena.dev")
+	owner, err := dbRepo.GetUserByEmail(ctx, "alice@athena.dev")
+	if err != nil {
+		t.Fatalf("GetUserByEmail(alice): %v", err)
+	}
+
+	profile := domain.SkillProfile{
+		ID:               "prof-owner-403",
+		UserID:           owner.ID,
+		Name:             owner.Name,
+		Email:            owner.Email,
+		TargetLanguage:   "Go",
+		CurrentStack:     []string{"Python"},
+		Experience:       "Senior Engineer (6 yrs)",
+		ExperienceYears:  6,
+		ExamDurationMins: 30,
+		TargetGoal:       "Master Go",
+		CreatedAt:        now,
+		UpdatedAt:        now,
+	}
+	if err := dbRepo.SaveProfile(ctx, profile); err != nil {
+		t.Fatalf("SaveProfile: %v", err)
+	}
+
+	exam := domain.DiagnosticExam{
+		SchemaVersion:  domain.ExamSchemaVersion,
+		ID:             "exam-owner-403",
+		ProfileID:      profile.ID,
+		UserID:         owner.ID,
+		TargetLanguage: "Go",
+		DurationMins:   30,
+		Summary:        "Owned exam",
+		Status:         domain.ExamStatusPending,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+		Questions: []domain.ExamQuestion{
+			{
+				ID:           "q1",
+				Category:     domain.ExamCategoryGeneral,
+				QuestionType: domain.QuestionTypeAudio,
+				Concept:      "Goroutines",
+				Difficulty:   "foundational",
+				Prompt:       "Explain goroutines.",
+			},
+		},
+	}
+	if err := dbRepo.SaveExam(ctx, exam); err != nil {
+		t.Fatalf("SaveExam: %v", err)
+	}
+
+	otherClient := demoSignedInClient(t, ts.URL, "Bob Intruder", "bob@athena.dev")
+	anonClient := &stdhttp.Client{Timeout: 5 * time.Second}
+
+	for _, tc := range []struct {
+		name   string
+		client *stdhttp.Client
+	}{
+		{name: "unauthenticated", client: anonClient},
+		{name: "wrong_user", client: otherClient},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, err := stdhttp.NewRequest(stdhttp.MethodGet, ts.URL+"/api/exams/"+exam.ID, nil)
+			if err != nil {
+				t.Fatalf("new request: %v", err)
+			}
+			req.Header.Set("Accept", "application/json")
+
+			resp, err := tc.client.Do(req)
+			if err != nil {
+				t.Fatalf("GET /api/exams/%s: %v", exam.ID, err)
+			}
+			body, _ := io.ReadAll(resp.Body)
+			_ = resp.Body.Close()
+
+			if resp.StatusCode != stdhttp.StatusForbidden {
+				t.Fatalf("status=%d, want 403; body=%s", resp.StatusCode, string(body))
+			}
+			if ct := resp.Header.Get("Content-Type"); !strings.Contains(strings.ToLower(ct), "application/json") {
+				t.Fatalf("Content-Type=%q, want application/json", ct)
+			}
+			var payload map[string]string
+			if err := json.Unmarshal(body, &payload); err != nil {
+				t.Fatalf("decode JSON error body: %v; raw=%s", err, string(body))
+			}
+			if payload["error"] != "forbidden" {
+				t.Fatalf("error=%q, want %q; raw=%s", payload["error"], "forbidden", string(body))
+			}
+		})
+	}
+}

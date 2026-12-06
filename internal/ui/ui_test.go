@@ -612,5 +612,8 @@ func TestExamPage90MinMultiModal(t *testing.T) {
 		`name="audio_duration_q-audio"`,
 		`name="audio_mime_q-audio"`,
 		"00:00 / 03:00",
+		"escSel",
+		"Grading Exam...",
+		"pagehide",
 	)
 }

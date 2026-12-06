@@ -642,6 +642,37 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 				return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
 			}
 
+			function escSel(v) {
+				return (window.CSS && CSS.escape) ? CSS.escape(v) : String(v).replace(/["\\]/g, "\\$&");
+			}
+
+			var recorderCleanups = [];
+			function cleanupAllRecorders() {
+				recorderCleanups.forEach(function (fn) {
+					try { fn(); } catch (_) {}
+				});
+			}
+			window.addEventListener("pagehide", cleanupAllRecorders);
+
+			var examForm = document.getElementById("athena-exam-form");
+			var formSubmitting = false;
+			if (examForm) {
+				examForm.addEventListener("submit", function (ev) {
+					if (formSubmitting) {
+						ev.preventDefault();
+						return;
+					}
+					formSubmitting = true;
+					cleanupAllRecorders();
+					var submitBtns = Array.prototype.slice.call(examForm.querySelectorAll('button[type="submit"]'))
+						.concat(Array.prototype.slice.call(document.querySelectorAll('button[type="submit"][form="athena-exam-form"]')));
+					submitBtns.forEach(function (btn) {
+						btn.disabled = true;
+						btn.textContent = "Grading Exam...";
+					});
+				});
+			}
+
 			// 1. Countdown Timer
 			var timerEl = document.getElementById("exam-countdown-timer");
 			var timerPill = document.getElementById("exam-timer-pill");
@@ -650,6 +681,8 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 				var remaining = parseInt(timerEl.getAttribute("data-duration-secs") || "3600", 10);
 				if (isNaN(remaining) || remaining <= 0) remaining = 3600;
 				var paused = false;
+				var deadlineMs = Date.now() + remaining * 1000;
+				var pausedAtMs = 0;
 
 				function applyTimerTone() {
 					timerPill.classList.remove(
@@ -674,10 +707,9 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 				renderTimer();
 				var countdownId = setInterval(function () {
 					if (paused) return;
-					if (remaining > 0) {
-						remaining--;
-						renderTimer();
-					} else {
+					remaining = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
+					renderTimer();
+					if (remaining <= 0) {
 						clearInterval(countdownId);
 						timerToggle.textContent = "Time Up";
 						timerToggle.disabled = true;
@@ -685,7 +717,16 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 				}, 1000);
 
 				timerToggle.addEventListener("click", function () {
-					paused = !paused;
+					if (!paused) {
+						remaining = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
+						pausedAtMs = Date.now();
+						paused = true;
+						renderTimer();
+					} else {
+						deadlineMs += Date.now() - pausedAtMs;
+						pausedAtMs = 0;
+						paused = false;
+					}
 					timerToggle.textContent = paused ? "Resume" : "Pause";
 				});
 			}
@@ -699,9 +740,9 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 				var qid = card.getAttribute("data-question-card");
 				var qType = card.getAttribute("data-question-type");
 				if (qType === "multiple_choice") {
-					return card.querySelectorAll('input[data-answer-input="' + qid + '"]:checked').length > 0;
+					return card.querySelectorAll('input[data-answer-input="' + escSel(qid) + '"]:checked').length > 0;
 				}
-				var field = card.querySelector('textarea[data-answer-input="' + qid + '"]');
+				var field = card.querySelector('textarea[data-answer-input="' + escSel(qid) + '"]');
 				if (!field) return false;
 				var val = field.value.trim();
 				if (val === "") return false;
@@ -718,7 +759,7 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					var qid = card.getAttribute("data-question-card");
 					var answered = isQuestionAnswered(card);
 					if (answered) answeredTotal++;
-					var pill = document.querySelector('[data-nav-qid="' + qid + '"]');
+					var pill = document.querySelector('[data-nav-qid="' + escSel(qid) + '"]');
 					if (!pill) return;
 					pill.classList.remove(
 						"border-slate-800", "bg-slate-950/80",
@@ -789,19 +830,20 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 			var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 			document.querySelectorAll("[data-audio-recorder]").forEach(function (box) {
 				var qid = box.getAttribute("data-audio-recorder");
+				var safeQid = escSel(qid);
 				var maxSecs = parseInt(box.getAttribute("data-max-secs") || "180", 10);
 				if (isNaN(maxSecs) || maxSecs <= 0) maxSecs = 180;
 
-				var startBtn = box.querySelector('[data-audio-start="' + qid + '"]');
-				var stopBtn = box.querySelector('[data-audio-stop="' + qid + '"]');
-				var resetBtn = box.querySelector('[data-audio-reset="' + qid + '"]');
-				var timerLabel = box.querySelector('[data-audio-timer="' + qid + '"]');
-				var statusBadge = box.querySelector('[data-audio-status="' + qid + '"]');
-				var noticeEl = box.querySelector('[data-audio-notice="' + qid + '"]');
-				var playbackEl = box.querySelector('[data-audio-playback="' + qid + '"]');
-				var transcriptEl = box.querySelector('[data-audio-transcript="' + qid + '"]');
-				var durationInput = box.querySelector('[data-audio-duration="' + qid + '"]');
-				var mimeInput = box.querySelector('[data-audio-mime="' + qid + '"]');
+				var startBtn = box.querySelector('[data-audio-start="' + safeQid + '"]');
+				var stopBtn = box.querySelector('[data-audio-stop="' + safeQid + '"]');
+				var resetBtn = box.querySelector('[data-audio-reset="' + safeQid + '"]');
+				var timerLabel = box.querySelector('[data-audio-timer="' + safeQid + '"]');
+				var statusBadge = box.querySelector('[data-audio-status="' + safeQid + '"]');
+				var noticeEl = box.querySelector('[data-audio-notice="' + safeQid + '"]');
+				var playbackEl = box.querySelector('[data-audio-playback="' + safeQid + '"]');
+				var transcriptEl = box.querySelector('[data-audio-transcript="' + safeQid + '"]');
+				var durationEl = box.querySelector('[data-audio-duration="' + safeQid + '"]');
+				var mimeInput = box.querySelector('[data-audio-mime="' + safeQid + '"]');
 
 				var mediaRecorder = null;
 				var mediaStream = null;
@@ -810,6 +852,7 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 				var elapsed = 0;
 				var tickId = null;
 				var objectURL = null;
+				var discardOnStop = false;
 
 				function showNotice(msg) {
 					if (!noticeEl) return;
@@ -821,8 +864,8 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					if (timerLabel) {
 						timerLabel.textContent = formatMMSS(elapsed) + " / " + formatMMSS(maxSecs);
 					}
-					if (durationInput) {
-						durationInput.value = String(elapsed);
+					if (durationEl) {
+						durationEl.value = String(elapsed);
 					}
 				}
 
@@ -847,6 +890,15 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					if (statusBadge) statusBadge.textContent = "Recorded";
 				}
 
+				recorderCleanups.push(function () {
+					discardOnStop = true;
+					stopAll();
+					if (objectURL) {
+						URL.revokeObjectURL(objectURL);
+						objectURL = null;
+					}
+				});
+
 				if (startBtn) {
 					startBtn.addEventListener("click", function () {
 						if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof window.MediaRecorder === "undefined") {
@@ -854,30 +906,47 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 							if (transcriptEl) transcriptEl.focus();
 							return;
 						}
+						startBtn.disabled = true;
 						navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
 							mediaStream = stream;
 							chunks = [];
 							elapsed = 0;
+							discardOnStop = false;
 							updateRecTimer();
-							mediaRecorder = new MediaRecorder(stream);
-							if (mimeInput) {
-								mimeInput.value = mediaRecorder.mimeType || "audio/webm";
-							}
-							mediaRecorder.ondataavailable = function (ev) {
-								if (ev.data && ev.data.size > 0) chunks.push(ev.data);
-							};
-							mediaRecorder.onstop = function () {
-								if (chunks.length > 0 && playbackEl) {
-									if (objectURL) URL.revokeObjectURL(objectURL);
-									var blob = new Blob(chunks, { type: mediaRecorder.mimeType || "audio/webm" });
-									objectURL = URL.createObjectURL(blob);
-									playbackEl.src = objectURL;
-									playbackEl.classList.remove("hidden");
+							try {
+								mediaRecorder = new MediaRecorder(stream);
+								if (mimeInput) {
+									mimeInput.value = mediaRecorder.mimeType || "audio/webm";
 								}
-								if (resetBtn) resetBtn.classList.remove("hidden");
-							};
-							mediaRecorder.start();
-							startBtn.disabled = true;
+								mediaRecorder.ondataavailable = function (ev) {
+									if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+								};
+								mediaRecorder.onstop = function () {
+									if (discardOnStop) {
+										discardOnStop = false;
+										chunks = [];
+										return;
+									}
+									if (chunks.length > 0 && playbackEl) {
+										if (objectURL) URL.revokeObjectURL(objectURL);
+										var blob = new Blob(chunks, { type: (mediaRecorder && mediaRecorder.mimeType) || "audio/webm" });
+										objectURL = URL.createObjectURL(blob);
+										playbackEl.src = objectURL;
+										playbackEl.classList.remove("hidden");
+									}
+									if (resetBtn) resetBtn.classList.remove("hidden");
+								};
+								mediaRecorder.start();
+							} catch (_) {
+								stream.getTracks().forEach(function (t) { t.stop(); });
+								mediaStream = null;
+								mediaRecorder = null;
+								startBtn.disabled = false;
+								if (stopBtn) stopBtn.disabled = true;
+								showNotice("Audio recording failed to start in this browser. Please type your spoken explanation in the transcript box below.");
+								if (transcriptEl) transcriptEl.focus();
+								return;
+							}
 							if (stopBtn) stopBtn.disabled = false;
 							if (statusBadge) statusBadge.textContent = "Recording...";
 
@@ -916,6 +985,7 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 								showNotice("Live speech-to-text is not supported in this browser. Your audio is recording; please type a brief transcript below so Athena can grade your answer.");
 							}
 						}).catch(function () {
+							startBtn.disabled = false;
 							showNotice("Microphone permission was denied or no mic was found. Please type your spoken explanation in the transcript box below.");
 							if (transcriptEl) transcriptEl.focus();
 						});
@@ -928,10 +998,14 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 
 				if (resetBtn) {
 					resetBtn.addEventListener("click", function () {
+						discardOnStop = true;
 						stopAll();
+						chunks = [];
 						elapsed = 0;
 						updateRecTimer();
+						if (durationEl) durationEl.value = "0";
 						if (mimeInput) mimeInput.value = "";
+						if (transcriptEl) transcriptEl.value = "";
 						if (objectURL) {
 							URL.revokeObjectURL(objectURL);
 							objectURL = null;
@@ -942,6 +1016,7 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 						}
 						resetBtn.classList.add("hidden");
 						if (statusBadge) statusBadge.textContent = "Ready";
+						updateNavigator();
 					});
 				}
 			});

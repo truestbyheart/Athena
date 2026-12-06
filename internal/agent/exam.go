@@ -6,11 +6,17 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
 
 	"athena/internal/domain"
+)
+
+var (
+	rubricChoiceIDPattern    = regexp.MustCompile(`(?i)\bopt-\d+\b`)
+	rubricChoiceLabelPattern = regexp.MustCompile(`(?i)(?:\(\s*([A-Z])\s*\)|\b(?:option|choice)\s+([A-Z])\b)`)
 )
 
 const (
@@ -69,7 +75,7 @@ func (r *Runner) GenerateExam(
 		return r.fallbackGenerateExam(userID, jobID, profile, fmt.Errorf("agy execution failed: %w", err))
 	}
 
-	exam, examRaw, examErr := loadAndValidateExam(ws.OutputPath(ArtifactExam))
+	exam, _, examErr := loadAndValidateExam(ws.OutputPath(ArtifactExam))
 	if examErr != nil {
 		slog.Warn("agy_repair_retry",
 			"job_id", jobID,
@@ -81,7 +87,7 @@ func (r *Runner) GenerateExam(
 		if _, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID); err != nil {
 			return r.fallbackGenerateExam(userID, jobID, profile, fmt.Errorf("repair %s failed: %w", ArtifactExam, err))
 		}
-		exam, examRaw, examErr = loadAndValidateExam(ws.OutputPath(ArtifactExam))
+		exam, _, examErr = loadAndValidateExam(ws.OutputPath(ArtifactExam))
 		if examErr != nil {
 			return r.fallbackGenerateExam(userID, jobID, profile, fmt.Errorf("%s invalid after repair: %w", ArtifactExam, examErr))
 		}
@@ -106,16 +112,14 @@ func (r *Runner) GenerateExam(
 	exam.UpdatedAt = now
 	normalizeExam(&exam, profile)
 
-	payload := string(examRaw)
-	if normalized, err := json.Marshal(exam); err == nil {
-		payload = string(normalized)
+	if pubRaw, err := json.Marshal(exam.ToPublicEnvelope()); err == nil {
+		r.publish(domain.AgentEvent{
+			JobID:        jobID,
+			Type:         domain.EventArtifact,
+			ArtifactName: ArtifactExam,
+			Payload:      string(pubRaw),
+		})
 	}
-	r.publish(domain.AgentEvent{
-		JobID:        jobID,
-		Type:         domain.EventArtifact,
-		ArtifactName: ArtifactExam,
-		Payload:      payload,
-	})
 	r.publish(domain.AgentEvent{
 		JobID:   jobID,
 		Type:    domain.EventDone,
@@ -144,12 +148,12 @@ func (r *Runner) fallbackGenerateExam(
 	})
 
 	exam := buildDeterministicFallbackExam(userID, jobID, profile)
-	if rawExam, err := json.Marshal(exam); err == nil {
+	if pubRaw, err := json.Marshal(exam.ToPublicEnvelope()); err == nil {
 		r.publish(domain.AgentEvent{
 			JobID:        jobID,
 			Type:         domain.EventArtifact,
 			ArtifactName: ArtifactExam,
-			Payload:      string(rawExam),
+			Payload:      string(pubRaw),
 		})
 	}
 	r.publish(domain.AgentEvent{
@@ -184,7 +188,9 @@ func buildGenerateExamPrompt(profile domain.SkillProfile, hasKB bool) string {
 
 func normalizeExam(exam *domain.DiagnosticExam, profile domain.SkillProfile) {
 	exam.SchemaVersion = domain.ExamSchemaVersion
-	if exam.DurationMins <= 0 {
+	if profile.ExamDurationMins > 0 {
+		exam.DurationMins = domain.NormalizeExamDuration(profile.ExamDurationMins)
+	} else if exam.DurationMins <= 0 {
 		exam.DurationMins = domain.NormalizeExamDuration(profile.ExamDurationMins)
 	} else {
 		exam.DurationMins = domain.NormalizeExamDuration(exam.DurationMins)
@@ -204,8 +210,23 @@ func normalizeExam(exam *domain.DiagnosticExam, profile domain.SkillProfile) {
 		q := &exam.Questions[i]
 		qType := q.EffectiveQuestionType()
 		q.QuestionType = qType
-		if qType == domain.QuestionTypeMultipleChoice && len(q.Choices) == 0 {
-			q.Choices = q.EffectiveChoices()
+		if qType == domain.QuestionTypeMultipleChoice {
+			if len(q.Choices) == 0 {
+				q.Choices = q.EffectiveChoices()
+			}
+			for j := range q.Choices {
+				if strings.TrimSpace(q.Choices[j].ID) == "" {
+					q.Choices[j].ID = fmt.Sprintf("opt-%d", j+1)
+				}
+				if strings.TrimSpace(q.Choices[j].Label) == "" {
+					if j < 26 {
+						q.Choices[j].Label = string(rune('A' + j))
+					} else {
+						q.Choices[j].Label = fmt.Sprintf("%d", j+1)
+					}
+				}
+				q.Choices[j].Text = strings.TrimSpace(q.Choices[j].Text)
+			}
 		}
 		if q.Points <= 0 {
 			switch qType {
@@ -334,6 +355,7 @@ func assignTimeBudgets(questions []domain.ExamQuestion, durationMins int) {
 
 	// Adjust remainder so time_budget_mins sums cleanly to durationMins.
 	for allocated < durationMins {
+		changed := false
 		for i := range questions {
 			if allocated >= durationMins {
 				break
@@ -341,6 +363,7 @@ func assignTimeBudgets(questions []domain.ExamQuestion, durationMins int) {
 			if questions[i].QuestionType == domain.QuestionTypeCoding {
 				questions[i].TimeBudgetMins++
 				allocated++
+				changed = true
 			}
 		}
 		for i := range questions {
@@ -350,7 +373,21 @@ func assignTimeBudgets(questions []domain.ExamQuestion, durationMins int) {
 			if questions[i].QuestionType == domain.QuestionTypeAudio {
 				questions[i].TimeBudgetMins++
 				allocated++
+				changed = true
 			}
+		}
+		if !changed {
+			for i := range questions {
+				if allocated >= durationMins {
+					break
+				}
+				questions[i].TimeBudgetMins++
+				allocated++
+				changed = true
+			}
+		}
+		if !changed {
+			break
 		}
 	}
 	for allocated > durationMins {
@@ -407,7 +444,8 @@ func buildDeterministicFallbackExam(userID, jobID string, profile domain.SkillPr
 				{ID: "opt-3", Label: "C", Text: "Global interpreter lock limiting multi-core parallelism"},
 				{ID: "opt-4", Label: "D", Text: "Implicit runtime coercion without compiler checks"},
 			},
-			Points: 10,
+			CorrectChoiceIDs: []string{"opt-1"},
+			Points:           10,
 			RenderHints: &domain.QuestionRenderHints{
 				AllowMultiple: false,
 			},
@@ -466,7 +504,8 @@ func buildDeterministicFallbackExam(userID, jobID string, profile domain.SkillPr
 				{ID: "opt-3", Label: "C", Text: "Recursive binary search re-sorted after every insertion"},
 				{ID: "opt-4", Label: "D", Text: "Single linked list without an index map"},
 			},
-			Points: 10,
+			CorrectChoiceIDs: []string{"opt-1"},
+			Points:           10,
 			RenderHints: &domain.QuestionRenderHints{
 				AllowMultiple: false,
 			},
@@ -525,7 +564,8 @@ func buildDeterministicFallbackExam(userID, jobID string, profile domain.SkillPr
 				{ID: "opt-3", Label: "C", Text: "Sharing mutable slices/buffers across concurrent workers without synchronization"},
 				{ID: "opt-4", Label: "D", Text: "Disabling bounds and race checks in production builds"},
 			},
-			Points: 10,
+			CorrectChoiceIDs: []string{"opt-1"},
+			Points:           10,
 			RenderHints: &domain.QuestionRenderHints{
 				AllowMultiple: false,
 			},
@@ -584,7 +624,8 @@ func buildDeterministicFallbackExam(userID, jobID string, profile domain.SkillPr
 				{ID: "opt-3", Label: "C", Text: "Rely on long sleep() calls to mask timing flakiness"},
 				{ID: "opt-4", Label: "D", Text: "Skip error-path tests because happy paths cover the core logic"},
 			},
-			Points: 10,
+			CorrectChoiceIDs: []string{"opt-1", "opt-2"},
+			Points:           10,
 			RenderHints: &domain.QuestionRenderHints{
 				AllowMultiple: true,
 			},
@@ -886,18 +927,29 @@ func buildDeterministicFallbackExamResult(
 
 	feedback := make([]domain.QuestionFeedback, 0, len(exam.Questions))
 	conceptMastery := make([]domain.ConceptMastery, 0, len(exam.Questions))
+	type conceptAgg struct {
+		sum   int
+		count int
+	}
+	conceptStats := make([]conceptAgg, 0, len(exam.Questions))
 	knownConcepts := make([]string, 0)
 	missingConcepts := make([]string, 0)
 	seenKnown := make(map[string]struct{})
 	seenMissing := make(map[string]struct{})
 	seenConceptIdx := make(map[string]int)
 
-	totalScore := 0
+	weightedScoreSum := 0
+	totalWeight := 0
 	for _, q := range exam.Questions {
 		ans := answersByQ[strings.TrimSpace(q.ID)]
 		score, matchedKeywords := scoreExamAnswerFallback(q, ans)
 		passed := score >= 70
-		totalScore += score
+		pts := q.Points
+		if pts <= 0 {
+			pts = 10
+		}
+		weightedScoreSum += score * pts
+		totalWeight += pts
 
 		var fbText string
 		switch {
@@ -927,7 +979,9 @@ func buildDeterministicFallbackExamResult(
 		}
 
 		if idx, exists := seenConceptIdx[conceptKey]; exists {
-			avg := (conceptMastery[idx].Score + score) / 2
+			conceptStats[idx].sum += score
+			conceptStats[idx].count++
+			avg := conceptStats[idx].sum / conceptStats[idx].count
 			conceptMastery[idx].Score = avg
 			if avg >= 75 {
 				conceptMastery[idx].Level = domain.MasteryMastered
@@ -938,6 +992,7 @@ func buildDeterministicFallbackExamResult(
 			}
 		} else {
 			seenConceptIdx[conceptKey] = len(conceptMastery)
+			conceptStats = append(conceptStats, conceptAgg{sum: score, count: 1})
 			conceptMastery = append(conceptMastery, domain.ConceptMastery{
 				Concept:  q.Concept,
 				Level:    level,
@@ -959,12 +1014,13 @@ func buildDeterministicFallbackExamResult(
 
 	for _, cm := range conceptMastery {
 		key := strings.ToLower(strings.TrimSpace(cm.Concept))
-		if cm.Level == domain.MasteryMastered {
+		switch cm.Level {
+		case domain.MasteryMastered:
 			if _, ok := seenKnown[key]; !ok {
 				seenKnown[key] = struct{}{}
 				knownConcepts = append(knownConcepts, cm.Concept)
 			}
-		} else {
+		case domain.MasteryMissing:
 			if _, ok := seenMissing[key]; !ok {
 				seenMissing[key] = struct{}{}
 				missingConcepts = append(missingConcepts, cm.Concept)
@@ -973,8 +1029,8 @@ func buildDeterministicFallbackExamResult(
 	}
 
 	overall := 0
-	if len(exam.Questions) > 0 {
-		overall = totalScore / len(exam.Questions)
+	if totalWeight > 0 {
+		overall = weightedScoreSum / totalWeight
 	}
 
 	recommendedFocus := "Core target-language idioms and hands-on coding exercises"
@@ -1004,7 +1060,7 @@ func buildDeterministicFallbackExamResult(
 }
 
 func scoreExamAnswerFallback(q domain.ExamQuestion, ans domain.ExamAnswer) (int, int) {
-	effective := strings.TrimSpace(ans.EffectiveText())
+	effective := strings.TrimSpace(strings.ReplaceAll(ans.EffectiveText(), "\r\n", "\n"))
 	if effective == "" {
 		return 0, 0
 	}
@@ -1014,6 +1070,12 @@ func scoreExamAnswerFallback(q domain.ExamQuestion, ans domain.ExamAnswer) (int,
 	}
 
 	qType := q.EffectiveQuestionType()
+	if qType == domain.QuestionTypeCoding {
+		starter := strings.TrimSpace(strings.ReplaceAll(q.StarterCode, "\r\n", "\n"))
+		if starter != "" && effective == starter {
+			return 0, 0
+		}
+	}
 	if qType == domain.QuestionTypeMultipleChoice {
 		if score, matched, handled := scoreMultipleChoiceFallback(q, ans); handled {
 			return score, matched
@@ -1125,21 +1187,96 @@ func scoreMultipleChoiceFallback(q domain.ExamQuestion, ans domain.ExamAnswer) (
 		}
 	}
 
-	_, pickedPrimary := matchedIndices[0]
-	selectedAll := len(matchedIndices) == len(choices) && len(choices) > 1
-	score := 25
-	if pickedPrimary && !selectedAll {
-		score = 60 + matched*10
-		if score > 100 {
+	expectedIndices := resolveExpectedChoiceIndices(q, choices)
+	isMulti := len(expectedIndices) > 1 || (q.RenderHints != nil && q.RenderHints.AllowMultiple)
+
+	score := 0
+	if !isMulti {
+		exactMatch := len(matchedIndices) == len(expectedIndices)
+		if exactMatch {
+			for idx := range matchedIndices {
+				if _, ok := expectedIndices[idx]; !ok {
+					exactMatch = false
+					break
+				}
+			}
+		}
+		if exactMatch {
 			score = 100
 		}
 	} else {
-		score = 20 + matched*5
-		if score > 40 {
-			score = 40
+		correctPicked := 0
+		wrongPicked := 0
+		for idx := range matchedIndices {
+			if _, ok := expectedIndices[idx]; ok {
+				correctPicked++
+			} else {
+				wrongPicked++
+			}
+		}
+		totalCorrect := len(expectedIndices)
+		if totalCorrect > 0 {
+			net := correctPicked - wrongPicked
+			if net > 0 {
+				score = (net * 100) / totalCorrect
+				if score > 100 {
+					score = 100
+				}
+			}
 		}
 	}
 	return score, matched, true
+}
+
+func resolveExpectedChoiceIndices(q domain.ExamQuestion, choices []domain.ExamChoice) map[int]struct{} {
+	expected := make(map[int]struct{})
+	for _, want := range q.CorrectChoiceIDs {
+		w := strings.TrimSpace(want)
+		if w == "" {
+			continue
+		}
+		for idx, ch := range choices {
+			if strings.EqualFold(w, ch.ID) || strings.EqualFold(w, ch.Label) || strings.EqualFold(w, ch.Text) {
+				expected[idx] = struct{}{}
+				break
+			}
+		}
+	}
+	if len(expected) > 0 {
+		return expected
+	}
+
+	if rubric := strings.TrimSpace(q.Rubric); rubric != "" {
+		for _, idMatch := range rubricChoiceIDPattern.FindAllString(rubric, -1) {
+			for idx, ch := range choices {
+				if strings.EqualFold(idMatch, ch.ID) {
+					expected[idx] = struct{}{}
+					break
+				}
+			}
+		}
+		for _, sub := range rubricChoiceLabelPattern.FindAllStringSubmatch(rubric, -1) {
+			label := sub[1]
+			if label == "" {
+				label = sub[2]
+			}
+			if label == "" {
+				continue
+			}
+			for idx, ch := range choices {
+				if strings.EqualFold(label, ch.Label) {
+					expected[idx] = struct{}{}
+					break
+				}
+			}
+		}
+	}
+	if len(expected) > 0 {
+		return expected
+	}
+
+	expected[0] = struct{}{}
+	return expected
 }
 
 func extractConceptKeywords(parts ...string) []string {

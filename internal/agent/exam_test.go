@@ -653,3 +653,243 @@ EOF
 		}
 	})
 }
+
+func TestScoreExamAnswerFallbackUntouchedStarterCode(t *testing.T) {
+	q := domain.ExamQuestion{
+		ID:           "q-code",
+		Category:     domain.ExamCategoryCoding,
+		QuestionType: domain.QuestionTypeCoding,
+		Concept:      "Go Interfaces",
+		Prompt:       "Implement an in-memory Store.",
+		StarterCode:  "package exam\n\ntype Store interface {\n\tUpsert(key, value string) error\n\tGet(key string) (string, bool)\n}\n",
+		Rubric:       "Implement Store with defensive validation and error returns.",
+	}
+
+	score, matched := scoreExamAnswerFallback(q, domain.ExamAnswer{
+		QuestionID:   q.ID,
+		QuestionType: domain.QuestionTypeCoding,
+		Code:         "package exam\r\n\r\ntype Store interface {\r\n\tUpsert(key, value string) error\r\n\tGet(key string) (string, bool)\r\n}\r\n",
+	})
+	if score != 0 || matched != 0 {
+		t.Fatalf("expected untouched starter code to score (0, 0), got (%d, %d)", score, matched)
+	}
+}
+
+func TestScoreMultipleChoiceFallbackNonZeroAnswerAndMultiSelectPenalty(t *testing.T) {
+	choices := []domain.ExamChoice{
+		{ID: "opt-1", Label: "A", Text: "Linear scan"},
+		{ID: "opt-2", Label: "B", Text: "Bubble sort"},
+		{ID: "opt-3", Label: "C", Text: "Hash map + ring buffer"},
+		{ID: "opt-4", Label: "D", Text: "Linked list"},
+	}
+
+	t.Run("explicit_correct_choice_opt_3", func(t *testing.T) {
+		q := domain.ExamQuestion{
+			ID:               "q-mc-c",
+			Category:         domain.ExamCategoryAlgorithmic,
+			QuestionType:     domain.QuestionTypeMultipleChoice,
+			Concept:          "Data Structures",
+			Prompt:           "Pick the O(1) structure.",
+			Choices:          choices,
+			CorrectChoiceIDs: []string{"opt-3"},
+		}
+		if score, _, ok := scoreMultipleChoiceFallback(q, domain.ExamAnswer{SelectedOptions: []string{"opt-3"}}); !ok || score != 100 {
+			t.Errorf("selecting opt-3 = (%d, %v), want (100, true)", score, ok)
+		}
+		if score, _, ok := scoreMultipleChoiceFallback(q, domain.ExamAnswer{SelectedOptions: []string{"opt-1"}}); !ok || score != 0 {
+			t.Errorf("selecting opt-1 = (%d, %v), want (0, true)", score, ok)
+		}
+	})
+
+	t.Run("rubric_fallback_parses_opt_3_C", func(t *testing.T) {
+		q := domain.ExamQuestion{
+			ID:           "q-mc-rubric",
+			Category:     domain.ExamCategoryAlgorithmic,
+			QuestionType: domain.QuestionTypeMultipleChoice,
+			Concept:      "Data Structures",
+			Prompt:       "Pick the O(1) structure.",
+			Choices:      choices,
+			Rubric:       "Correct choice is opt-3 (C): hash map + ring buffer.",
+		}
+		if score, _, ok := scoreMultipleChoiceFallback(q, domain.ExamAnswer{SelectedOptions: []string{"opt-3"}}); !ok || score != 100 {
+			t.Errorf("rubric opt-3 = (%d, %v), want (100, true)", score, ok)
+		}
+		if score, _, ok := scoreMultipleChoiceFallback(q, domain.ExamAnswer{SelectedOptions: []string{"opt-1"}}); !ok || score != 0 {
+			t.Errorf("rubric opt-1 = (%d, %v), want (0, true)", score, ok)
+		}
+	})
+
+	t.Run("multi_select_distractor_penalty", func(t *testing.T) {
+		q := domain.ExamQuestion{
+			ID:               "q-mc-multi",
+			Category:         domain.ExamCategoryCoding,
+			QuestionType:     domain.QuestionTypeMultipleChoice,
+			Concept:          "Concurrency Testing",
+			Prompt:           "Select all that apply.",
+			Choices:          choices,
+			CorrectChoiceIDs: []string{"opt-2", "opt-3"},
+			RenderHints:      &domain.QuestionRenderHints{AllowMultiple: true},
+		}
+		// Exact match: 100
+		if score, _, ok := scoreMultipleChoiceFallback(q, domain.ExamAnswer{SelectedOptions: []string{"opt-2", "opt-3"}}); !ok || score != 100 {
+			t.Errorf("exact multi-select = (%d, %v), want (100, true)", score, ok)
+		}
+		// 2 correct + 1 wrong distractor -> (2-1)/2 = 50
+		if score, _, ok := scoreMultipleChoiceFallback(q, domain.ExamAnswer{SelectedOptions: []string{"opt-2", "opt-3", "opt-4"}}); !ok || score != 50 {
+			t.Errorf("2 correct + 1 wrong = (%d, %v), want (50, true)", score, ok)
+		}
+		// 1 correct + 1 wrong distractor -> (1-1)/2 = 0
+		if score, _, ok := scoreMultipleChoiceFallback(q, domain.ExamAnswer{SelectedOptions: []string{"opt-2", "opt-1"}}); !ok || score != 0 {
+			t.Errorf("1 correct + 1 wrong = (%d, %v), want (0, true)", score, ok)
+		}
+	})
+}
+
+func TestAssignTimeBudgetsMCQOnlyTerminates(t *testing.T) {
+	questions := []domain.ExamQuestion{
+		{ID: "q1", QuestionType: domain.QuestionTypeMultipleChoice},
+		{ID: "q2", QuestionType: domain.QuestionTypeMultipleChoice},
+		{ID: "q3", QuestionType: domain.QuestionTypeMultipleChoice},
+	}
+	assignTimeBudgets(questions, 30)
+	total := 0
+	for _, q := range questions {
+		if q.TimeBudgetMins < 2 {
+			t.Errorf("question %s TimeBudgetMins = %d, want >= 2", q.ID, q.TimeBudgetMins)
+		}
+		total += q.TimeBudgetMins
+	}
+	if total != 30 {
+		t.Fatalf("MCQ-only sum(TimeBudgetMins) = %d, want 30", total)
+	}
+}
+
+func TestFallbackExamResultPartialExcludedFromMissingAndWeightedAverage(t *testing.T) {
+	profile := testExamProfile()
+	exam := domain.DiagnosticExam{
+		ID:             "exam-partial",
+		TargetLanguage: "Go",
+		Questions: []domain.ExamQuestion{
+			{
+				ID:               "q1",
+				Category:         domain.ExamCategoryGeneral,
+				QuestionType:     domain.QuestionTypeMultipleChoice,
+				Concept:          "Partial Concept",
+				Prompt:           "Select all that apply.",
+				Choices:          []domain.ExamChoice{{ID: "opt-1", Label: "A", Text: "One"}, {ID: "opt-2", Label: "B", Text: "Two"}, {ID: "opt-3", Label: "C", Text: "Three"}},
+				CorrectChoiceIDs: []string{"opt-1", "opt-2"},
+				RenderHints:      &domain.QuestionRenderHints{AllowMultiple: true},
+				Points:           10,
+			},
+			{
+				ID:               "q2",
+				Category:         domain.ExamCategoryGeneral,
+				QuestionType:     domain.QuestionTypeMultipleChoice,
+				Concept:          "Mastered Concept",
+				Prompt:           "Pick A.",
+				Choices:          []domain.ExamChoice{{ID: "opt-1", Label: "A", Text: "One"}, {ID: "opt-2", Label: "B", Text: "Two"}},
+				CorrectChoiceIDs: []string{"opt-1"},
+				Points:           30,
+			},
+		},
+	}
+	sub := domain.ExamSubmission{
+		ExamID: exam.ID,
+		Answers: []domain.ExamAnswer{
+			{QuestionID: "q1", SelectedOptions: []string{"opt-1"}}, // 50 -> partial
+			{QuestionID: "q2", SelectedOptions: []string{"opt-1"}}, // 100 -> mastered
+		},
+	}
+
+	res := buildDeterministicFallbackExamResult("job-partial", profile, exam, sub)
+	for _, c := range res.MissingConcepts {
+		if c == "Partial Concept" {
+			t.Fatalf("partial concept must not appear in MissingConcepts: %+v", res.MissingConcepts)
+		}
+	}
+	for _, c := range res.KnownConcepts {
+		if c == "Partial Concept" {
+			t.Fatalf("partial concept must not appear in KnownConcepts: %+v", res.KnownConcepts)
+		}
+	}
+	// Weighted overall: (50*10 + 100*30) / (10+30) = 3500 / 40 = 87
+	if res.OverallScore != 87 {
+		t.Errorf("OverallScore = %d, want 87 (points-weighted)", res.OverallScore)
+	}
+}
+
+func TestRunnerGenerateExamBrokerArtifactStripsRubricAndCorrectChoiceIDs(t *testing.T) {
+	mockBin := writeMockScript(t, `
+cat <<'EOF' > output/00_exam.json
+{
+  "id": "exam-pub-1",
+  "target_language": "Go",
+  "summary": "Public envelope check",
+  "questions": [
+    {
+      "id": "q1",
+      "category": "general",
+      "question_type": "multiple_choice",
+      "concept": "Go Errors",
+      "difficulty": "foundational",
+      "prompt": "Which function checks sentinel errors?",
+      "choices": [
+        {"id": "opt-1", "label": "A", "text": "errors.Is"},
+        {"id": "opt-2", "label": "B", "text": "panic"}
+      ],
+      "correct_choice_ids": ["opt-1"],
+      "rubric": "SECRET_RUBRIC_TOKEN"
+    }
+  ]
+}
+EOF
+`)
+	broker := NewBroker()
+	ch, unsub := broker.Subscribe("job-pub-check")
+	defer unsub()
+
+	runner := NewRunner(t.TempDir(), "", mockBin, 10*time.Second, broker)
+	if _, usedFallback, err := runner.GenerateExam(context.Background(), "user-1", "job-pub-check", testExamProfile(), nil); err != nil || usedFallback {
+		t.Fatalf("GenerateExam() err=%v usedFallback=%v", err, usedFallback)
+	}
+
+	events := drainEvents(ch)
+	found := false
+	for _, ev := range events {
+		if ev.Type == domain.EventArtifact && ev.ArtifactName == ArtifactExam {
+			found = true
+			if strings.Contains(ev.Payload, "rubric") || strings.Contains(ev.Payload, "SECRET_RUBRIC_TOKEN") {
+				t.Fatalf("EventArtifact leaked rubric: %s", ev.Payload)
+			}
+			if strings.Contains(ev.Payload, "correct_choice_ids") {
+				t.Fatalf("EventArtifact leaked correct_choice_ids: %s", ev.Payload)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("expected EventArtifact for ArtifactExam")
+	}
+
+	// Also verify fallbackGenerateExam strips rubric & correct_choice_ids.
+	failBin := writeMockScript(t, `exit 1`)
+	chFB, unsubFB := broker.Subscribe("job-pub-fb")
+	defer unsubFB()
+
+	runnerFB := NewRunner(t.TempDir(), "", failBin, 5*time.Second, broker)
+	if _, usedFallback, err := runnerFB.GenerateExam(context.Background(), "user-1", "job-pub-fb", testExamProfile(), nil); err != nil || !usedFallback {
+		t.Fatalf("fallback GenerateExam() err=%v usedFallback=%v", err, usedFallback)
+	}
+
+	foundFB := false
+	for _, ev := range drainEvents(chFB) {
+		if ev.Type == domain.EventArtifact && ev.ArtifactName == ArtifactExam {
+			foundFB = true
+			if strings.Contains(ev.Payload, `"rubric"`) || strings.Contains(ev.Payload, "correct_choice_ids") {
+				t.Fatalf("fallback EventArtifact leaked grading metadata: %s", ev.Payload)
+			}
+		}
+	}
+	if !foundFB {
+		t.Fatal("expected fallback EventArtifact for ArtifactExam")
+	}
+}

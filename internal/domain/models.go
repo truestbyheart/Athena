@@ -3,6 +3,7 @@ package domain
 import (
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 )
@@ -71,6 +72,10 @@ const (
 	MinExamDurationMins = 15
 	// MaxExamDurationMins is the longest configurable diagnostic exam (90 min).
 	MaxExamDurationMins = 90
+	// MaxLanguageExperienceEntries bounds LanguageExperience entries on a SkillProfile.
+	MaxLanguageExperienceEntries = 25
+	// MaxCurrentStackEntries bounds CurrentStack entries on a SkillProfile.
+	MaxCurrentStackEntries = 50
 )
 
 // NormalizeExamDuration bounds an exam duration to [15, 90] minutes.
@@ -100,8 +105,16 @@ func (le LanguageExperience) Validate() error {
 	if strings.TrimSpace(le.Language) == "" {
 		return errors.New("language_experience language is required")
 	}
+	if math.IsNaN(le.YearsUsed) || math.IsInf(le.YearsUsed, 0) {
+		return fmt.Errorf("language_experience %q years_used must be a finite number", le.Language)
+	}
 	if le.YearsUsed < 0 || le.YearsUsed > 60 {
 		return fmt.Errorf("language_experience %q years_used must be 0..60, got %.1f", le.Language, le.YearsUsed)
+	}
+	switch strings.ToLower(strings.TrimSpace(le.Proficiency)) {
+	case "", "foundational", "working", "production", "expert":
+	default:
+		return fmt.Errorf("language_experience %q has invalid proficiency %q (must be foundational, working, production, or expert)", le.Language, le.Proficiency)
 	}
 	return nil
 }
@@ -132,6 +145,12 @@ type SkillProfile struct {
 func (p SkillProfile) Validate() error {
 	if len(p.CurrentStack) == 0 && len(p.LanguageExperience) == 0 {
 		return errors.New("current_stack or language_experience must contain at least one skill")
+	}
+	if len(p.CurrentStack) > MaxCurrentStackEntries {
+		return fmt.Errorf("current_stack exceeds maximum of %d entries, got %d", MaxCurrentStackEntries, len(p.CurrentStack))
+	}
+	if len(p.LanguageExperience) > MaxLanguageExperienceEntries {
+		return fmt.Errorf("language_experience exceeds maximum of %d entries, got %d", MaxLanguageExperienceEntries, len(p.LanguageExperience))
 	}
 	for i, le := range p.LanguageExperience {
 		if err := le.Validate(); err != nil {

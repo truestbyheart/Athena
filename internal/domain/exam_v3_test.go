@@ -2,6 +2,8 @@ package domain
 
 import (
 	"encoding/json"
+	"fmt"
+	"math"
 	"strings"
 	"testing"
 )
@@ -28,6 +30,42 @@ func TestLanguageExperienceAndProfileValidation(t *testing.T) {
 		t.Fatal("expected error for negative years_used")
 	}
 
+	nanProfile := p
+	nanProfile.LanguageExperience = []LanguageExperience{{Language: "Rust", YearsUsed: math.NaN()}}
+	if err := nanProfile.Validate(); err == nil {
+		t.Fatal("expected error for NaN years_used")
+	}
+
+	infProfile := p
+	infProfile.LanguageExperience = []LanguageExperience{{Language: "Rust", YearsUsed: math.Inf(1)}}
+	if err := infProfile.Validate(); err == nil {
+		t.Fatal("expected error for +Inf years_used")
+	}
+
+	badProf := p
+	badProf.LanguageExperience = []LanguageExperience{{Language: "Rust", YearsUsed: 2, Proficiency: "wizard"}}
+	if err := badProf.Validate(); err == nil {
+		t.Fatal("expected error for invalid proficiency")
+	}
+
+	tooManyLangs := p
+	tooManyLangs.LanguageExperience = make([]LanguageExperience, MaxLanguageExperienceEntries+1)
+	for i := range tooManyLangs.LanguageExperience {
+		tooManyLangs.LanguageExperience[i] = LanguageExperience{Language: fmt.Sprintf("Lang%d", i), YearsUsed: 1}
+	}
+	if err := tooManyLangs.Validate(); err == nil {
+		t.Fatalf("expected error when language_experience exceeds %d", MaxLanguageExperienceEntries)
+	}
+
+	tooManyStack := p
+	tooManyStack.CurrentStack = make([]string, MaxCurrentStackEntries+1)
+	for i := range tooManyStack.CurrentStack {
+		tooManyStack.CurrentStack[i] = fmt.Sprintf("Tech%d", i)
+	}
+	if err := tooManyStack.Validate(); err == nil {
+		t.Fatalf("expected error when current_stack exceeds %d", MaxCurrentStackEntries)
+	}
+
 	if got := NormalizeExamDuration(0); got != DefaultExamDurationMins {
 		t.Errorf("NormalizeExamDuration(0) = %d, want %d", got, DefaultExamDurationMins)
 	}
@@ -49,14 +87,15 @@ func TestExamQuestionTypesAndPublicEnvelope(t *testing.T) {
 		Status:         ExamStatusPending,
 		Questions: []ExamQuestion{
 			{
-				ID:           "q-1",
-				Category:     ExamCategoryGeneral,
-				QuestionType: QuestionTypeMultipleChoice,
-				Concept:      "Error Handling",
-				Difficulty:   "intermediate",
-				Prompt:       "Which function unwraps wrapped errors in Go?",
-				Options:      []string{"errors.Is", "errors.Match", "fmt.Unwrap", "panic.Recover"},
-				Rubric:       "SECRET RUBRIC: Option A (errors.Is) is correct.",
+				ID:               "q-1",
+				Category:         ExamCategoryGeneral,
+				QuestionType:     QuestionTypeMultipleChoice,
+				Concept:          "Error Handling",
+				Difficulty:       "intermediate",
+				Prompt:           "Which function unwraps wrapped errors in Go?",
+				Options:          []string{"errors.Is", "errors.Match", "fmt.Unwrap", "panic.Recover"},
+				CorrectChoiceIDs: []string{"opt-1"},
+				Rubric:           "SECRET RUBRIC: Option A (errors.Is) is correct.",
 			},
 			{
 				ID:           "q-2",
@@ -110,6 +149,9 @@ func TestExamQuestionTypesAndPublicEnvelope(t *testing.T) {
 	}
 	if strings.Contains(string(raw), "SECRET RUBRIC") {
 		t.Fatalf("public envelope leaked grading rubric: %s", string(raw))
+	}
+	if strings.Contains(string(raw), "correct_choice_ids") {
+		t.Fatalf("public envelope leaked correct_choice_ids: %s", string(raw))
 	}
 }
 

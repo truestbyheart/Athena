@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	stdhttp "net/http"
 	"strconv"
 	"strings"
@@ -14,6 +15,12 @@ import (
 	"athena/internal/domain"
 	"athena/internal/repo"
 	"athena/internal/ui"
+)
+
+const (
+	maxSelectedOptionsPerAnswer = 16
+	maxAnswerFieldBytes         = 32 * 1024
+	maxAudioDurationSecs        = 3600
 )
 
 type onboardingProfileRequest struct {
@@ -132,6 +139,9 @@ func (s *Server) parseOnboardingProfile(w stdhttp.ResponseWriter, r *stdhttp.Req
 		examDurationMins = domain.NormalizeExamDuration(req.ExamDurationMins)
 
 		for _, le := range req.LanguageExperience {
+			if len(langExp) >= domain.MaxLanguageExperienceEntries {
+				break
+			}
 			lang := strings.TrimSpace(le.Language)
 			if lang == "" {
 				continue
@@ -153,6 +163,9 @@ func (s *Server) parseOnboardingProfile(w stdhttp.ResponseWriter, r *stdhttp.Req
 		langLevels := formValuesEither(r, "lang_exp_level[]", "lang_exp_level")
 
 		for i, rawName := range langNames {
+			if len(langExp) >= domain.MaxLanguageExperienceEntries {
+				break
+			}
 			lang := strings.TrimSpace(rawName)
 			if lang == "" {
 				continue
@@ -161,7 +174,7 @@ func (s *Server) parseOnboardingProfile(w stdhttp.ResponseWriter, r *stdhttp.Req
 			if i < len(langYears) {
 				if rawYrs := strings.TrimSpace(langYears[i]); rawYrs != "" {
 					parsed, err := strconv.ParseFloat(rawYrs, 64)
-					if err != nil {
+					if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) {
 						return domain.SkillProfile{}, fmt.Errorf("invalid years for language %q", lang)
 					}
 					yrs = parsed
@@ -207,6 +220,13 @@ func (s *Server) parseOnboardingProfile(w stdhttp.ResponseWriter, r *stdhttp.Req
 		targetGoal = strings.TrimSpace(r.FormValue("target_goal"))
 		targetDocs = strings.TrimSpace(r.FormValue("target_docs"))
 		experience = strings.TrimSpace(r.FormValue("experience"))
+	}
+
+	if len(langExp) > domain.MaxLanguageExperienceEntries {
+		langExp = langExp[:domain.MaxLanguageExperienceEntries]
+	}
+	if len(stack) > domain.MaxCurrentStackEntries {
+		stack = stack[:domain.MaxCurrentStackEntries]
 	}
 
 	if experience == "" && experienceYears > 0 {
@@ -453,12 +473,53 @@ func (s *Server) handleExamPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		return
 	}
 
+	if exam.Status == domain.ExamStatusGraded {
+		stdhttp.Redirect(w, r, "/exams/"+exam.ID+"/results", stdhttp.StatusSeeOther)
+		return
+	}
+
 	profile, err := s.repo.GetProfile(r.Context(), exam.ProfileID)
 	if err != nil && !errors.Is(err, repo.ErrNotFound) {
 		slog.Error("get profile for exam", "profile_id", exam.ProfileID, "err", err)
 	}
 
 	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.ExamPage(s.currentUser(r), profile, exam))
+}
+
+func normalizeSubmittedCode(code, starterCode string) string {
+	normCode := strings.ReplaceAll(code, "\r\n", "\n")
+	trimmedCode := strings.TrimSpace(normCode)
+	if trimmedCode == "" {
+		return ""
+	}
+	normStarter := strings.ReplaceAll(starterCode, "\r\n", "\n")
+	if trimmedStarter := strings.TrimSpace(normStarter); trimmedStarter != "" && trimmedCode == trimmedStarter {
+		return ""
+	}
+	return normCode
+}
+
+func clampAudioDuration(secs int) int {
+	if secs < 0 {
+		return 0
+	}
+	if secs > maxAudioDurationSecs {
+		return maxAudioDurationSecs
+	}
+	return secs
+}
+
+func validateAnswerFieldLengths(qID string, ans domain.ExamAnswer) error {
+	if len(ans.Answer) > maxAnswerFieldBytes {
+		return fmt.Errorf("answer for question %q exceeds maximum length of %d bytes", qID, maxAnswerFieldBytes)
+	}
+	if len(ans.Code) > maxAnswerFieldBytes {
+		return fmt.Errorf("code for question %q exceeds maximum length of %d bytes", qID, maxAnswerFieldBytes)
+	}
+	if len(ans.AudioTranscript) > maxAnswerFieldBytes {
+		return fmt.Errorf("audio transcript for question %q exceeds maximum length of %d bytes", qID, maxAnswerFieldBytes)
+	}
+	return nil
 }
 
 func parseExamSubmissionAnswers(w stdhttp.ResponseWriter, r *stdhttp.Request, exam domain.DiagnosticExam) ([]domain.ExamAnswer, error) {
@@ -486,20 +547,30 @@ func parseExamSubmissionAnswers(w stdhttp.ResponseWriter, r *stdhttp.Request, ex
 				ans = domain.ExamAnswer{QuestionID: q.ID}
 			}
 			ans.QuestionID = q.ID
-			if ans.QuestionType == "" {
-				ans.QuestionType = q.EffectiveQuestionType()
-			}
+			ans.QuestionType = q.EffectiveQuestionType()
 			if len(ans.SelectedOptions) > 0 {
-				cleaned := make([]string, 0, len(ans.SelectedOptions))
+				limit := len(ans.SelectedOptions)
+				if limit > maxSelectedOptionsPerAnswer {
+					limit = maxSelectedOptionsPerAnswer
+				}
+				cleaned := make([]string, 0, limit)
 				for _, opt := range ans.SelectedOptions {
 					if trimmed := strings.TrimSpace(opt); trimmed != "" {
 						cleaned = append(cleaned, trimmed)
+						if len(cleaned) >= maxSelectedOptionsPerAnswer {
+							break
+						}
 					}
 				}
 				ans.SelectedOptions = cleaned
 			}
+			ans.Code = normalizeSubmittedCode(ans.Code, q.StarterCode)
 			ans.AudioTranscript = strings.TrimSpace(ans.AudioTranscript)
+			ans.AudioDurationSecs = clampAudioDuration(ans.AudioDurationSecs)
 			ans.AudioMimeType = strings.TrimSpace(ans.AudioMimeType)
+			if err := validateAnswerFieldLengths(q.ID, ans); err != nil {
+				return nil, err
+			}
 			ans.Answer = ans.EffectiveText()
 			answers = append(answers, ans)
 		}
@@ -513,7 +584,11 @@ func parseExamSubmissionAnswers(w stdhttp.ResponseWriter, r *stdhttp.Request, ex
 	answers := make([]domain.ExamAnswer, 0, len(exam.Questions))
 	for _, q := range exam.Questions {
 		ansText := strings.TrimSpace(r.FormValue("answer_" + q.ID))
-		if note := strings.TrimSpace(r.FormValue("note_" + q.ID)); note != "" {
+		note := strings.TrimSpace(r.FormValue("notes_" + q.ID))
+		if note == "" {
+			note = strings.TrimSpace(r.FormValue("note_" + q.ID))
+		}
+		if note != "" {
 			if ansText != "" {
 				ansText = ansText + "\n" + note
 			} else {
@@ -525,19 +600,19 @@ func parseExamSubmissionAnswers(w stdhttp.ResponseWriter, r *stdhttp.Request, ex
 		for _, rawOpt := range r.Form["choice_"+q.ID] {
 			if trimmed := strings.TrimSpace(rawOpt); trimmed != "" {
 				selectedOptions = append(selectedOptions, trimmed)
+				if len(selectedOptions) >= maxSelectedOptionsPerAnswer {
+					break
+				}
 			}
 		}
 
-		code := r.FormValue("code_" + q.ID)
-		if strings.TrimSpace(code) == "" {
-			code = ""
-		}
+		code := normalizeSubmittedCode(r.FormValue("code_"+q.ID), q.StarterCode)
 
 		audioTranscript := strings.TrimSpace(r.FormValue("audio_transcript_" + q.ID))
 		var audioDuration int
 		if rawDur := strings.TrimSpace(r.FormValue("audio_duration_" + q.ID)); rawDur != "" {
-			if parsed, err := strconv.Atoi(rawDur); err == nil && parsed > 0 {
-				audioDuration = parsed
+			if parsed, err := strconv.Atoi(rawDur); err == nil {
+				audioDuration = clampAudioDuration(parsed)
 			}
 		}
 		audioMime := strings.TrimSpace(r.FormValue("audio_mime_" + q.ID))
@@ -551,6 +626,9 @@ func parseExamSubmissionAnswers(w stdhttp.ResponseWriter, r *stdhttp.Request, ex
 			AudioTranscript:   audioTranscript,
 			AudioDurationSecs: audioDuration,
 			AudioMimeType:     audioMime,
+		}
+		if err := validateAnswerFieldLengths(q.ID, ans); err != nil {
+			return nil, err
 		}
 		ans.Answer = ans.EffectiveText()
 		answers = append(answers, ans)
@@ -743,6 +821,9 @@ func (s *Server) handleExamResultsPage(w stdhttp.ResponseWriter, r *stdhttp.Requ
 	if !s.requireOwner(w, r, exam.UserID) {
 		return
 	}
+	if !s.requireProfileOwner(w, r, exam.ProfileID) {
+		return
+	}
 
 	result, err := s.repo.GetExamResult(r.Context(), examID)
 	if err != nil {
@@ -768,6 +849,9 @@ func (s *Server) handleGeneratePlanFromExam(w stdhttp.ResponseWriter, r *stdhttp
 		return
 	}
 	if !s.requireOwner(w, r, exam.UserID) {
+		return
+	}
+	if !s.requireProfileOwner(w, r, exam.ProfileID) {
 		return
 	}
 	if !s.acquireJobSlot() {
