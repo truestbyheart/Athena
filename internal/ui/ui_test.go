@@ -72,9 +72,10 @@ func TestOnboardingPage(t *testing.T) {
 		`name="experience"`,
 		`name="target_goal"`,
 		`name="target_docs"`,
-		`href="/dashboard/path-101"`,
-		"Concurrent Go Worker Pool",
 	)
+	if strings.Contains(html, "Saved Assessments") || strings.Contains(html, `/dashboard/path-101`) {
+		t.Fatalf("onboarding page should not render saved assessments or path links during onboarding")
+	}
 }
 
 func TestLiveStreamPanelAndStreamFragments(t *testing.T) {

@@ -158,12 +158,12 @@ func StitchTopNav(user *domain.User, activeTab string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if activeTab == "onboarding" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<a href=\"/\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">quiz</span> <span>New Path</span></a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<a href=\"/?new=1\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">quiz</span> <span>New Path</span></a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<a href=\"/\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">quiz</span> <span>New Path</span></a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<a href=\"/?new=1\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">quiz</span> <span>New Path</span></a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

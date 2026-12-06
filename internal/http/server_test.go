@@ -225,16 +225,27 @@ func TestOnboardingPageAndNotFound(t *testing.T) {
 	env := newTestEnv(t, "nonexistent-agy-binary-xyz")
 	_, _, lp := seedFixture(t, env)
 
+	// Once the user has a saved path, GET / redirects straight to the dashboard.
 	rec := httptest.NewRecorder()
 	env.doAuth(rec, httptest.NewRequest(stdhttp.MethodGet, "/", nil))
-	if rec.Code != stdhttp.StatusOK {
-		t.Fatalf("GET /: expected 200, got %d", rec.Code)
+	if rec.Code != stdhttp.StatusSeeOther || rec.Header().Get("Location") != "/dashboard/"+lp.ID {
+		t.Fatalf("GET / with existing path: expected 303 -> /dashboard/%s, got %d %q", lp.ID, rec.Code, rec.Header().Get("Location"))
 	}
-	html := rec.Body.String()
-	for _, want := range []string{"Build Your Delta Learning Path", "Python", lp.CapstoneProject} {
+
+	// Explicit /?new=1 opens the clean onboarding wizard without showing saved paths.
+	newRec := httptest.NewRecorder()
+	env.doAuth(newRec, httptest.NewRequest(stdhttp.MethodGet, "/?new=1", nil))
+	if newRec.Code != stdhttp.StatusOK {
+		t.Fatalf("GET /?new=1: expected 200, got %d", newRec.Code)
+	}
+	html := newRec.Body.String()
+	for _, want := range []string{"Build Your Delta Learning Path", "Python"} {
 		if !strings.Contains(html, want) {
-			t.Errorf("GET / body missing %q", want)
+			t.Errorf("GET /?new=1 body missing %q", want)
 		}
+	}
+	if strings.Contains(html, "Saved Assessments") || strings.Contains(html, lp.CapstoneProject) {
+		t.Errorf("GET /?new=1 should not display saved assessments/paths during onboarding")
 	}
 
 	rec404 := httptest.NewRecorder()

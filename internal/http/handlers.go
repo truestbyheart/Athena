@@ -54,21 +54,32 @@ func (s *Server) handleHealthz(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 
 func (s *Server) handleOnboarding(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	user := s.currentUser(r)
-	var (
-		paths []domain.LearningPath
-		err   error
-	)
-	if user != nil {
-		paths, err = s.repo.ListPathsByUser(r.Context(), user.ID)
-	} else {
-		paths, err = s.repo.ListAnonymousPaths(r.Context())
+	wantsNew := r.URL.Query().Get("new") == "1" || strings.EqualFold(r.URL.Query().Get("new"), "true")
+
+	if user != nil && !wantsNew {
+		paths, err := s.repo.ListPathsByUser(r.Context(), user.ID)
+		if err != nil {
+			slog.Error("list paths for onboarding", "err", err)
+			stdhttp.Error(w, "failed to load learning paths", stdhttp.StatusInternalServerError)
+			return
+		}
+		if len(paths) > 0 {
+			stdhttp.Redirect(w, r, "/dashboard/"+paths[0].ID, stdhttp.StatusSeeOther)
+			return
+		}
+		if latestExam, err := s.repo.LatestExamByUser(r.Context(), user.ID); err == nil && latestExam.ID != "" {
+			if latestExam.Status == domain.ExamStatusGraded {
+				stdhttp.Redirect(w, r, "/exams/"+latestExam.ID+"/results", stdhttp.StatusSeeOther)
+				return
+			}
+			stdhttp.Redirect(w, r, "/exams/"+latestExam.ID, stdhttp.StatusSeeOther)
+			return
+		} else if err != nil && !errors.Is(err, repo.ErrNotFound) {
+			slog.Warn("check latest exam for onboarding redirect", "user_id", user.ID, "err", err)
+		}
 	}
-	if err != nil {
-		slog.Error("list paths for onboarding", "err", err)
-		stdhttp.Error(w, "failed to load learning paths", stdhttp.StatusInternalServerError)
-		return
-	}
-	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.OnboardingPageForUser(user, s.graph.All(), paths))
+
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.OnboardingPageForUser(user, s.graph.All(), nil))
 }
 
 func (s *Server) handleGeneratePath(w stdhttp.ResponseWriter, r *stdhttp.Request) {

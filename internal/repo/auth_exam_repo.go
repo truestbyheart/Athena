@@ -186,6 +186,31 @@ ORDER BY lp.updated_at DESC, lp.id ASC;
 	return paths, nil
 }
 
+// LatestExamByUser returns the most recently updated DiagnosticExam owned by userID.
+func (r *Repo) LatestExamByUser(ctx context.Context, userID string) (domain.DiagnosticExam, error) {
+	const q = `
+SELECT id, status
+FROM diagnostic_exams
+WHERE user_id = ?
+ORDER BY updated_at DESC, id ASC
+LIMIT 1;
+`
+	var (
+		id     string
+		status string
+	)
+	if err := r.db.QueryRowContext(ctx, q, userID).Scan(&id, &status); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.DiagnosticExam{}, ErrNotFound
+		}
+		return domain.DiagnosticExam{}, fmt.Errorf("latest exam for user %s: %w", userID, err)
+	}
+	return domain.DiagnosticExam{
+		ID:     id,
+		Status: domain.ExamStatus(status),
+	}, nil
+}
+
 // ListAnonymousPaths returns only LearningPaths not owned by any signed-in user
 // (profiles with empty user_id or NULL profile_id).
 func (r *Repo) ListAnonymousPaths(ctx context.Context) (paths []domain.LearningPath, retErr error) {

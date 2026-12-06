@@ -42,11 +42,9 @@ templ OnboardingPage(skills []domain.SkillNode, existingPaths []domain.LearningP
 templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existingPaths []domain.LearningPath) {
 	@StitchDocument("Athena — Technical Assessment & Mastery", "bg-background text-on-background min-h-screen antialiased flex flex-col") {
 		@StitchTopNav(user, "onboarding")
-		<main class="max-w-7xl w-full mx-auto px-6 py-8">
-			<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-				<!-- 1. Left Main Column (8 columns) -->
-				<div class="lg:col-span-8 space-y-6">
-					<section class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+		<main class="max-w-4xl w-full mx-auto px-6 py-8">
+			<div class="space-y-6">
+				<section class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden">
 						<!-- 3-Step Horizontal Wizard Stepper -->
 						<nav aria-label="Onboarding steps" class="px-6 sm:px-8 py-6 bg-surface-container-low border-b border-outline-variant">
 							<ol id="wizard-stepper" class="flex items-center justify-between">
@@ -651,56 +649,10 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 									</div>
 								</div>
 							</div>
-						</form>
-					</section>
-					<!-- Live SSE Generation Area -->
-					<div id="generation-area" class="space-y-4"></div>
-				</div>
-				<!-- 2. Right Sticky Sidebar (4 columns) -->
-				<aside class="lg:col-span-4 lg:sticky lg:top-24 bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm p-6 space-y-5">
-					<div class="flex items-center justify-between gap-3">
-						<div>
-							<h2 class="font-headline-sm text-base font-semibold tracking-tight text-on-surface">Saved Assessments &amp; Paths</h2>
-							<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5">Recent Assessments &amp; Paths</p>
-						</div>
-						<div class="flex items-center gap-2">
-							<span class="rounded-full border border-primary-fixed bg-surface-container-low px-2.5 py-0.5 font-mono-code tabular-nums text-xs font-semibold text-primary">
-								{ strconv.Itoa(len(existingPaths)) }
-							</span>
-							<span class="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">bookmark</span>
-						</div>
-					</div>
-					if len(existingPaths) == 0 {
-						<div class="rounded-xl border border-dashed border-outline-variant bg-surface-container-low/50 p-4 font-body-sm text-[13px] leading-relaxed text-on-surface-variant">
-							No saved paths yet. Complete the 3-step setup to take a diagnostic exam or generate your first micro-sprint roadmap.
-						</div>
-					} else {
-						<div class="space-y-4">
-							for _, lp := range existingPaths {
-								{{ completedSteps, totalSteps, pct := pathProgress(lp) }}
-								<a
-									href={ templ.SafeURL(fmt.Sprintf("/dashboard/%s", lp.ID)) }
-									class="block p-4 rounded-xl border border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-low hover:border-primary-container transition-colors space-y-3"
-								>
-									<div class="flex items-start justify-between gap-2">
-										<div class="min-w-0">
-											<p class="font-label-lg text-sm font-semibold text-on-surface line-clamp-2">{ lp.CapstoneProject }</p>
-											<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5 font-mono-code tabular-nums">
-												{ strconv.Itoa(completedSteps) }/{ strconv.Itoa(totalSteps) } steps &middot; { strconv.Itoa(lp.TotalMins) } mins
-											</p>
-										</div>
-										<span class="font-mono-code text-[13px] tabular-nums font-semibold text-primary shrink-0">
-											{ strconv.Itoa(pct) }%
-										</span>
-									</div>
-									<div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
-										<div class="h-full rounded-full bg-primary-container transition-all" style={ fmt.Sprintf("width: %d%%;", pct) }></div>
-									</div>
-								</a>
-							}
-						</div>
-					}
-				</aside>
+					</form>
+				</section>
+				<!-- Live SSE Generation Area -->
+				<div id="generation-area" class="space-y-4"></div>
 			</div>
 		</main>
 		<script>
@@ -950,12 +902,21 @@ templ ExamReadyBanner(examID string) {
 			</div>
 		</div>
 		<a
+			id="auto-redirect-exam-link"
 			href={ templ.SafeURL(fmt.Sprintf("/exams/%s", examID)) }
 			class="inline-flex items-center gap-1.5 rounded-lg bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary shadow-sm hover:bg-primary transition-colors"
 		>
 			<span>Start Diagnostic Exam</span>
 			<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
 		</a>
+		<script>
+			(function () {
+				var link = document.getElementById("auto-redirect-exam-link");
+				if (link && link.getAttribute("href")) {
+					window.location.assign(link.getAttribute("href"));
+				}
+			})();
+		</script>
 	</div>
 }
 
@@ -1050,11 +1011,20 @@ templ StreamDoneBanner(pathID string) {
 			</div>
 		</div>
 		<a
+			id="auto-redirect-dashboard-link"
 			href={ templ.SafeURL(fmt.Sprintf("/dashboard/%s", pathID)) }
 			class="inline-flex items-center gap-1.5 rounded-lg bg-secondary px-4 py-2 text-xs font-semibold text-on-secondary shadow-sm hover:bg-on-secondary-fixed-variant transition-colors"
 		>
 			<span>Open Dashboard</span>
 			<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
 		</a>
+		<script>
+			(function () {
+				var link = document.getElementById("auto-redirect-dashboard-link");
+				if (link && link.getAttribute("href")) {
+					window.location.assign(link.getAttribute("href"));
+				}
+			})();
+		</script>
 	</div>
 }

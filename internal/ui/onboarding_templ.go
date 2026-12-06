@@ -102,14 +102,14 @@ func OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existin
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main class=\"max-w-7xl w-full mx-auto px-6 py-8\"><div class=\"grid grid-cols-1 lg:grid-cols-12 gap-6 items-start\"><!-- 1. Left Main Column (8 columns) --><div class=\"lg:col-span-8 space-y-6\"><section class=\"bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden\"><!-- 3-Step Horizontal Wizard Stepper --><nav aria-label=\"Onboarding steps\" class=\"px-6 sm:px-8 py-6 bg-surface-container-low border-b border-outline-variant\"><ol id=\"wizard-stepper\" class=\"flex items-center justify-between\"><!-- Step 1 --><li class=\"shrink-0\"><button type=\"button\" data-wizard-tab=\"1\" aria-current=\"step\" class=\"group flex items-center gap-3 text-left focus:outline-none\"><span data-step-badge=\"1\" class=\"w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 shadow-sm transition-colors\">1</span> <span class=\"hidden sm:block leading-tight\"><span data-step-kicker=\"1\" class=\"block font-label-sm text-[11px] font-semibold tracking-wider text-primary\">Step 1</span> <span data-step-title=\"1\" class=\"block font-label-lg text-sm font-semibold text-on-surface\">Profile &amp; Languages</span></span></button></li><!-- Connector 1 -> 2 --><li aria-hidden=\"true\" data-step-connector=\"1\" class=\"flex-1 h-0.5 mx-4 bg-outline-variant transition-colors\"></li><!-- Step 2 --><li class=\"shrink-0\"><button type=\"button\" data-wizard-tab=\"2\" class=\"group flex items-center gap-3 text-left focus:outline-none\"><span data-step-badge=\"2\" class=\"w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors\">2</span> <span class=\"hidden sm:block leading-tight\"><span data-step-kicker=\"2\" class=\"block font-label-sm text-[11px] font-semibold tracking-wider text-on-surface-variant group-hover:text-primary transition-colors\">Step 2</span> <span data-step-title=\"2\" class=\"block font-label-lg text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors\">Current Stack</span></span></button></li><!-- Connector 2 -> 3 --><li aria-hidden=\"true\" data-step-connector=\"2\" class=\"flex-1 h-0.5 mx-4 bg-outline-variant transition-colors\"></li><!-- Step 3 --><li class=\"shrink-0\"><button type=\"button\" data-wizard-tab=\"3\" class=\"group flex items-center gap-3 text-left focus:outline-none\"><span data-step-badge=\"3\" class=\"w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors\">3</span> <span class=\"hidden sm:block leading-tight\"><span data-step-kicker=\"3\" class=\"block font-label-sm text-[11px] font-semibold tracking-wider text-on-surface-variant group-hover:text-primary transition-colors\">Step 3</span> <span data-step-title=\"3\" class=\"block font-label-lg text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors\">Goal &amp; Exam Setup</span></span></button></li></ol></nav><!-- Wizard Form --><form id=\"onboarding-wizard-form\" hx-post=\"/api/exams/generate\" hx-target=\"#generation-area\" hx-swap=\"innerHTML\" hx-on::after-request=\"document.getElementById('generation-area')?.scrollIntoView({behavior:'smooth',block:'start'})\" class=\"p-6 sm:p-8 space-y-6\"><!-- Step 1: Profile & Languages --><div data-wizard-step=\"1\" class=\"space-y-6\"><div><h1 class=\"font-headline-lg text-2xl font-semibold tracking-tight text-on-surface\">Profile &amp; Languages</h1><p class=\"font-body-md text-sm text-on-surface-variant mt-1\">Build Your Delta Learning Path — calibrate diagnostic question depth to your real engineering background.</p></div><div class=\"grid grid-cols-1 sm:grid-cols-2 gap-5\"><div><label for=\"name\" class=\"block font-label-lg text-sm font-medium text-on-surface mb-2\">Full Name</label> <input id=\"name\" type=\"text\" name=\"name\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main class=\"max-w-4xl w-full mx-auto px-6 py-8\"><div class=\"space-y-6\"><section class=\"bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden\"><!-- 3-Step Horizontal Wizard Stepper --><nav aria-label=\"Onboarding steps\" class=\"px-6 sm:px-8 py-6 bg-surface-container-low border-b border-outline-variant\"><ol id=\"wizard-stepper\" class=\"flex items-center justify-between\"><!-- Step 1 --><li class=\"shrink-0\"><button type=\"button\" data-wizard-tab=\"1\" aria-current=\"step\" class=\"group flex items-center gap-3 text-left focus:outline-none\"><span data-step-badge=\"1\" class=\"w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 shadow-sm transition-colors\">1</span> <span class=\"hidden sm:block leading-tight\"><span data-step-kicker=\"1\" class=\"block font-label-sm text-[11px] font-semibold tracking-wider text-primary\">Step 1</span> <span data-step-title=\"1\" class=\"block font-label-lg text-sm font-semibold text-on-surface\">Profile &amp; Languages</span></span></button></li><!-- Connector 1 -> 2 --><li aria-hidden=\"true\" data-step-connector=\"1\" class=\"flex-1 h-0.5 mx-4 bg-outline-variant transition-colors\"></li><!-- Step 2 --><li class=\"shrink-0\"><button type=\"button\" data-wizard-tab=\"2\" class=\"group flex items-center gap-3 text-left focus:outline-none\"><span data-step-badge=\"2\" class=\"w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors\">2</span> <span class=\"hidden sm:block leading-tight\"><span data-step-kicker=\"2\" class=\"block font-label-sm text-[11px] font-semibold tracking-wider text-on-surface-variant group-hover:text-primary transition-colors\">Step 2</span> <span data-step-title=\"2\" class=\"block font-label-lg text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors\">Current Stack</span></span></button></li><!-- Connector 2 -> 3 --><li aria-hidden=\"true\" data-step-connector=\"2\" class=\"flex-1 h-0.5 mx-4 bg-outline-variant transition-colors\"></li><!-- Step 3 --><li class=\"shrink-0\"><button type=\"button\" data-wizard-tab=\"3\" class=\"group flex items-center gap-3 text-left focus:outline-none\"><span data-step-badge=\"3\" class=\"w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors\">3</span> <span class=\"hidden sm:block leading-tight\"><span data-step-kicker=\"3\" class=\"block font-label-sm text-[11px] font-semibold tracking-wider text-on-surface-variant group-hover:text-primary transition-colors\">Step 3</span> <span data-step-title=\"3\" class=\"block font-label-lg text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors\">Goal &amp; Exam Setup</span></span></button></li></ol></nav><!-- Wizard Form --><form id=\"onboarding-wizard-form\" hx-post=\"/api/exams/generate\" hx-target=\"#generation-area\" hx-swap=\"innerHTML\" hx-on::after-request=\"document.getElementById('generation-area')?.scrollIntoView({behavior:'smooth',block:'start'})\" class=\"p-6 sm:p-8 space-y-6\"><!-- Step 1: Profile & Languages --><div data-wizard-step=\"1\" class=\"space-y-6\"><div><h1 class=\"font-headline-lg text-2xl font-semibold tracking-tight text-on-surface\">Profile &amp; Languages</h1><p class=\"font-body-md text-sm text-on-surface-variant mt-1\">Build Your Delta Learning Path — calibrate diagnostic question depth to your real engineering background.</p></div><div class=\"grid grid-cols-1 sm:grid-cols-2 gap-5\"><div><label for=\"name\" class=\"block font-label-lg text-sm font-medium text-on-surface mb-2\">Full Name</label> <input id=\"name\" type=\"text\" name=\"name\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(userName(user)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 143, Col: 33}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 141, Col: 33}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 			if templ_7745c5c3_Err != nil {
@@ -122,7 +122,7 @@ func OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existin
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(userEmail(user)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 156, Col: 34}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 154, Col: 34}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 			if templ_7745c5c3_Err != nil {
@@ -140,7 +140,7 @@ func OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existin
 				var templ_7745c5c3_Var6 string
 				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(skills)))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 422, Col: 39}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 420, Col: 39}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 				if templ_7745c5c3_Err != nil {
@@ -158,7 +158,7 @@ func OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existin
 					var templ_7745c5c3_Var7 string
 					templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(skill.Name).Resolve(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 427, Col: 70}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 425, Col: 70}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
 					if templ_7745c5c3_Err != nil {
@@ -171,7 +171,7 @@ func OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existin
 					var templ_7745c5c3_Var8 string
 					templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(skill.Name).Resolve(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 431, Col: 32}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 429, Col: 32}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
 					if templ_7745c5c3_Err != nil {
@@ -184,7 +184,7 @@ func OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existin
 					var templ_7745c5c3_Var9 string
 					templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(skill.Name)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 435, Col: 49}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 433, Col: 49}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 					if templ_7745c5c3_Err != nil {
@@ -212,7 +212,7 @@ func OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existin
 				var templ_7745c5c3_Var10 string
 				templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(skill.Name).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 522, Col: 38}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 520, Col: 38}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 				if templ_7745c5c3_Err != nil {
@@ -223,137 +223,7 @@ func OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existin
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</datalist></div><!-- Specific Project Goal --><div class=\"md:col-span-8\"><label for=\"target_goal\" class=\"block font-label-lg text-sm font-medium text-on-surface mb-2\">Specific Project Goal <span class=\"text-on-surface-variant font-normal\">(optional)</span></label> <input id=\"target_goal\" type=\"text\" name=\"target_goal\" placeholder=\"Build concurrent Go HTTP services with SQLite\" class=\"w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed\"></div></div><!-- 3-Card Certification Exam Duration Selector --><div><span class=\"block font-label-lg text-sm font-medium text-on-surface mb-3\">Certification Exam Duration</span><div class=\"grid grid-cols-1 md:grid-cols-3 gap-4\" id=\"duration-selector\"><!-- Option 1: 30 min --><label class=\"relative cursor-pointer block\"><input type=\"radio\" name=\"exam_duration_mins\" value=\"30\" class=\"peer sr-only\"><div class=\"h-full text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3\"><div class=\"flex items-center justify-between w-full\"><span class=\"dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface\">30 min</span> <span class=\"dur-timer material-symbols-outlined text-on-surface-variant text-[20px]\" aria-hidden=\"true\">timer</span> <span class=\"dur-check hidden material-symbols-outlined text-primary text-[20px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span></div><div><p class=\"dur-title font-label-lg text-sm font-medium text-on-surface\">Quick Check</p><p class=\"font-body-sm text-[13px] text-on-surface-variant mt-0.5\">6 Questions</p></div></div></label><!-- Option 2: 60 min (Default Checked) --><label class=\"relative cursor-pointer block\"><input type=\"radio\" name=\"exam_duration_mins\" value=\"60\" checked class=\"peer sr-only\"><div class=\"h-full text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3\"><div class=\"flex items-center justify-between w-full\"><span class=\"dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface\">60 min</span> <span class=\"dur-timer material-symbols-outlined text-on-surface-variant text-[20px]\" aria-hidden=\"true\">timer</span> <span class=\"dur-check hidden material-symbols-outlined text-primary text-[20px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span></div><div><p class=\"dur-title font-label-lg text-sm font-medium text-on-surface\">Standard Assessment</p><p class=\"font-body-sm text-[13px] text-on-surface-variant mt-0.5\">9 Questions</p></div></div></label><!-- Option 3: 90 min --><label class=\"relative cursor-pointer block\"><input type=\"radio\" name=\"exam_duration_mins\" value=\"90\" class=\"peer sr-only\"><div class=\"h-full text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3\"><div class=\"flex items-center justify-between w-full\"><span class=\"dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface\">90 min</span> <span class=\"dur-timer material-symbols-outlined text-on-surface-variant text-[20px]\" aria-hidden=\"true\">timer</span> <span class=\"dur-check hidden material-symbols-outlined text-primary text-[20px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span></div><div><p class=\"dur-title font-label-lg text-sm font-medium text-on-surface\">Deep Certification</p><p class=\"font-body-sm text-[13px] text-on-surface-variant mt-0.5\">12 Questions &middot; MCQ, Coding &amp; Audio</p></div></div></label></div></div><!-- Optional Target Docs --><div><label for=\"target_docs\" class=\"block font-label-lg text-sm font-medium text-on-surface mb-2\">Target Docs / RFC / Repo URL <span class=\"text-on-surface-variant font-normal\">(optional)</span></label> <textarea id=\"target_docs\" name=\"target_docs\" rows=\"3\" placeholder=\"Paste documentation URLs, architecture notes, or specific APIs you need to ship with...\" class=\"w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed\"></textarea></div><!-- Footer Actions --><div class=\"pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-4\"><button type=\"button\" data-wizard-goto=\"2\" class=\"inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low font-label-lg text-sm font-medium text-on-surface transition-colors\"><span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">arrow_back</span> <span>Back</span></button><div class=\"flex flex-wrap items-center justify-end gap-3\"><button type=\"button\" hx-post=\"/api/paths/generate\" hx-target=\"#generation-area\" hx-swap=\"innerHTML\" hx-include=\"closest form\" class=\"inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low hover:border-primary-container hover:text-primary font-label-lg text-sm font-medium text-on-surface transition-colors\"><span>Skip Exam &amp; Generate Path Directly</span></button> <button type=\"submit\" id=\"start-exam-btn\" class=\"inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95\"><span>Take AI Diagnostic Exam</span> <span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">arrow_forward</span></button></div></div></div></form></section><!-- Live SSE Generation Area --><div id=\"generation-area\" class=\"space-y-4\"></div></div><!-- 2. Right Sticky Sidebar (4 columns) --><aside class=\"lg:col-span-4 lg:sticky lg:top-24 bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm p-6 space-y-5\"><div class=\"flex items-center justify-between gap-3\"><div><h2 class=\"font-headline-sm text-base font-semibold tracking-tight text-on-surface\">Saved Assessments &amp; Paths</h2><p class=\"font-body-sm text-[13px] text-on-surface-variant mt-0.5\">Recent Assessments &amp; Paths</p></div><div class=\"flex items-center gap-2\"><span class=\"rounded-full border border-primary-fixed bg-surface-container-low px-2.5 py-0.5 font-mono-code tabular-nums text-xs font-semibold text-primary\">")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var11 string
-			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(existingPaths)))
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 668, Col: 42}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</span> <span class=\"material-symbols-outlined text-on-surface-variant text-[20px]\" aria-hidden=\"true\">bookmark</span></div></div>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			if len(existingPaths) == 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<div class=\"rounded-xl border border-dashed border-outline-variant bg-surface-container-low/50 p-4 font-body-sm text-[13px] leading-relaxed text-on-surface-variant\">No saved paths yet. Complete the 3-step setup to take a diagnostic exam or generate your first micro-sprint roadmap.</div>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<div class=\"space-y-4\">")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				for _, lp := range existingPaths {
-					completedSteps, totalSteps, pct := pathProgress(lp)
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<a href=\"")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var12 string
-					templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/dashboard/%s", lp.ID))).ResolveURL(ctx)
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 682, Col: 66}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "\" class=\"block p-4 rounded-xl border border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-low hover:border-primary-container transition-colors space-y-3\"><div class=\"flex items-start justify-between gap-2\"><div class=\"min-w-0\"><p class=\"font-label-lg text-sm font-semibold text-on-surface line-clamp-2\">")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var13 string
-					templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(lp.CapstoneProject)
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 687, Col: 107}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "</p><p class=\"font-body-sm text-[13px] text-on-surface-variant mt-0.5 font-mono-code tabular-nums\">")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var14 string
-					templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(completedSteps))
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 689, Col: 42}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "/")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var15 string
-					templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(totalSteps))
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 689, Col: 71}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, " steps &middot; ")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var16 string
-					templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(lp.TotalMins))
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 689, Col: 117}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, " mins</p></div><span class=\"font-mono-code text-[13px] tabular-nums font-semibold text-primary shrink-0\">")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var17 string
-					templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(pct))
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 693, Col: 30}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "%</span></div><div class=\"w-full h-2 rounded-full bg-surface-container-high overflow-hidden\"><div class=\"h-full rounded-full bg-primary-container transition-all\" style=\"")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var18 string
-					templ_7745c5c3_Var18, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(fmt.Sprintf("width: %d%%;", pct))
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 697, Col: 119}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var18))
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "\"></div></div></a>")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</div>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</aside></div></main><script>\n\t\t\t(function () {\n\t\t\t\tvar wizardForm = document.getElementById(\"onboarding-wizard-form\");\n\t\t\t\tvar stepPanels = Array.prototype.slice.call(document.querySelectorAll(\"[data-wizard-step]\"));\n\t\t\t\tvar stepTabs = Array.prototype.slice.call(document.querySelectorAll(\"[data-wizard-tab]\"));\n\t\t\t\tvar connector1 = document.querySelector('[data-step-connector=\"1\"]');\n\t\t\t\tvar connector2 = document.querySelector('[data-step-connector=\"2\"]');\n\t\t\t\tvar summaryEl = document.getElementById(\"wizard-profile-summary\");\n\t\t\t\tvar currentStep = 1;\n\n\t\t\t\tfunction updateProfileSummary() {\n\t\t\t\t\tif (!summaryEl || !wizardForm) return;\n\t\t\t\t\tvar parts = [];\n\t\t\t\t\tvar yrsEl = wizardForm.querySelector('input[name=\"experience_years\"]');\n\t\t\t\t\tif (yrsEl && yrsEl.value !== \"\") {\n\t\t\t\t\t\tparts.push(yrsEl.value + \" yrs experience\");\n\t\t\t\t\t}\n\t\t\t\t\tvar langNames = wizardForm.querySelectorAll('input[name=\"lang_exp_name\"]');\n\t\t\t\t\tvar langYears = wizardForm.querySelectorAll('input[name=\"lang_exp_years\"]');\n\t\t\t\t\tvar langs = [];\n\t\t\t\t\tfor (var i = 0; i < langNames.length; i++) {\n\t\t\t\t\t\tvar lname = (langNames[i].value || \"\").trim();\n\t\t\t\t\t\tif (!lname) continue;\n\t\t\t\t\t\tvar lyr = langYears[i] ? (langYears[i].value || \"\").trim() : \"\";\n\t\t\t\t\t\tlangs.push(lyr ? (lname + \" (\" + lyr + \"y)\") : lname);\n\t\t\t\t\t}\n\t\t\t\t\tif (langs.length > 0) {\n\t\t\t\t\t\tparts.push(langs.slice(0, 3).join(\", \"));\n\t\t\t\t\t}\n\t\t\t\t\tvar focusEl = wizardForm.querySelector('select[name=\"focus_field\"]');\n\t\t\t\t\tif (focusEl && focusEl.value) {\n\t\t\t\t\t\tparts.push(focusEl.value);\n\t\t\t\t\t}\n\t\t\t\t\tsummaryEl.textContent = parts.length > 0 ? parts.join(\" \\u00b7 \") : \"Profile configured\";\n\t\t\t\t}\n\n\t\t\t\tfunction setWizardStep(targetStep) {\n\t\t\t\t\tvar n = parseInt(targetStep, 10);\n\t\t\t\t\tif (isNaN(n) || n < 1 || n > stepPanels.length) return;\n\t\t\t\t\tcurrentStep = n;\n\n\t\t\t\t\tstepPanels.forEach(function (panel) {\n\t\t\t\t\t\tvar idx = parseInt(panel.getAttribute(\"data-wizard-step\"), 10);\n\t\t\t\t\t\tpanel.classList.toggle(\"hidden\", idx !== currentStep);\n\t\t\t\t\t});\n\n\t\t\t\t\tif (currentStep === 3) {\n\t\t\t\t\t\tupdateProfileSummary();\n\t\t\t\t\t}\n\n\t\t\t\t\tif (connector1) {\n\t\t\t\t\t\tvar c1Color = currentStep > 2 ? \"bg-secondary\" : (currentStep === 2 ? \"bg-primary-container\" : \"bg-outline-variant\");\n\t\t\t\t\t\tconnector1.className = \"flex-1 h-0.5 mx-4 transition-colors \" + c1Color;\n\t\t\t\t\t}\n\t\t\t\t\tif (connector2) {\n\t\t\t\t\t\tvar c2Color = currentStep > 2 ? \"bg-primary-container\" : \"bg-outline-variant\";\n\t\t\t\t\t\tconnector2.className = \"flex-1 h-0.5 mx-4 transition-colors \" + c2Color;\n\t\t\t\t\t}\n\n\t\t\t\t\tstepTabs.forEach(function (tab) {\n\t\t\t\t\t\tvar idx = parseInt(tab.getAttribute(\"data-wizard-tab\"), 10);\n\t\t\t\t\t\tvar badge = tab.querySelector(\"[data-step-badge]\");\n\t\t\t\t\t\tvar kicker = tab.querySelector(\"[data-step-kicker]\");\n\t\t\t\t\t\tvar title = tab.querySelector(\"[data-step-title]\");\n\n\t\t\t\t\t\tif (idx === currentStep) {\n\t\t\t\t\t\t\ttab.setAttribute(\"aria-current\", \"step\");\n\t\t\t\t\t\t\tif (badge) {\n\t\t\t\t\t\t\t\tbadge.className = \"w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 shadow-sm transition-colors\";\n\t\t\t\t\t\t\t\tbadge.textContent = String(idx);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (kicker) {\n\t\t\t\t\t\t\t\tkicker.className = \"block font-label-sm text-[11px] font-semibold tracking-wider text-primary\";\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (title) {\n\t\t\t\t\t\t\t\ttitle.className = \"block font-label-lg text-sm font-semibold text-on-surface\";\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t} else if (idx < currentStep) {\n\t\t\t\t\t\t\ttab.removeAttribute(\"aria-current\");\n\t\t\t\t\t\t\tif (badge) {\n\t\t\t\t\t\t\t\tbadge.className = \"w-8 h-8 rounded-full bg-secondary text-on-secondary flex items-center justify-center shrink-0 transition-colors\";\n\t\t\t\t\t\t\t\tbadge.innerHTML = '<span class=\"material-symbols-outlined text-[18px]\" style=\"font-variation-settings: \\'FILL\\' 1;\" aria-hidden=\"true\">check</span>';\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (kicker) {\n\t\t\t\t\t\t\t\tkicker.className = \"block font-label-sm text-[11px] font-semibold tracking-wider text-secondary\";\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (title) {\n\t\t\t\t\t\t\t\ttitle.className = \"block font-label-lg text-sm font-medium text-on-surface\";\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\ttab.removeAttribute(\"aria-current\");\n\t\t\t\t\t\t\tif (badge) {\n\t\t\t\t\t\t\t\tbadge.className = \"w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors\";\n\t\t\t\t\t\t\t\tbadge.textContent = String(idx);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (kicker) {\n\t\t\t\t\t\t\t\tkicker.className = \"block font-label-sm text-[11px] font-semibold tracking-wider text-on-surface-variant group-hover:text-primary transition-colors\";\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (title) {\n\t\t\t\t\t\t\t\ttitle.className = \"block font-label-lg text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors\";\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tstepTabs.forEach(function (tab) {\n\t\t\t\t\ttab.addEventListener(\"click\", function () {\n\t\t\t\t\t\tsetWizardStep(tab.getAttribute(\"data-wizard-tab\"));\n\t\t\t\t\t});\n\t\t\t\t});\n\n\t\t\t\tif (wizardForm) {\n\t\t\t\t\twizardForm.addEventListener(\"click\", function (ev) {\n\t\t\t\t\t\tvar btn = ev.target.closest(\"[data-wizard-goto]\");\n\t\t\t\t\t\tif (!btn) return;\n\t\t\t\t\t\tsetWizardStep(btn.getAttribute(\"data-wizard-goto\"));\n\t\t\t\t\t});\n\t\t\t\t\twizardForm.addEventListener(\"invalid\", function (ev) {\n\t\t\t\t\t\tvar panel = ev.target.closest(\"[data-wizard-step]\");\n\t\t\t\t\t\tif (panel) {\n\t\t\t\t\t\t\tsetWizardStep(panel.getAttribute(\"data-wizard-step\"));\n\t\t\t\t\t\t}\n\t\t\t\t\t}, true);\n\t\t\t\t}\n\n\t\t\t\tvar addBtn = document.getElementById(\"add-lang-exp-btn\");\n\t\t\t\tvar rows = document.getElementById(\"lang-exp-rows\");\n\t\t\t\tvar tpl = document.getElementById(\"lang-exp-row-template\");\n\t\t\t\tif (addBtn && rows && tpl) {\n\t\t\t\t\taddBtn.addEventListener(\"click\", function () {\n\t\t\t\t\t\tvar frag = tpl.content.cloneNode(true);\n\t\t\t\t\t\trows.appendChild(frag);\n\t\t\t\t\t\tvar inputs = rows.querySelectorAll('input[name=\"lang_exp_name\"]');\n\t\t\t\t\t\tif (inputs.length > 0) {\n\t\t\t\t\t\t\tinputs[inputs.length - 1].focus();\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t\trows.addEventListener(\"click\", function (ev) {\n\t\t\t\t\t\tvar btn = ev.target.closest('[data-remove-lang-row=\"true\"]');\n\t\t\t\t\t\tif (!btn) return;\n\t\t\t\t\t\tvar row = btn.closest(\".lang-exp-row\");\n\t\t\t\t\t\tif (!row) return;\n\t\t\t\t\t\tif (rows.querySelectorAll(\".lang-exp-row\").length > 1) {\n\t\t\t\t\t\t\trow.remove();\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\trow.querySelectorAll(\"input\").forEach(function (inp) {\n\t\t\t\t\t\t\t\tinp.value = inp.type === \"number\" ? \"0\" : \"\";\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tvar filterInput = document.getElementById(\"skill-filter-input\");\n\t\t\t\tvar chipGrid = document.getElementById(\"skill-chip-grid\");\n\t\t\t\tvar countBadge = document.getElementById(\"skill-filter-count\");\n\t\t\t\tvar emptyMsg = document.getElementById(\"skill-filter-empty\");\n\t\t\t\tif (filterInput && chipGrid) {\n\t\t\t\t\tvar chips = Array.prototype.slice.call(chipGrid.querySelectorAll('[data-skill-chip=\"true\"]'));\n\t\t\t\t\tvar totalCount = chips.length;\n\t\t\t\t\tfilterInput.addEventListener(\"input\", function () {\n\t\t\t\t\t\tvar q = (filterInput.value || \"\").trim().toLowerCase();\n\t\t\t\t\t\tvar shown = 0;\n\t\t\t\t\t\tchips.forEach(function (chip) {\n\t\t\t\t\t\t\tvar name = (chip.getAttribute(\"data-skill-name\") || \"\").toLowerCase();\n\t\t\t\t\t\t\tvar match = q === \"\" || name.indexOf(q) !== -1;\n\t\t\t\t\t\t\tchip.classList.toggle(\"hidden\", !match);\n\t\t\t\t\t\t\tif (match) shown++;\n\t\t\t\t\t\t});\n\t\t\t\t\t\tif (countBadge) {\n\t\t\t\t\t\t\tcountBadge.textContent = q === \"\" ? (totalCount + \" skills\") : (shown + \" / \" + totalCount);\n\t\t\t\t\t\t}\n\t\t\t\t\t\tif (emptyMsg) {\n\t\t\t\t\t\t\temptyMsg.classList.toggle(\"hidden\", shown > 0);\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t})();\n\t\t</script>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</datalist></div><!-- Specific Project Goal --><div class=\"md:col-span-8\"><label for=\"target_goal\" class=\"block font-label-lg text-sm font-medium text-on-surface mb-2\">Specific Project Goal <span class=\"text-on-surface-variant font-normal\">(optional)</span></label> <input id=\"target_goal\" type=\"text\" name=\"target_goal\" placeholder=\"Build concurrent Go HTTP services with SQLite\" class=\"w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed\"></div></div><!-- 3-Card Certification Exam Duration Selector --><div><span class=\"block font-label-lg text-sm font-medium text-on-surface mb-3\">Certification Exam Duration</span><div class=\"grid grid-cols-1 md:grid-cols-3 gap-4\" id=\"duration-selector\"><!-- Option 1: 30 min --><label class=\"relative cursor-pointer block\"><input type=\"radio\" name=\"exam_duration_mins\" value=\"30\" class=\"peer sr-only\"><div class=\"h-full text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3\"><div class=\"flex items-center justify-between w-full\"><span class=\"dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface\">30 min</span> <span class=\"dur-timer material-symbols-outlined text-on-surface-variant text-[20px]\" aria-hidden=\"true\">timer</span> <span class=\"dur-check hidden material-symbols-outlined text-primary text-[20px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span></div><div><p class=\"dur-title font-label-lg text-sm font-medium text-on-surface\">Quick Check</p><p class=\"font-body-sm text-[13px] text-on-surface-variant mt-0.5\">6 Questions</p></div></div></label><!-- Option 2: 60 min (Default Checked) --><label class=\"relative cursor-pointer block\"><input type=\"radio\" name=\"exam_duration_mins\" value=\"60\" checked class=\"peer sr-only\"><div class=\"h-full text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3\"><div class=\"flex items-center justify-between w-full\"><span class=\"dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface\">60 min</span> <span class=\"dur-timer material-symbols-outlined text-on-surface-variant text-[20px]\" aria-hidden=\"true\">timer</span> <span class=\"dur-check hidden material-symbols-outlined text-primary text-[20px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span></div><div><p class=\"dur-title font-label-lg text-sm font-medium text-on-surface\">Standard Assessment</p><p class=\"font-body-sm text-[13px] text-on-surface-variant mt-0.5\">9 Questions</p></div></div></label><!-- Option 3: 90 min --><label class=\"relative cursor-pointer block\"><input type=\"radio\" name=\"exam_duration_mins\" value=\"90\" class=\"peer sr-only\"><div class=\"h-full text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3\"><div class=\"flex items-center justify-between w-full\"><span class=\"dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface\">90 min</span> <span class=\"dur-timer material-symbols-outlined text-on-surface-variant text-[20px]\" aria-hidden=\"true\">timer</span> <span class=\"dur-check hidden material-symbols-outlined text-primary text-[20px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span></div><div><p class=\"dur-title font-label-lg text-sm font-medium text-on-surface\">Deep Certification</p><p class=\"font-body-sm text-[13px] text-on-surface-variant mt-0.5\">12 Questions &middot; MCQ, Coding &amp; Audio</p></div></div></label></div></div><!-- Optional Target Docs --><div><label for=\"target_docs\" class=\"block font-label-lg text-sm font-medium text-on-surface mb-2\">Target Docs / RFC / Repo URL <span class=\"text-on-surface-variant font-normal\">(optional)</span></label> <textarea id=\"target_docs\" name=\"target_docs\" rows=\"3\" placeholder=\"Paste documentation URLs, architecture notes, or specific APIs you need to ship with...\" class=\"w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed\"></textarea></div><!-- Footer Actions --><div class=\"pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-4\"><button type=\"button\" data-wizard-goto=\"2\" class=\"inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low font-label-lg text-sm font-medium text-on-surface transition-colors\"><span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">arrow_back</span> <span>Back</span></button><div class=\"flex flex-wrap items-center justify-end gap-3\"><button type=\"button\" hx-post=\"/api/paths/generate\" hx-target=\"#generation-area\" hx-swap=\"innerHTML\" hx-include=\"closest form\" class=\"inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low hover:border-primary-container hover:text-primary font-label-lg text-sm font-medium text-on-surface transition-colors\"><span>Skip Exam &amp; Generate Path Directly</span></button> <button type=\"submit\" id=\"start-exam-btn\" class=\"inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95\"><span>Take AI Diagnostic Exam</span> <span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">arrow_forward</span></button></div></div></div></form></section><!-- Live SSE Generation Area --><div id=\"generation-area\" class=\"space-y-4\"></div></div></main><script>\n\t\t\t(function () {\n\t\t\t\tvar wizardForm = document.getElementById(\"onboarding-wizard-form\");\n\t\t\t\tvar stepPanels = Array.prototype.slice.call(document.querySelectorAll(\"[data-wizard-step]\"));\n\t\t\t\tvar stepTabs = Array.prototype.slice.call(document.querySelectorAll(\"[data-wizard-tab]\"));\n\t\t\t\tvar connector1 = document.querySelector('[data-step-connector=\"1\"]');\n\t\t\t\tvar connector2 = document.querySelector('[data-step-connector=\"2\"]');\n\t\t\t\tvar summaryEl = document.getElementById(\"wizard-profile-summary\");\n\t\t\t\tvar currentStep = 1;\n\n\t\t\t\tfunction updateProfileSummary() {\n\t\t\t\t\tif (!summaryEl || !wizardForm) return;\n\t\t\t\t\tvar parts = [];\n\t\t\t\t\tvar yrsEl = wizardForm.querySelector('input[name=\"experience_years\"]');\n\t\t\t\t\tif (yrsEl && yrsEl.value !== \"\") {\n\t\t\t\t\t\tparts.push(yrsEl.value + \" yrs experience\");\n\t\t\t\t\t}\n\t\t\t\t\tvar langNames = wizardForm.querySelectorAll('input[name=\"lang_exp_name\"]');\n\t\t\t\t\tvar langYears = wizardForm.querySelectorAll('input[name=\"lang_exp_years\"]');\n\t\t\t\t\tvar langs = [];\n\t\t\t\t\tfor (var i = 0; i < langNames.length; i++) {\n\t\t\t\t\t\tvar lname = (langNames[i].value || \"\").trim();\n\t\t\t\t\t\tif (!lname) continue;\n\t\t\t\t\t\tvar lyr = langYears[i] ? (langYears[i].value || \"\").trim() : \"\";\n\t\t\t\t\t\tlangs.push(lyr ? (lname + \" (\" + lyr + \"y)\") : lname);\n\t\t\t\t\t}\n\t\t\t\t\tif (langs.length > 0) {\n\t\t\t\t\t\tparts.push(langs.slice(0, 3).join(\", \"));\n\t\t\t\t\t}\n\t\t\t\t\tvar focusEl = wizardForm.querySelector('select[name=\"focus_field\"]');\n\t\t\t\t\tif (focusEl && focusEl.value) {\n\t\t\t\t\t\tparts.push(focusEl.value);\n\t\t\t\t\t}\n\t\t\t\t\tsummaryEl.textContent = parts.length > 0 ? parts.join(\" \\u00b7 \") : \"Profile configured\";\n\t\t\t\t}\n\n\t\t\t\tfunction setWizardStep(targetStep) {\n\t\t\t\t\tvar n = parseInt(targetStep, 10);\n\t\t\t\t\tif (isNaN(n) || n < 1 || n > stepPanels.length) return;\n\t\t\t\t\tcurrentStep = n;\n\n\t\t\t\t\tstepPanels.forEach(function (panel) {\n\t\t\t\t\t\tvar idx = parseInt(panel.getAttribute(\"data-wizard-step\"), 10);\n\t\t\t\t\t\tpanel.classList.toggle(\"hidden\", idx !== currentStep);\n\t\t\t\t\t});\n\n\t\t\t\t\tif (currentStep === 3) {\n\t\t\t\t\t\tupdateProfileSummary();\n\t\t\t\t\t}\n\n\t\t\t\t\tif (connector1) {\n\t\t\t\t\t\tvar c1Color = currentStep > 2 ? \"bg-secondary\" : (currentStep === 2 ? \"bg-primary-container\" : \"bg-outline-variant\");\n\t\t\t\t\t\tconnector1.className = \"flex-1 h-0.5 mx-4 transition-colors \" + c1Color;\n\t\t\t\t\t}\n\t\t\t\t\tif (connector2) {\n\t\t\t\t\t\tvar c2Color = currentStep > 2 ? \"bg-primary-container\" : \"bg-outline-variant\";\n\t\t\t\t\t\tconnector2.className = \"flex-1 h-0.5 mx-4 transition-colors \" + c2Color;\n\t\t\t\t\t}\n\n\t\t\t\t\tstepTabs.forEach(function (tab) {\n\t\t\t\t\t\tvar idx = parseInt(tab.getAttribute(\"data-wizard-tab\"), 10);\n\t\t\t\t\t\tvar badge = tab.querySelector(\"[data-step-badge]\");\n\t\t\t\t\t\tvar kicker = tab.querySelector(\"[data-step-kicker]\");\n\t\t\t\t\t\tvar title = tab.querySelector(\"[data-step-title]\");\n\n\t\t\t\t\t\tif (idx === currentStep) {\n\t\t\t\t\t\t\ttab.setAttribute(\"aria-current\", \"step\");\n\t\t\t\t\t\t\tif (badge) {\n\t\t\t\t\t\t\t\tbadge.className = \"w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 shadow-sm transition-colors\";\n\t\t\t\t\t\t\t\tbadge.textContent = String(idx);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (kicker) {\n\t\t\t\t\t\t\t\tkicker.className = \"block font-label-sm text-[11px] font-semibold tracking-wider text-primary\";\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (title) {\n\t\t\t\t\t\t\t\ttitle.className = \"block font-label-lg text-sm font-semibold text-on-surface\";\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t} else if (idx < currentStep) {\n\t\t\t\t\t\t\ttab.removeAttribute(\"aria-current\");\n\t\t\t\t\t\t\tif (badge) {\n\t\t\t\t\t\t\t\tbadge.className = \"w-8 h-8 rounded-full bg-secondary text-on-secondary flex items-center justify-center shrink-0 transition-colors\";\n\t\t\t\t\t\t\t\tbadge.innerHTML = '<span class=\"material-symbols-outlined text-[18px]\" style=\"font-variation-settings: \\'FILL\\' 1;\" aria-hidden=\"true\">check</span>';\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (kicker) {\n\t\t\t\t\t\t\t\tkicker.className = \"block font-label-sm text-[11px] font-semibold tracking-wider text-secondary\";\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (title) {\n\t\t\t\t\t\t\t\ttitle.className = \"block font-label-lg text-sm font-medium text-on-surface\";\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\ttab.removeAttribute(\"aria-current\");\n\t\t\t\t\t\t\tif (badge) {\n\t\t\t\t\t\t\t\tbadge.className = \"w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors\";\n\t\t\t\t\t\t\t\tbadge.textContent = String(idx);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (kicker) {\n\t\t\t\t\t\t\t\tkicker.className = \"block font-label-sm text-[11px] font-semibold tracking-wider text-on-surface-variant group-hover:text-primary transition-colors\";\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (title) {\n\t\t\t\t\t\t\t\ttitle.className = \"block font-label-lg text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors\";\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tstepTabs.forEach(function (tab) {\n\t\t\t\t\ttab.addEventListener(\"click\", function () {\n\t\t\t\t\t\tsetWizardStep(tab.getAttribute(\"data-wizard-tab\"));\n\t\t\t\t\t});\n\t\t\t\t});\n\n\t\t\t\tif (wizardForm) {\n\t\t\t\t\twizardForm.addEventListener(\"click\", function (ev) {\n\t\t\t\t\t\tvar btn = ev.target.closest(\"[data-wizard-goto]\");\n\t\t\t\t\t\tif (!btn) return;\n\t\t\t\t\t\tsetWizardStep(btn.getAttribute(\"data-wizard-goto\"));\n\t\t\t\t\t});\n\t\t\t\t\twizardForm.addEventListener(\"invalid\", function (ev) {\n\t\t\t\t\t\tvar panel = ev.target.closest(\"[data-wizard-step]\");\n\t\t\t\t\t\tif (panel) {\n\t\t\t\t\t\t\tsetWizardStep(panel.getAttribute(\"data-wizard-step\"));\n\t\t\t\t\t\t}\n\t\t\t\t\t}, true);\n\t\t\t\t}\n\n\t\t\t\tvar addBtn = document.getElementById(\"add-lang-exp-btn\");\n\t\t\t\tvar rows = document.getElementById(\"lang-exp-rows\");\n\t\t\t\tvar tpl = document.getElementById(\"lang-exp-row-template\");\n\t\t\t\tif (addBtn && rows && tpl) {\n\t\t\t\t\taddBtn.addEventListener(\"click\", function () {\n\t\t\t\t\t\tvar frag = tpl.content.cloneNode(true);\n\t\t\t\t\t\trows.appendChild(frag);\n\t\t\t\t\t\tvar inputs = rows.querySelectorAll('input[name=\"lang_exp_name\"]');\n\t\t\t\t\t\tif (inputs.length > 0) {\n\t\t\t\t\t\t\tinputs[inputs.length - 1].focus();\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t\trows.addEventListener(\"click\", function (ev) {\n\t\t\t\t\t\tvar btn = ev.target.closest('[data-remove-lang-row=\"true\"]');\n\t\t\t\t\t\tif (!btn) return;\n\t\t\t\t\t\tvar row = btn.closest(\".lang-exp-row\");\n\t\t\t\t\t\tif (!row) return;\n\t\t\t\t\t\tif (rows.querySelectorAll(\".lang-exp-row\").length > 1) {\n\t\t\t\t\t\t\trow.remove();\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\trow.querySelectorAll(\"input\").forEach(function (inp) {\n\t\t\t\t\t\t\t\tinp.value = inp.type === \"number\" ? \"0\" : \"\";\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tvar filterInput = document.getElementById(\"skill-filter-input\");\n\t\t\t\tvar chipGrid = document.getElementById(\"skill-chip-grid\");\n\t\t\t\tvar countBadge = document.getElementById(\"skill-filter-count\");\n\t\t\t\tvar emptyMsg = document.getElementById(\"skill-filter-empty\");\n\t\t\t\tif (filterInput && chipGrid) {\n\t\t\t\t\tvar chips = Array.prototype.slice.call(chipGrid.querySelectorAll('[data-skill-chip=\"true\"]'));\n\t\t\t\t\tvar totalCount = chips.length;\n\t\t\t\t\tfilterInput.addEventListener(\"input\", function () {\n\t\t\t\t\t\tvar q = (filterInput.value || \"\").trim().toLowerCase();\n\t\t\t\t\t\tvar shown = 0;\n\t\t\t\t\t\tchips.forEach(function (chip) {\n\t\t\t\t\t\t\tvar name = (chip.getAttribute(\"data-skill-name\") || \"\").toLowerCase();\n\t\t\t\t\t\t\tvar match = q === \"\" || name.indexOf(q) !== -1;\n\t\t\t\t\t\t\tchip.classList.toggle(\"hidden\", !match);\n\t\t\t\t\t\t\tif (match) shown++;\n\t\t\t\t\t\t});\n\t\t\t\t\t\tif (countBadge) {\n\t\t\t\t\t\t\tcountBadge.textContent = q === \"\" ? (totalCount + \" skills\") : (shown + \" / \" + totalCount);\n\t\t\t\t\t\t}\n\t\t\t\t\t\tif (emptyMsg) {\n\t\t\t\t\t\t\temptyMsg.classList.toggle(\"hidden\", shown > 0);\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t})();\n\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -384,56 +254,56 @@ func ExamStreamPanel(jobID, examID string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<section id=\"exam-stream-panel\" hx-ext=\"sse\" sse-connect=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<section id=\"exam-stream-panel\" hx-ext=\"sse\" sse-connect=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var20 string
-		templ_7745c5c3_Var20, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/jobs/%s/stream", jobID)).Resolve(ctx)
+		var templ_7745c5c3_Var12 string
+		templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/jobs/%s/stream", jobID)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 891, Col: 57}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 843, Col: 57}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var20)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "\" sse-close=\"done\" class=\"rounded-xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6 shadow-sm space-y-4\"><div class=\"flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3.5\"><div class=\"flex items-center gap-2.5\"><span class=\"material-symbols-outlined text-primary text-[20px] animate-pulse\" aria-hidden=\"true\">auto_awesome</span><h2 class=\"font-headline-sm text-sm font-bold tracking-tight text-on-surface\">Athena Diagnostic Exam Generator</h2></div><span class=\"rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-mono-code text-[11px] text-on-surface-variant\">job:")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var21 string
-		templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(jobID)
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 900, Col: 159}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var21))
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "\" sse-close=\"done\" class=\"rounded-xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6 shadow-sm space-y-4\"><div class=\"flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3.5\"><div class=\"flex items-center gap-2.5\"><span class=\"material-symbols-outlined text-primary text-[20px] animate-pulse\" aria-hidden=\"true\">auto_awesome</span><h2 class=\"font-headline-sm text-sm font-bold tracking-tight text-on-surface\">Athena Diagnostic Exam Generator</h2></div><span class=\"rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-mono-code text-[11px] text-on-surface-variant\">job:")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</span></div><div class=\"flex flex-wrap items-center gap-2 rounded-lg border border-primary-fixed bg-surface-container-low px-3.5 py-2.5 text-xs font-medium text-on-surface-variant\"><span class=\"inline-flex items-center gap-1.5 text-on-surface font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-secondary\"></span> Analyzing Profile</span> <span class=\"text-outline-variant\">&middot;</span> <span class=\"inline-flex items-center gap-1.5 text-on-surface font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-primary-container\"></span> Grounding in Official Docs</span> <span class=\"text-outline-variant\">&middot;</span> <span class=\"inline-flex items-center gap-1.5 text-primary font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-primary-container animate-pulse\"></span> Calibrating Assessment</span></div><details open class=\"overflow-hidden rounded-xl border border-inverse-surface bg-inverse-surface text-inverse-on-surface font-mono-code\"><summary class=\"cursor-pointer select-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-inverse-primary hover:text-white transition-colors\">Agent Oracle Trace &middot; Athena's Thought Process</summary><div sse-swap=\"thought\" hx-swap=\"beforeend\" aria-live=\"polite\" class=\"max-h-56 overflow-y-auto border-t border-white/10 px-4 py-3 text-xs text-inverse-on-surface space-y-1.5\"><p class=\"text-inverse-primary/80\">Crafting diagnostic questions calibrated to your stack...</p></div></details><div sse-swap=\"artifact\" hx-swap=\"beforeend\" class=\"space-y-4\"></div><div sse-swap=\"error\" hx-swap=\"innerHTML\"></div><div sse-swap=\"done\" hx-swap=\"innerHTML\">")
+		var templ_7745c5c3_Var13 string
+		templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(jobID)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 852, Col: 159}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</span></div><div class=\"flex flex-wrap items-center gap-2 rounded-lg border border-primary-fixed bg-surface-container-low px-3.5 py-2.5 text-xs font-medium text-on-surface-variant\"><span class=\"inline-flex items-center gap-1.5 text-on-surface font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-secondary\"></span> Analyzing Profile</span> <span class=\"text-outline-variant\">&middot;</span> <span class=\"inline-flex items-center gap-1.5 text-on-surface font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-primary-container\"></span> Grounding in Official Docs</span> <span class=\"text-outline-variant\">&middot;</span> <span class=\"inline-flex items-center gap-1.5 text-primary font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-primary-container animate-pulse\"></span> Calibrating Assessment</span></div><details open class=\"overflow-hidden rounded-xl border border-inverse-surface bg-inverse-surface text-inverse-on-surface font-mono-code\"><summary class=\"cursor-pointer select-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-inverse-primary hover:text-white transition-colors\">Agent Oracle Trace &middot; Athena's Thought Process</summary><div sse-swap=\"thought\" hx-swap=\"beforeend\" aria-live=\"polite\" class=\"max-h-56 overflow-y-auto border-t border-white/10 px-4 py-3 text-xs text-inverse-on-surface space-y-1.5\"><p class=\"text-inverse-primary/80\">Crafting diagnostic questions calibrated to your stack...</p></div></details><div sse-swap=\"artifact\" hx-swap=\"beforeend\" class=\"space-y-4\"></div><div sse-swap=\"error\" hx-swap=\"innerHTML\"></div><div sse-swap=\"done\" hx-swap=\"innerHTML\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if examID != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<p class=\"text-xs text-on-surface-variant\">Preparing diagnostic exam <span class=\"font-mono-code text-on-surface\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<p class=\"text-xs text-on-surface-variant\">Preparing diagnostic exam <span class=\"font-mono-code text-on-surface\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var22 string
-			templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(examID)
+			var templ_7745c5c3_Var14 string
+			templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(examID)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 936, Col: 84}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 888, Col: 84}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "</span>...</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</span>...</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "</div></section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "</div></section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -458,20 +328,20 @@ func ExamReadyBanner(examID string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<div class=\"flex flex-wrap items-center justify-between gap-4 rounded-xl border border-secondary/30 bg-secondary-fixed/25 px-4 py-3.5\"><div class=\"flex items-start gap-2.5\"><span class=\"material-symbols-outlined text-secondary text-[20px] mt-0.5 shrink-0\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span><div><p class=\"text-sm font-bold text-on-secondary-fixed-variant\">Diagnostic exam ready</p><p class=\"mt-0.5 text-xs text-on-surface-variant\">Answer a focused set of conceptual, coding, and algorithmic questions so Athena skips what you already know.</p></div></div><a href=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<div class=\"flex flex-wrap items-center justify-between gap-4 rounded-xl border border-secondary/30 bg-secondary-fixed/25 px-4 py-3.5\"><div class=\"flex items-start gap-2.5\"><span class=\"material-symbols-outlined text-secondary text-[20px] mt-0.5 shrink-0\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span><div><p class=\"text-sm font-bold text-on-secondary-fixed-variant\">Diagnostic exam ready</p><p class=\"mt-0.5 text-xs text-on-surface-variant\">Answer a focused set of conceptual, coding, and algorithmic questions so Athena skips what you already know.</p></div></div><a id=\"auto-redirect-exam-link\" href=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var24 string
-		templ_7745c5c3_Var24, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/exams/%s", examID))).ResolveURL(ctx)
+		var templ_7745c5c3_Var16 string
+		templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/exams/%s", examID))).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 953, Col: 57}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 906, Col: 57}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var24)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "\" class=\"inline-flex items-center gap-1.5 rounded-lg bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary shadow-sm hover:bg-primary transition-colors\"><span>Start Diagnostic Exam</span> <span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">arrow_forward</span></a></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\" class=\"inline-flex items-center gap-1.5 rounded-lg bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary shadow-sm hover:bg-primary transition-colors\"><span>Start Diagnostic Exam</span> <span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">arrow_forward</span></a><script>\n\t\t\t(function () {\n\t\t\t\tvar link = document.getElementById(\"auto-redirect-exam-link\");\n\t\t\t\tif (link && link.getAttribute(\"href\")) {\n\t\t\t\t\twindow.location.assign(link.getAttribute(\"href\"));\n\t\t\t\t}\n\t\t\t})();\n\t\t</script></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -496,56 +366,56 @@ func LiveStreamPanel(jobID, pathID string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<section id=\"live-stream-panel\" hx-ext=\"sse\" sse-connect=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<section id=\"live-stream-panel\" hx-ext=\"sse\" sse-connect=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var26 string
-		templ_7745c5c3_Var26, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/jobs/%s/stream", jobID)).Resolve(ctx)
+		var templ_7745c5c3_Var18 string
+		templ_7745c5c3_Var18, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/jobs/%s/stream", jobID)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 966, Col: 57}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 927, Col: 57}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var26)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "\" sse-close=\"done\" class=\"rounded-xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6 shadow-sm space-y-4\"><div class=\"flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3.5\"><div class=\"flex items-center gap-2.5\"><span class=\"material-symbols-outlined text-primary text-[20px] animate-pulse\" aria-hidden=\"true\">auto_awesome</span><h2 class=\"font-headline-sm text-sm font-bold tracking-tight text-on-surface\">Athena Generation Pipeline</h2></div><span class=\"rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-mono-code text-[11px] text-on-surface-variant\">job:")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var18)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var27 string
-		templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(jobID)
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 975, Col: 159}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "\" sse-close=\"done\" class=\"rounded-xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6 shadow-sm space-y-4\"><div class=\"flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3.5\"><div class=\"flex items-center gap-2.5\"><span class=\"material-symbols-outlined text-primary text-[20px] animate-pulse\" aria-hidden=\"true\">auto_awesome</span><h2 class=\"font-headline-sm text-sm font-bold tracking-tight text-on-surface\">Athena Generation Pipeline</h2></div><span class=\"rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-mono-code text-[11px] text-on-surface-variant\">job:")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "</span></div><div class=\"flex flex-wrap items-center gap-2 rounded-lg border border-primary-fixed bg-surface-container-low px-3.5 py-2.5 text-xs font-medium text-on-surface-variant\"><span class=\"inline-flex items-center gap-1.5 text-on-surface font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-secondary\"></span> Analyzing Profile</span> <span class=\"text-outline-variant\">&middot;</span> <span class=\"inline-flex items-center gap-1.5 text-on-surface font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-primary-container\"></span> Grounding in Official Docs</span> <span class=\"text-outline-variant\">&middot;</span> <span class=\"inline-flex items-center gap-1.5 text-primary font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-primary-container animate-pulse\"></span> Calibrating Assessment</span></div><details open class=\"overflow-hidden rounded-xl border border-inverse-surface bg-inverse-surface text-inverse-on-surface font-mono-code\"><summary class=\"cursor-pointer select-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-inverse-primary hover:text-white transition-colors\">Agent Oracle Trace &middot; Athena's Thought Process</summary><div sse-swap=\"thought\" hx-swap=\"beforeend\" aria-live=\"polite\" class=\"max-h-56 overflow-y-auto border-t border-white/10 px-4 py-3 text-xs text-inverse-on-surface space-y-1.5\"><p class=\"text-inverse-primary/80\">Connecting to Athena agent runtime...</p></div></details><div sse-swap=\"artifact\" hx-swap=\"beforeend\" class=\"space-y-4\"></div><div sse-swap=\"error\" hx-swap=\"innerHTML\"></div><div sse-swap=\"done\" hx-swap=\"innerHTML\">")
+		var templ_7745c5c3_Var19 string
+		templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(jobID)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 936, Col: 159}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</span></div><div class=\"flex flex-wrap items-center gap-2 rounded-lg border border-primary-fixed bg-surface-container-low px-3.5 py-2.5 text-xs font-medium text-on-surface-variant\"><span class=\"inline-flex items-center gap-1.5 text-on-surface font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-secondary\"></span> Analyzing Profile</span> <span class=\"text-outline-variant\">&middot;</span> <span class=\"inline-flex items-center gap-1.5 text-on-surface font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-primary-container\"></span> Grounding in Official Docs</span> <span class=\"text-outline-variant\">&middot;</span> <span class=\"inline-flex items-center gap-1.5 text-primary font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-primary-container animate-pulse\"></span> Calibrating Assessment</span></div><details open class=\"overflow-hidden rounded-xl border border-inverse-surface bg-inverse-surface text-inverse-on-surface font-mono-code\"><summary class=\"cursor-pointer select-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-inverse-primary hover:text-white transition-colors\">Agent Oracle Trace &middot; Athena's Thought Process</summary><div sse-swap=\"thought\" hx-swap=\"beforeend\" aria-live=\"polite\" class=\"max-h-56 overflow-y-auto border-t border-white/10 px-4 py-3 text-xs text-inverse-on-surface space-y-1.5\"><p class=\"text-inverse-primary/80\">Connecting to Athena agent runtime...</p></div></details><div sse-swap=\"artifact\" hx-swap=\"beforeend\" class=\"space-y-4\"></div><div sse-swap=\"error\" hx-swap=\"innerHTML\"></div><div sse-swap=\"done\" hx-swap=\"innerHTML\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if pathID != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "<p class=\"text-xs text-on-surface-variant\">Preparing dashboard for path <span class=\"font-mono-code text-on-surface\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<p class=\"text-xs text-on-surface-variant\">Preparing dashboard for path <span class=\"font-mono-code text-on-surface\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var28 string
-			templ_7745c5c3_Var28, templ_7745c5c3_Err = templ.JoinStringErrs(pathID)
+			var templ_7745c5c3_Var20 string
+			templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(pathID)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 1011, Col: 87}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 972, Col: 87}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var28))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "</span>...</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</span>...</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "</div></section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</div></section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -570,20 +440,20 @@ func ThoughtLine(text string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<div class=\"flex items-start gap-2 leading-relaxed\"><span class=\"select-none text-inverse-primary\">&rsaquo;</span> <span class=\"text-inverse-on-surface\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<div class=\"flex items-start gap-2 leading-relaxed\"><span class=\"select-none text-inverse-primary\">&rsaquo;</span> <span class=\"text-inverse-on-surface\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var30 string
-		templ_7745c5c3_Var30, templ_7745c5c3_Err = templ.JoinStringErrs(text)
+		var templ_7745c5c3_Var22 string
+		templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(text)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 1021, Col: 46}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 982, Col: 46}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var30))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "</span></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</span></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -609,38 +479,38 @@ func ErrorBanner(message string, fallback bool) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		if fallback {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<div class=\"rounded-xl border border-tertiary-fixed-dim bg-tertiary-fixed/40 px-4 py-3 text-sm text-on-surface\"><div class=\"flex items-center gap-2 font-semibold text-tertiary\"><span>Deterministic Fallback Active</span></div><p class=\"mt-1 text-xs text-on-tertiary-fixed-variant\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<div class=\"rounded-xl border border-tertiary-fixed-dim bg-tertiary-fixed/40 px-4 py-3 text-sm text-on-surface\"><div class=\"flex items-center gap-2 font-semibold text-tertiary\"><span>Deterministic Fallback Active</span></div><p class=\"mt-1 text-xs text-on-tertiary-fixed-variant\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var32 string
-			templ_7745c5c3_Var32, templ_7745c5c3_Err = templ.JoinStringErrs(message)
+			var templ_7745c5c3_Var24 string
+			templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(message)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 1031, Col: 67}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 992, Col: 67}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var32))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "</p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "</p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "<div class=\"rounded-xl border border-error/30 bg-error-container px-4 py-3 text-sm text-on-surface\"><div class=\"flex items-center gap-2 font-semibold text-error\"><span>Generation Error</span></div><p class=\"mt-1 text-xs text-on-error-container\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<div class=\"rounded-xl border border-error/30 bg-error-container px-4 py-3 text-sm text-on-surface\"><div class=\"flex items-center gap-2 font-semibold text-error\"><span>Generation Error</span></div><p class=\"mt-1 text-xs text-on-error-container\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var33 string
-			templ_7745c5c3_Var33, templ_7745c5c3_Err = templ.JoinStringErrs(message)
+			var templ_7745c5c3_Var25 string
+			templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(message)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 1038, Col: 60}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 999, Col: 60}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var33))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "</p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "</p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -666,20 +536,20 @@ func StreamDoneBanner(pathID string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "<div class=\"flex flex-wrap items-center justify-between gap-4 rounded-xl border border-secondary/30 bg-secondary-fixed/25 px-4 py-3.5\"><div class=\"flex items-start gap-2.5\"><span class=\"material-symbols-outlined text-secondary text-[20px] mt-0.5 shrink-0\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span><div><p class=\"text-sm font-bold text-on-secondary-fixed-variant\">Learning path ready</p><p class=\"mt-0.5 text-xs text-on-surface-variant\">Your delta roadmap, katas, and pre-standup queue have been saved.</p></div></div><a href=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<div class=\"flex flex-wrap items-center justify-between gap-4 rounded-xl border border-secondary/30 bg-secondary-fixed/25 px-4 py-3.5\"><div class=\"flex items-start gap-2.5\"><span class=\"material-symbols-outlined text-secondary text-[20px] mt-0.5 shrink-0\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span><div><p class=\"text-sm font-bold text-on-secondary-fixed-variant\">Learning path ready</p><p class=\"mt-0.5 text-xs text-on-surface-variant\">Your delta roadmap, katas, and pre-standup queue have been saved.</p></div></div><a id=\"auto-redirect-dashboard-link\" href=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var35 string
-		templ_7745c5c3_Var35, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/dashboard/%s", pathID))).ResolveURL(ctx)
+		var templ_7745c5c3_Var27 string
+		templ_7745c5c3_Var27, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/dashboard/%s", pathID))).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 1053, Col: 61}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 1015, Col: 61}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var35)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var27)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "\" class=\"inline-flex items-center gap-1.5 rounded-lg bg-secondary px-4 py-2 text-xs font-semibold text-on-secondary shadow-sm hover:bg-on-secondary-fixed-variant transition-colors\"><span>Open Dashboard</span> <span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">arrow_forward</span></a></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "\" class=\"inline-flex items-center gap-1.5 rounded-lg bg-secondary px-4 py-2 text-xs font-semibold text-on-secondary shadow-sm hover:bg-on-secondary-fixed-variant transition-colors\"><span>Open Dashboard</span> <span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">arrow_forward</span></a><script>\n\t\t\t(function () {\n\t\t\t\tvar link = document.getElementById(\"auto-redirect-dashboard-link\");\n\t\t\t\tif (link && link.getAttribute(\"href\")) {\n\t\t\t\t\twindow.location.assign(link.getAttribute(\"href\"));\n\t\t\t\t}\n\t\t\t})();\n\t\t</script></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
