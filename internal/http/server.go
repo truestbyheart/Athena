@@ -14,6 +14,7 @@ import (
 	"athena/internal/agent"
 	"athena/internal/auth"
 	"athena/internal/domain"
+	"athena/internal/kb"
 	"athena/internal/repo"
 )
 
@@ -46,6 +47,8 @@ type Server struct {
 	authMode       string
 	allowDemoLogin bool
 	agyBin         string
+	kbFetcher      *kb.Fetcher
+	kbSourceLookup func(string) (domain.KBSource, bool)
 	mux            *stdhttp.ServeMux
 
 	jobsMu sync.RWMutex
@@ -81,6 +84,7 @@ func NewServer(
 		authMode:       "auto",
 		allowDemoLogin: true,
 		agyBin:         agyBin,
+		kbFetcher:      kb.NewFetcher(),
 		mux:            stdhttp.NewServeMux(),
 		jobs:           make(map[string]*jobMeta),
 		jobSem:         make(chan struct{}, maxConcurrentJobs),
@@ -106,6 +110,15 @@ func (s *Server) SetAllowDemoLogin(allow bool) {
 	s.allowDemoLogin = allow
 }
 
+// SetKBOverrides configures a custom KB fetcher and optional source lookup
+// (useful for offline tests and custom doc mirrors).
+func (s *Server) SetKBOverrides(fetcher *kb.Fetcher, lookup func(string) (domain.KBSource, bool)) {
+	if fetcher != nil {
+		s.kbFetcher = fetcher
+	}
+	s.kbSourceLookup = lookup
+}
+
 func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /healthz", s.handleHealthz)
 	s.mux.HandleFunc("GET /login", s.handleLoginPage)
@@ -129,6 +142,9 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/verify", s.handleVerifyStep)
 	s.mux.HandleFunc("POST /api/paths/{id}/recalibrate", s.handleRecalibratePath)
 	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/friction", s.handleLogFriction)
+	s.mux.HandleFunc("GET /api/kb/sources", s.handleKBSources)
+	s.mux.HandleFunc("GET /api/kb/search", s.handleKBSearch)
+	s.mux.HandleFunc("POST /api/kb/sync", s.handleKBSync)
 }
 
 type reqIDContextKey struct{}

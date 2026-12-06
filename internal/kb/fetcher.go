@@ -73,6 +73,19 @@ func NewFetcher() *Fetcher {
 	return f
 }
 
+// NewFetcherWithClient constructs a Fetcher with a custom HTTP client and URL
+// validator (useful for offline tests or custom internal doc mirrors).
+func NewFetcherWithClient(client *http.Client, validator func(string) bool) *Fetcher {
+	f := NewFetcher()
+	if client != nil {
+		f.client = client
+	}
+	if validator != nil {
+		f.urlValidator = validator
+	}
+	return f
+}
+
 func (f *Fetcher) isAllowed(rawURL string) bool {
 	if f != nil && f.urlValidator != nil {
 		return f.urlValidator(rawURL)
