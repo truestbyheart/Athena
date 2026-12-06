@@ -38,7 +38,11 @@ func (s *Server) requireOwner(w stdhttp.ResponseWriter, r *stdhttp.Request, reso
 	}
 	u := s.currentUser(r)
 	if u == nil || u.ID != resourceUserID {
-		stdhttp.Error(w, "forbidden", stdhttp.StatusForbidden)
+		if wantsJSON(r) {
+			writeExamJSONError(w, stdhttp.StatusForbidden, "forbidden")
+		} else {
+			stdhttp.Error(w, "forbidden", stdhttp.StatusForbidden)
+		}
 		return false
 	}
 	return true
@@ -54,7 +58,11 @@ func (s *Server) requireProfileOwner(w stdhttp.ResponseWriter, r *stdhttp.Reques
 			return true
 		}
 		slog.Error("load profile for ownership check", "profile_id", profileID, "err", err)
-		stdhttp.Error(w, "internal error", stdhttp.StatusInternalServerError)
+		if wantsJSON(r) {
+			writeExamJSONError(w, stdhttp.StatusInternalServerError, "internal error")
+		} else {
+			stdhttp.Error(w, "internal error", stdhttp.StatusInternalServerError)
+		}
 		return false
 	}
 	return s.requireOwner(w, r, profile.UserID)

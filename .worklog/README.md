@@ -175,6 +175,15 @@ The first command should list the commits for that decision. The second should s
 - **Why:** Zero extra infra, reuses `agy` workspace/hooks/SSE/repair loop, cites canonical official doc URLs, and degrades cleanly offline.
 - **Commits:** tagged `Decision: D12`
 
+### D13. Exam-style v3 assessment (up to 90 min, MCQ/coding/audio) & frontend-agnostic JSON API
+
+- **When:** day 2
+- **Area:** assessment / UI / API contract
+- **Context:** Needed rich developer experience profiling (per-language duration + years), up-to-90-min exams with MCQ, coding, and audio responses, and a frontend-agnostic JSON contract from `agy` CLI.
+- **Choice:** Extended `SkillProfile` (`LanguageExperience`, `ExperienceYears`, `ExamDurationMins`) and `DiagnosticExam` (`QuestionType`, `ExamChoice`, `QuestionRenderHints`, `ExamPublicEnvelope` stripping rubrics) with browser `MediaRecorder` + editable transcript audio capture.
+- **Why:** Any frontend can render exams directly from JSON without HTML coupling, while Athena's `templ`+HTMX UI delivers a distraction-free timed exam experience.
+- **Commits:** tagged `Decision: D13`
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

@@ -305,6 +305,9 @@ func (s *Server) handleJobStream(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 					closeReason = "client_disconnected"
 					return
 				}
+				if latest, ok := s.getJob(jobID); ok {
+					meta = latest
+				}
 				eventsSent++
 				_ = writeSSEComponent(r.Context(), w, flusher, "done", doneBanner(meta))
 				return
