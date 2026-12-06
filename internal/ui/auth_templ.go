@@ -51,7 +51,15 @@ func LoginPage(googleEnabled bool, geminiScopeEnabled bool, authMode string, err
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mx-auto max-w-md py-6 sm:py-10\"><div class=\"rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 shadow-xl shadow-slate-950/60 space-y-6\"><div class=\"space-y-2 text-center\"><div class=\"mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl border border-indigo-400/30 bg-indigo-500/20 font-mono text-lg font-bold text-indigo-300\">A</div><h1 class=\"text-2xl font-semibold tracking-tight text-slate-100\">Sign in to Athena</h1><p class=\"text-sm text-slate-400\">Take an AI diagnostic exam, skip what you already know, and build your delta learning path.</p><div class=\"pt-1 flex items-center justify-center\"><span class=\"inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/90 px-3 py-1 font-mono text-[11px] text-slate-300\"><span class=\"h-1.5 w-1.5 rounded-full bg-cyan-400\"></span> <span>Runtime Mode: ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mx-auto max-w-md py-6 sm:py-12\"><div class=\"rounded-xl border border-sandstone bg-vellum p-6 sm:p-8 shadow-[0_6px_24px_rgba(30,28,26,0.06)] space-y-6\"><div class=\"space-y-2.5 text-center\"><div class=\"mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl border border-bronze/35 bg-bronze-soft\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = AthenaCrestSVG().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div><h1 class=\"font-display text-2xl font-bold tracking-[0.04em] text-ink\">Sign in to Athena</h1><p class=\"text-sm text-stone leading-relaxed\">Measure your true engineering delta, train on official documentation, and skip what you already know.</p><div class=\"pt-1 flex items-center justify-center\"><span class=\"inline-flex items-center gap-1.5 rounded-full border border-sandstone bg-travertine px-3 py-1 font-mono text-[11px] text-stone\"><span class=\"h-1.5 w-1.5 rounded-full bg-bronze\"></span> <span>Runtime Mode: ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -64,51 +72,51 @@ func LoginPage(googleEnabled bool, geminiScopeEnabled bool, authMode string, err
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</span></span></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</span></span></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if errMsg != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div role=\"alert\" class=\"rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200\"><p class=\"font-semibold text-rose-300\">Authentication Notice</p><p class=\"mt-0.5\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div role=\"alert\" class=\"rounded-lg border border-terracotta/30 bg-terracotta-soft px-4 py-3 text-xs text-terracotta\"><p class=\"font-semibold\">Authentication Notice</p><p class=\"mt-0.5 text-ink/80\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var4 string
 				templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(errMsg)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/auth.templ`, Line: 40, Col: 32}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/auth.templ`, Line: 40, Col: 44}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</p></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</p></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<div class=\"space-y-3\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<div class=\"space-y-3\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if googleEnabled {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<a href=\"/auth/google/login\" class=\"flex w-full items-center justify-center gap-2.5 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors\"><svg class=\"h-4 w-4 shrink-0\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M21.35 11.1h-9.18v2.98h5.27c-.23 1.48-1.73 4.35-5.27 4.35-3.17 0-5.76-2.62-5.76-5.85s2.59-5.85 5.76-5.85c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.79 4.2 14.69 3.3 12.17 3.3 7.09 3.3 3 7.42 3 12.58s4.09 9.28 9.17 9.28c5.29 0 8.8-3.72 8.8-8.95 0-.6-.06-1.06-.14-1.81z\"></path></svg> <span>Continue with Google</span></a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<a href=\"/auth/google/login\" class=\"flex w-full items-center justify-center gap-2.5 rounded-lg bg-bronze px-4 py-2.5 text-sm font-semibold text-on-bronze shadow-xs hover:bg-bronze-dark hover:text-vellum focus:outline-none focus:ring-2 focus:ring-bronze-dark transition-colors\"><svg class=\"h-4 w-4 shrink-0\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M21.35 11.1h-9.18v2.98h5.27c-.23 1.48-1.73 4.35-5.27 4.35-3.17 0-5.76-2.62-5.76-5.85s2.59-5.85 5.76-5.85c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.79 4.2 14.69 3.3 12.17 3.3 7.09 3.3 3 7.42 3 12.58s4.09 9.28 9.17 9.28c5.29 0 8.8-3.72 8.8-8.95 0-.6-.06-1.06-.14-1.81z\"></path></svg> <span>Continue with Google</span></a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
+				}
+				if geminiScopeEnabled {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<div class=\"flex items-center justify-center gap-1.5 rounded-lg border border-olive/25 bg-olive-soft px-3 py-1.5 text-xs font-medium text-olive\"><span class=\"h-1.5 w-1.5 rounded-full bg-olive\"></span> <span>Gemini AI access included with Google Sign-In</span></div>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div class=\"space-y-2\"><a href=\"/auth/google/login\" aria-disabled=\"true\" class=\"flex w-full items-center justify-center gap-2.5 rounded-lg border border-slate-700 bg-slate-800/70 px-4 py-2.5 text-sm font-semibold text-slate-300 hover:bg-slate-800 transition-colors\"><svg class=\"h-4 w-4 shrink-0 text-slate-400\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M21.35 11.1h-9.18v2.98h5.27c-.23 1.48-1.73 4.35-5.27 4.35-3.17 0-5.76-2.62-5.76-5.85s2.59-5.85 5.76-5.85c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.79 4.2 14.69 3.3 12.17 3.3 7.09 3.3 3 7.42 3 12.58s4.09 9.28 9.17 9.28c5.29 0 8.8-3.72 8.8-8.95 0-.6-.06-1.06-.14-1.81z\"></path></svg> <span>Continue with Google</span></a><p class=\"text-center text-[11px] text-slate-500\">Google OAuth credentials are not configured in this environment. Use Local / Demo Developer Sign-In below.</p></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<div class=\"space-y-2\"><a href=\"/auth/google/login\" aria-disabled=\"true\" class=\"flex w-full items-center justify-center gap-2.5 rounded-lg border border-sandstone bg-travertine/70 px-4 py-2.5 text-sm font-semibold text-stone hover:bg-travertine transition-colors\"><svg class=\"h-4 w-4 shrink-0 text-stone\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M21.35 11.1h-9.18v2.98h5.27c-.23 1.48-1.73 4.35-5.27 4.35-3.17 0-5.76-2.62-5.76-5.85s2.59-5.85 5.76-5.85c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.79 4.2 14.69 3.3 12.17 3.3 7.09 3.3 3 7.42 3 12.58s4.09 9.28 9.17 9.28c5.29 0 8.8-3.72 8.8-8.95 0-.6-.06-1.06-.14-1.81z\"></path></svg> <span>Continue with Google</span></a><p class=\"text-center text-[11px] text-stone\">Google OAuth is not configured locally. Sign in below to enter the Knowledge Ground.</p></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			if geminiScopeEnabled {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<div class=\"flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-300\"><span class=\"h-1.5 w-1.5 rounded-full bg-emerald-400\"></span> <span>Gemini AI access included with Google Sign-In</span></div>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</div><div class=\"relative\"><div class=\"absolute inset-0 flex items-center\" aria-hidden=\"true\"><div class=\"w-full border-t border-slate-800\"></div></div><div class=\"relative flex justify-center text-[11px] uppercase tracking-wider\"><span class=\"bg-slate-900 px-2.5 text-slate-500\">Local / Demo Developer Sign-In</span></div></div><form method=\"POST\" action=\"/auth/demo\" class=\"space-y-3.5\"><div><label for=\"demo-name\" class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1\">Developer Name</label> <input id=\"demo-name\" type=\"text\" name=\"name\" value=\"Demo Engineer\" required placeholder=\"Ada Lovelace\" class=\"w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"></div><div><label for=\"demo-email\" class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1\">Developer Email</label> <input id=\"demo-email\" type=\"email\" name=\"email\" value=\"demo@athena.dev\" required placeholder=\"ada@athena.dev\" class=\"w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"></div><button type=\"submit\" class=\"w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-100 hover:border-indigo-500/60 hover:bg-slate-700/80 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors\">Local / Demo Developer Sign-In</button></form></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div><div class=\"relative\"><div class=\"absolute inset-0 flex items-center\" aria-hidden=\"true\"><div class=\"w-full border-t border-sandstone\"></div></div><div class=\"relative flex justify-center text-[11px] font-semibold uppercase tracking-wider\"><span class=\"bg-vellum px-2.5 text-stone\">Local / Demo Developer Sign-In</span></div></div><form method=\"POST\" action=\"/auth/demo\" class=\"space-y-4\"><div><label for=\"demo-name\" class=\"block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5\">Developer Name</label> <input id=\"demo-name\" type=\"text\" name=\"name\" value=\"Demo Engineer\" required placeholder=\"Ada Lovelace\" class=\"w-full rounded-lg border border-sandstone bg-limestone px-3.5 py-2.5 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:bg-vellum focus:outline-none focus:ring-2 focus:ring-bronze/25\"></div><div><label for=\"demo-email\" class=\"block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5\">Developer Email</label> <input id=\"demo-email\" type=\"email\" name=\"email\" value=\"demo@athena.dev\" required placeholder=\"ada@athena.dev\" class=\"w-full rounded-lg border border-sandstone bg-limestone px-3.5 py-2.5 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:bg-vellum focus:outline-none focus:ring-2 focus:ring-bronze/25\"></div><button type=\"submit\" class=\"w-full rounded-lg bg-bronze px-4 py-2.5 text-sm font-semibold text-on-bronze shadow-xs hover:bg-bronze-dark hover:text-vellum focus:outline-none focus:ring-2 focus:ring-bronze-dark transition-colors\">Local / Demo Developer Sign-In</button></form></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

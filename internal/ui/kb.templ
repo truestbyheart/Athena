@@ -7,13 +7,130 @@ import (
 	"athena/internal/domain"
 )
 
+templ KnowledgeGroundPage(user *domain.User, sources []domain.KBSource) {
+	@LayoutWithUser("Knowledge Ground — Athena", user) {
+		<div class="space-y-6">
+			<section class="rounded-xl border border-sandstone bg-vellum p-6 shadow-xs">
+				<span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-bronze-dark">
+					Official Documentation Index &middot; SQLite FTS5
+				</span>
+				<h1 class="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+					Official Docs Knowledge Ground
+				</h1>
+				<p class="mt-1.5 max-w-3xl text-sm leading-relaxed text-stone">
+					Authoritative language specifications and official manuals distilled into versioned, searchable chunks so every Athena diagnostic exam, kata, and unblock hint is grounded in real documentation.
+				</p>
+			</section>
+			<div class="grid gap-6 lg:grid-cols-12 items-start">
+				<div class="lg:col-span-8 space-y-6">
+					@KBSourcesPanel(sources)
+					<section class="rounded-xl border border-sandstone bg-vellum p-5 shadow-xs space-y-4">
+						<div>
+							<span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-aegean">
+								Full-Text Search
+							</span>
+							<h2 class="mt-0.5 font-display text-lg font-bold tracking-tight text-ink">
+								FTS5 Knowledge Base Search
+							</h2>
+							<p class="text-xs text-stone">
+								Query synced documentation chunks by language and concept to inspect the exact citations Athena retrieves.
+							</p>
+						</div>
+						<form
+							hx-get="/api/kb/search"
+							hx-target="#kb-search-results"
+							hx-swap="innerHTML"
+							hx-indicator="#kb-search-spinner"
+							class="grid gap-2.5 sm:grid-cols-12"
+						>
+							<select
+								name="lang"
+								aria-label="Language filter"
+								class="sm:col-span-3 rounded-lg border border-sandstone bg-parchment/60 px-3 py-2 text-xs font-medium text-ink focus:border-bronze focus:bg-vellum focus:outline-none focus:ring-1 focus:ring-bronze"
+							>
+								<option value="go">Go</option>
+								<option value="rust">Rust</option>
+								<option value="python">Python</option>
+								<option value="typescript">TypeScript</option>
+								<option value="antigravity">Antigravity</option>
+							</select>
+							<input
+								type="search"
+								name="q"
+								required
+								placeholder="Search concepts, APIs, or idioms (e.g. ServeMux, borrow checker, asyncio)..."
+								class="sm:col-span-6 rounded-lg border border-sandstone bg-parchment/60 px-3 py-2 text-xs text-ink placeholder-stone/70 focus:border-bronze focus:bg-vellum focus:outline-none focus:ring-1 focus:ring-bronze"
+							/>
+							<button
+								type="submit"
+								class="sm:col-span-3 rounded-lg bg-bronze px-3.5 py-2 text-xs font-semibold text-on-bronze hover:bg-bronze-dark hover:text-vellum transition-colors"
+							>
+								Search Docs
+							</button>
+						</form>
+						<div class="flex items-center justify-between">
+							<span id="kb-search-spinner" class="htmx-indicator font-mono text-[11px] text-bronze-dark">
+								Searching FTS5 index...
+							</span>
+						</div>
+						<div id="kb-search-results" class="rounded-lg border border-sandstone bg-parchment/60 p-4 text-xs text-stone">
+							Enter a concept or API query above to preview grounded documentation citations.
+						</div>
+					</section>
+				</div>
+				<aside class="lg:col-span-4 space-y-4">
+					<section class="rounded-xl border border-espresso bg-espresso p-5 text-on-espresso shadow-xs space-y-4">
+						<div>
+							<span class="font-mono text-[11px] uppercase tracking-wider text-bronze">
+								Grounding Architecture
+							</span>
+							<h2 class="mt-1 font-display text-lg font-bold tracking-tight text-on-espresso">
+								How agy Uses Official Docs
+							</h2>
+							<p class="mt-1.5 text-xs leading-relaxed text-on-espresso/80">
+								Before running any <code class="rounded bg-white/10 px-1 py-0.5 font-mono text-[11px] text-bronze-soft">agy</code> skill, Athena queries the local SQLite FTS5 index and injects version-pinned excerpts directly into the agent workspace.
+							</p>
+						</div>
+						<div class="space-y-3 border-t border-white/10 pt-4">
+							<div class="rounded-lg border border-white/10 bg-white/5 p-3">
+								<span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-bronze-soft">
+									01 &middot; Exams
+								</span>
+								<p class="mt-1 text-xs leading-relaxed text-on-espresso/85">
+									Diagnostic questions and grading rubrics test current official syntax and stdlib semantics rather than stale trivia.
+								</p>
+							</div>
+							<div class="rounded-lg border border-white/10 bg-white/5 p-3">
+								<span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-bronze-soft">
+									02 &middot; Katas
+								</span>
+								<p class="mt-1 text-xs leading-relaxed text-on-espresso/85">
+									Hands-on micro-sprint exercises and mental-model diffs map your existing stack to idiomatic target-language patterns.
+								</p>
+							</div>
+							<div class="rounded-lg border border-white/10 bg-white/5 p-3">
+								<span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-bronze-soft">
+									03 &middot; Friction Hints
+								</span>
+								<p class="mt-1 text-xs leading-relaxed text-on-espresso/85">
+									When you log a blocker, Athena cites exact official documentation URLs—even when operating in deterministic fallback mode.
+								</p>
+							</div>
+						</div>
+					</section>
+				</aside>
+			</div>
+		</div>
+	}
+}
+
 templ KBSourcesPanel(sources []domain.KBSource) {
-	<section id="kb-sources-panel" class="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
+	<section id="kb-sources-panel" class="rounded-xl border border-sandstone bg-vellum p-5 shadow-xs space-y-4">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<div>
-				<span class="font-mono text-[11px] uppercase tracking-wider text-cyan-400">Official Docs Knowledge Base</span>
-				<h2 class="mt-0.5 text-base font-semibold text-slate-100">Synced Documentation Sources</h2>
-				<p class="text-xs text-slate-400">Authoritative language documentation distilled into grounded chunks for Athena paths and katas.</p>
+				<span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-bronze-dark">Official Docs Knowledge Base</span>
+				<h2 class="mt-0.5 font-display text-lg font-bold tracking-tight text-ink">Synced Documentation Sources</h2>
+				<p class="text-xs text-stone">Authoritative language documentation distilled into grounded chunks for Athena paths and katas.</p>
 			</div>
 			<form
 				hx-post="/api/kb/sync"
@@ -26,7 +143,7 @@ templ KBSourcesPanel(sources []domain.KBSource) {
 				<select
 					name="language"
 					aria-label="Target language documentation"
-					class="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none"
+					class="rounded-md border border-sandstone bg-parchment/70 px-2.5 py-1.5 text-xs font-medium text-ink focus:border-bronze focus:bg-vellum focus:outline-none focus:ring-1 focus:ring-bronze"
 				>
 					<option value="go">Go</option>
 					<option value="rust">Rust</option>
@@ -36,31 +153,31 @@ templ KBSourcesPanel(sources []domain.KBSource) {
 				</select>
 				<button
 					type="submit"
-					class="rounded-md border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50 transition-colors"
+					class="rounded-md bg-bronze px-3 py-1.5 text-xs font-semibold text-on-bronze hover:bg-bronze-dark hover:text-vellum disabled:opacity-50 transition-colors"
 				>
 					Sync Official Docs
 				</button>
-				<span id="kb-sync-spinner" class="htmx-indicator font-mono text-[11px] text-cyan-400">Syncing...</span>
+				<span id="kb-sync-spinner" class="htmx-indicator font-mono text-[11px] text-bronze-dark">Syncing...</span>
 			</form>
 		</div>
 		if len(sources) == 0 {
-			<p class="text-xs text-slate-500">No official documentation sources synced yet. Trigger a sync to populate Athena&rsquo;s knowledge base.</p>
+			<p class="text-xs text-stone">No official documentation sources synced yet. Trigger a sync to populate Athena&rsquo;s knowledge base.</p>
 		} else {
-			<ul class="divide-y divide-slate-800/80 rounded-lg border border-slate-800 bg-slate-950/60">
+			<ul class="divide-y divide-sandstone rounded-lg border border-sandstone bg-parchment/60">
 				for _, src := range sources {
-					<li class="flex flex-wrap items-center justify-between gap-3 p-3.5">
+					<li class="flex flex-wrap items-center justify-between gap-3 p-3.5 hover:bg-travertine/60 transition-colors">
 						<div class="min-w-0 flex-1 space-y-1">
 							<div class="flex flex-wrap items-center gap-2">
-								<span class="inline-flex items-center rounded border border-indigo-500/30 bg-indigo-500/15 px-2 py-0.5 font-mono text-[11px] uppercase text-indigo-300">
+								<span class="inline-flex items-center rounded border border-aegean/30 bg-aegean-soft px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-aegean">
 									{ src.Language }
 								</span>
 								if strings.TrimSpace(src.Version) != "" {
-									<span class="rounded bg-slate-800/80 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+									<span class="rounded border border-sandstone bg-vellum px-2 py-0.5 font-mono text-[11px] text-ink">
 										v{ src.Version }
 									</span>
 								}
 								if src.Kind != "" {
-									<span class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-400">
+									<span class="rounded border border-sandstone bg-travertine px-2 py-0.5 font-mono text-[11px] text-stone">
 										{ string(src.Kind) }
 									</span>
 								}
@@ -70,24 +187,24 @@ templ KBSourcesPanel(sources []domain.KBSource) {
 									href={ templ.SafeURL(strings.TrimSpace(src.BaseURL)) }
 									target="_blank"
 									rel="noopener noreferrer"
-									class="block truncate font-mono text-xs text-cyan-300 hover:text-cyan-200 hover:underline"
+									class="block truncate font-mono text-xs text-aegean hover:text-ink hover:underline"
 								>
 									{ src.BaseURL }
 								</a>
 							} else if strings.TrimSpace(src.BaseURL) != "" {
-								<span class="block truncate font-mono text-xs text-slate-400">{ src.BaseURL }</span>
+								<span class="block truncate font-mono text-xs text-stone">{ src.BaseURL }</span>
 							}
 						</div>
-						<div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-							<span class="rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-emerald-300">
+						<div class="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
+							<span class="rounded-md border border-olive/30 bg-olive-soft px-2.5 py-1 font-medium text-olive">
 								{ strconv.Itoa(src.ChunkCount) } chunks
 							</span>
 							if !src.SyncedAt.IsZero() {
-								<span class="text-slate-400">
+								<span class="text-stone">
 									Synced { src.SyncedAt.UTC().Format("2006-01-02 15:04 UTC") }
 								</span>
 							} else {
-								<span class="text-slate-500">Pending sync</span>
+								<span class="text-stone">Pending sync</span>
 							}
 						</div>
 					</li>
@@ -100,7 +217,7 @@ templ KBSourcesPanel(sources []domain.KBSource) {
 templ KBCitationBadges(chunks []domain.KBChunk) {
 	if len(chunks) > 0 {
 		<div class="flex flex-wrap items-center gap-1.5" aria-label="Official documentation citations">
-			<span class="font-mono text-[10px] uppercase tracking-wider text-slate-500 mr-1">Docs:</span>
+			<span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-stone mr-1">Docs:</span>
 			for _, chunk := range chunks {
 				if isSafeHTTPURL(chunk.URL) {
 					<a
@@ -108,22 +225,22 @@ templ KBCitationBadges(chunks []domain.KBChunk) {
 						target="_blank"
 						rel="noopener noreferrer"
 						title={ kbCitationTitle(chunk) }
-						class="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[11px] text-cyan-200 hover:border-cyan-400/60 hover:bg-cyan-500/20 hover:text-white transition-colors"
+						class="inline-flex items-center gap-1.5 rounded-full border border-aegean/30 bg-aegean-soft px-2.5 py-0.5 font-mono text-[11px] text-aegean hover:border-aegean hover:bg-aegean hover:text-vellum transition-colors"
 					>
 						<span>{ kbCitationLabel(chunk) }</span>
 						if strings.TrimSpace(chunk.Version) != "" {
-							<span class="text-[10px] text-cyan-400/80">v{ chunk.Version }</span>
+							<span class="text-[10px] opacity-80">v{ chunk.Version }</span>
 						}
-						<span aria-hidden="true" class="text-[10px] text-cyan-400">&#8599;</span>
+						<span aria-hidden="true" class="text-[10px]">&#8599;</span>
 					</a>
 				} else {
 					<span
 						title={ kbCitationTitle(chunk) }
-						class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 font-mono text-[11px] text-slate-300"
+						class="inline-flex items-center gap-1.5 rounded-full border border-sandstone bg-travertine px-2.5 py-0.5 font-mono text-[11px] text-stone"
 					>
 						<span>{ kbCitationLabel(chunk) }</span>
 						if strings.TrimSpace(chunk.Version) != "" {
-							<span class="text-[10px] text-slate-500">v{ chunk.Version }</span>
+							<span class="text-[10px] opacity-80">v{ chunk.Version }</span>
 						}
 					</span>
 				}

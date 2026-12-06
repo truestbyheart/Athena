@@ -23,6 +23,17 @@ type kbSyncRequest struct {
 	MaxPages int    `json:"max_pages,omitempty"`
 }
 
+func (s *Server) handleKnowledgeGroundPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	sources, err := s.repo.ListKBSources(r.Context())
+	if err != nil {
+		slog.Error("list kb sources for page failed", "request_id", RequestIDFromContext(r.Context()), "err", err)
+		stdhttp.Error(w, "failed to load knowledge base sources", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.KnowledgeGroundPage(s.currentUser(r), sources))
+}
+
 func (s *Server) handleKBSources(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	sources, err := s.repo.ListKBSources(r.Context())
 	if err != nil {

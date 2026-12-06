@@ -147,6 +147,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/verify", s.handleVerifyStep)
 	s.mux.HandleFunc("POST /api/paths/{id}/recalibrate", s.handleRecalibratePath)
 	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/friction", s.handleLogFriction)
+	s.mux.HandleFunc("GET /kb", s.handleKnowledgeGroundPage)
 	s.mux.HandleFunc("GET /api/kb/sources", s.handleKBSources)
 	s.mux.HandleFunc("GET /api/kb/search", s.handleKBSearch)
 	s.mux.HandleFunc("POST /api/kb/sync", s.handleKBSync)

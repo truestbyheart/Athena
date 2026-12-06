@@ -29,28 +29,32 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 	@LayoutWithUser("Athena — Adaptive Learning Path Engine", user) {
 		<div class="grid gap-8 lg:grid-cols-12">
 			<section class="lg:col-span-8 space-y-6">
-				<div class="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm">
-					<div class="mb-6">
-						<h1 class="text-2xl font-semibold tracking-tight text-slate-100">
+				<div class="rounded-2xl border border-sandstone bg-vellum p-6 sm:p-7 shadow-sm">
+					<div class="mb-6 border-b border-sandstone/80 pb-5">
+						<span class="inline-flex items-center gap-1.5 rounded-full border border-bronze/35 bg-bronze-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-bronze-dark">
+							Adaptive Curriculum Studio
+						</span>
+						<h1 class="mt-2.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink">
 							Build Your Delta Learning Path
 						</h1>
-						<p class="mt-1.5 text-sm text-slate-400">
-							Skip what you already know. Take a quick AI diagnostic exam or jump straight into atomic &le;25-minute micro-sprints tailored to your stack.
+						<p class="mt-2 text-sm leading-relaxed text-stone">
+							Skip what you already know. Take a calibrated AI diagnostic exam or jump straight into atomic &le;25-minute micro-sprints grounded in official documentation.
 						</p>
 					</div>
 					<form
 						hx-post="/api/exams/generate"
 						hx-target="#generation-area"
 						hx-swap="innerHTML"
+						hx-on::after-request="document.getElementById('generation-area')?.scrollIntoView({behavior:'smooth',block:'start'})"
 						class="space-y-7"
 					>
-						<fieldset class="space-y-4 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5">
-							<legend class="px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
+						<fieldset class="space-y-5 rounded-xl border border-sandstone bg-parchment/55 p-4 sm:p-5">
+							<legend class="px-2 font-display text-xs font-bold uppercase tracking-wider text-bronze-dark">
 								1. Developer Profile &amp; Experience
 							</legend>
 							<div class="grid gap-4 sm:grid-cols-2">
 								<div>
-									<label for="name" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+									<label for="name" class="block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5">
 										Full Name
 									</label>
 									<input
@@ -59,11 +63,11 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 										name="name"
 										value={ userName(user) }
 										placeholder="e.g. Ada Lovelace"
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										class="w-full rounded-lg border border-sandstone bg-vellum px-3.5 py-2 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors"
 									/>
 								</div>
 								<div>
-									<label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+									<label for="email" class="block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5">
 										Email
 									</label>
 									<input
@@ -72,20 +76,20 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 										name="email"
 										value={ userEmail(user) }
 										placeholder="e.g. ada@athena.dev"
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										class="w-full rounded-lg border border-sandstone bg-vellum px-3.5 py-2 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors"
 									/>
 								</div>
 							</div>
-							<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+							<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
 								<div>
-									<label for="experience" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+									<label for="experience" class="block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5">
 										Seniority Level
 									</label>
 									<select
 										id="experience"
 										name="experience"
 										required
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										class="w-full rounded-lg border border-sandstone bg-vellum px-3 py-2 text-sm text-ink focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors"
 									>
 										<option value="Junior Engineer (0-2 yrs)">0-2 yrs (Junior)</option>
 										<option value="Mid-Level Engineer (2-5 yrs)">2-5 yrs (Mid-Level)</option>
@@ -94,7 +98,7 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 									</select>
 								</div>
 								<div>
-									<label for="experience_years" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+									<label for="experience_years" class="block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5">
 										Total Experience (Years)
 									</label>
 									<input
@@ -104,17 +108,17 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 										min="0"
 										max="50"
 										value="5"
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 font-mono text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										class="w-full rounded-lg border border-sandstone bg-vellum px-3 py-2 font-mono tabular-nums text-sm text-ink focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors"
 									/>
 								</div>
 								<div>
-									<label for="focus_field" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+									<label for="focus_field" class="block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5">
 										Focus Field
 									</label>
 									<select
 										id="focus_field"
 										name="focus_field"
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										class="w-full rounded-lg border border-sandstone bg-vellum px-3 py-2 text-sm text-ink focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors"
 									>
 										<option value="Backend" selected>Backend</option>
 										<option value="Frontend">Frontend</option>
@@ -125,13 +129,13 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 									</select>
 								</div>
 								<div>
-									<label for="industry" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+									<label for="industry" class="block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5">
 										Industry
 									</label>
 									<select
 										id="industry"
 										name="industry"
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										class="w-full rounded-lg border border-sandstone bg-vellum px-3 py-2 text-sm text-ink focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors"
 									>
 										<option value="FinTech">FinTech</option>
 										<option value="SaaS / B2B" selected>SaaS / B2B</option>
@@ -143,38 +147,38 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 									</select>
 								</div>
 							</div>
-							<div class="space-y-2.5 pt-2 border-t border-slate-800/80">
+							<div class="space-y-2.5 pt-3 border-t border-sandstone">
 								<div class="flex flex-wrap items-center justify-between gap-2">
 									<div>
-										<span class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+										<span class="block text-xs font-semibold uppercase tracking-wider text-ink">
 											Programming Languages &amp; Time Used
 										</span>
-										<span class="block text-[11px] text-slate-500">
+										<span class="block text-[11px] text-stone">
 											Record each language you have shipped with and how many years you used it.
 										</span>
 									</div>
 									<button
 										type="button"
 										id="add-lang-exp-btn"
-										class="inline-flex items-center gap-1 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 transition-colors"
+										class="inline-flex items-center gap-1 rounded-lg border border-bronze/50 bg-bronze-soft px-3 py-1.5 text-xs font-semibold text-bronze-dark hover:bg-bronze hover:text-on-bronze transition-colors"
 									>
 										<span>+ Add Language</span>
 									</button>
 								</div>
-								<div class="hidden sm:grid sm:grid-cols-12 gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+								<div class="hidden sm:grid sm:grid-cols-12 gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-stone">
 									<span class="sm:col-span-5">Language</span>
 									<span class="sm:col-span-3">Years Used</span>
 									<span class="sm:col-span-3">Proficiency</span>
 									<span class="sm:col-span-1 text-right"></span>
 								</div>
 								<div id="lang-exp-rows" class="space-y-2">
-									<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-slate-800/80 bg-slate-950/70 p-2 sm:border-0 sm:bg-transparent sm:p-0">
+									<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-sandstone bg-vellum p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
 										<input
 											type="text"
 											name="lang_exp_name"
 											value="Python"
 											placeholder="Language (e.g. Python, Go)"
-											class="sm:col-span-5 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+											class="sm:col-span-5 w-full rounded-lg border border-sandstone bg-vellum px-3 py-1.5 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25"
 										/>
 										<input
 											type="number"
@@ -184,11 +188,11 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 											step="0.5"
 											value="3"
 											placeholder="Years"
-											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+											class="sm:col-span-3 w-full rounded-lg border border-sandstone bg-vellum px-3 py-1.5 font-mono tabular-nums text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25"
 										/>
 										<select
 											name="lang_exp_level"
-											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+											class="sm:col-span-3 w-full rounded-lg border border-sandstone bg-vellum px-2.5 py-1.5 text-sm text-ink focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25"
 										>
 											<option value="foundational">Foundational</option>
 											<option value="working">Working</option>
@@ -200,19 +204,19 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 												type="button"
 												data-remove-lang-row="true"
 												aria-label="Remove language row"
-												class="rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition-colors"
+												class="rounded-md border border-sandstone bg-vellum px-2.5 py-1.5 text-xs font-semibold text-stone hover:border-terracotta/50 hover:bg-terracotta-soft hover:text-terracotta transition-colors"
 											>
 												&times;
 											</button>
 										</div>
 									</div>
-									<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-slate-800/80 bg-slate-950/70 p-2 sm:border-0 sm:bg-transparent sm:p-0">
+									<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-sandstone bg-vellum p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
 										<input
 											type="text"
 											name="lang_exp_name"
 											value="TypeScript"
 											placeholder="Language (e.g. Python, Go)"
-											class="sm:col-span-5 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+											class="sm:col-span-5 w-full rounded-lg border border-sandstone bg-vellum px-3 py-1.5 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25"
 										/>
 										<input
 											type="number"
@@ -222,11 +226,11 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 											step="0.5"
 											value="2"
 											placeholder="Years"
-											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+											class="sm:col-span-3 w-full rounded-lg border border-sandstone bg-vellum px-3 py-1.5 font-mono tabular-nums text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25"
 										/>
 										<select
 											name="lang_exp_level"
-											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+											class="sm:col-span-3 w-full rounded-lg border border-sandstone bg-vellum px-2.5 py-1.5 text-sm text-ink focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25"
 										>
 											<option value="foundational">Foundational</option>
 											<option value="working" selected>Working</option>
@@ -238,7 +242,7 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 												type="button"
 												data-remove-lang-row="true"
 												aria-label="Remove language row"
-												class="rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition-colors"
+												class="rounded-md border border-sandstone bg-vellum px-2.5 py-1.5 text-xs font-semibold text-stone hover:border-terracotta/50 hover:bg-terracotta-soft hover:text-terracotta transition-colors"
 											>
 												&times;
 											</button>
@@ -246,12 +250,12 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 									</div>
 								</div>
 								<template id="lang-exp-row-template">
-									<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-slate-800/80 bg-slate-950/70 p-2 sm:border-0 sm:bg-transparent sm:p-0">
+									<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-sandstone bg-vellum p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
 										<input
 											type="text"
 											name="lang_exp_name"
 											placeholder="Language (e.g. Rust, Java, C++)"
-											class="sm:col-span-5 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+											class="sm:col-span-5 w-full rounded-lg border border-sandstone bg-vellum px-3 py-1.5 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25"
 										/>
 										<input
 											type="number"
@@ -261,11 +265,11 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 											step="0.5"
 											value="1"
 											placeholder="Years"
-											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+											class="sm:col-span-3 w-full rounded-lg border border-sandstone bg-vellum px-3 py-1.5 font-mono tabular-nums text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25"
 										/>
 										<select
 											name="lang_exp_level"
-											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+											class="sm:col-span-3 w-full rounded-lg border border-sandstone bg-vellum px-2.5 py-1.5 text-sm text-ink focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25"
 										>
 											<option value="foundational">Foundational</option>
 											<option value="working" selected>Working</option>
@@ -277,7 +281,7 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 												type="button"
 												data-remove-lang-row="true"
 												aria-label="Remove language row"
-												class="rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition-colors"
+												class="rounded-md border border-sandstone bg-vellum px-2.5 py-1.5 text-xs font-semibold text-stone hover:border-terracotta/50 hover:bg-terracotta-soft hover:text-terracotta transition-colors"
 											>
 												&times;
 											</button>
@@ -286,39 +290,59 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 								</template>
 							</div>
 						</fieldset>
-						<fieldset class="space-y-3 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5">
-							<legend class="px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
+						<fieldset class="space-y-3.5 rounded-xl border border-sandstone bg-parchment/55 p-4 sm:p-5">
+							<legend class="px-2 font-display text-xs font-bold uppercase tracking-wider text-bronze-dark">
 								2. Proficient Languages &amp; Stack
 							</legend>
 							if len(skills) > 0 {
-								<div class="grid grid-cols-2 gap-2 sm:grid-cols-3 max-h-56 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/70 p-3">
+								<div class="flex flex-wrap items-center justify-between gap-2">
+									<div class="relative flex-1 min-w-[200px]">
+										<input
+											id="skill-filter-input"
+											type="search"
+											placeholder="Filter skills & tools..."
+											aria-label="Filter skills and tools"
+											class="w-full rounded-lg border border-sandstone bg-vellum px-3.5 py-2 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors"
+										/>
+									</div>
+									<span id="skill-filter-count" class="font-mono text-[11px] tabular-nums text-stone">
+										{ strconv.Itoa(len(skills)) } skills
+									</span>
+								</div>
+								<div id="skill-chip-grid" class="grid grid-cols-2 gap-2 sm:grid-cols-3 max-h-60 overflow-y-auto rounded-lg border border-sandstone bg-limestone/80 p-3">
 									for _, skill := range skills {
-										<label class="flex items-center gap-2 rounded-md border border-slate-800/80 bg-slate-900/80 px-2.5 py-1.5 text-xs text-slate-200 hover:border-indigo-500/50 cursor-pointer transition-colors">
+										<label data-skill-chip="true" data-skill-name={ skill.Name } class="relative cursor-pointer select-none">
 											<input
 												type="checkbox"
 												name="current_stack"
 												value={ skill.Name }
-												class="h-3.5 w-3.5 rounded border-slate-700 bg-slate-950 text-indigo-500 focus:ring-indigo-500"
+												class="sr-only peer"
 											/>
-											<span class="truncate">{ skill.Name }</span>
+											<span class="flex items-center justify-between gap-2 w-full rounded-lg border border-sandstone bg-vellum px-3 py-1.5 text-xs font-medium text-stone hover:border-bronze/60 hover:bg-travertine/60 hover:text-ink peer-checked:border-bronze peer-checked:bg-bronze-soft peer-checked:text-ink peer-checked:font-semibold peer-checked:[&>.skill-dot]:border-bronze-dark peer-checked:[&>.skill-dot]:bg-bronze peer-focus-visible:ring-2 peer-focus-visible:ring-bronze-dark transition-colors">
+												<span class="truncate">{ skill.Name }</span>
+												<span class="skill-dot h-2 w-2 shrink-0 rounded-full border border-sandstone bg-limestone transition-colors"></span>
+											</span>
 										</label>
 									}
+									<p id="skill-filter-empty" class="hidden col-span-full py-4 text-center text-xs text-stone">
+										No matching skills in catalog. Add custom tools below.
+									</p>
 								</div>
 							}
 							<input
 								type="text"
 								name="custom_stack"
 								placeholder="Add comma-separated skills not listed above (e.g. FastAPI, Kafka, Terraform)"
-								class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+								class="w-full rounded-lg border border-sandstone bg-vellum px-3.5 py-2 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors"
 							/>
 						</fieldset>
-						<fieldset class="space-y-4 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5">
-							<legend class="px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
+						<fieldset class="space-y-4 rounded-xl border border-sandstone bg-parchment/55 p-4 sm:p-5">
+							<legend class="px-2 font-display text-xs font-bold uppercase tracking-wider text-bronze-dark">
 								3. Goal &amp; Exam Configuration
 							</legend>
 							<div class="grid gap-4 sm:grid-cols-2">
 								<div>
-									<label for="target_language" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+									<label for="target_language" class="block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5">
 										Target Language
 									</label>
 									<input
@@ -328,7 +352,7 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 										list="target-language-options"
 										required
 										placeholder="e.g. Go, Rust, TypeScript"
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										class="w-full rounded-lg border border-sandstone bg-vellum px-3.5 py-2 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors"
 									/>
 									<datalist id="target-language-options">
 										for _, skill := range skills {
@@ -337,20 +361,20 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 									</datalist>
 								</div>
 								<div>
-									<label for="target_goal" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-										Specific Project / Role Goal <span class="text-slate-500 font-normal normal-case">(optional)</span>
+									<label for="target_goal" class="block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5">
+										Specific Project / Role Goal <span class="text-stone/75 font-normal normal-case">(optional)</span>
 									</label>
 									<input
 										id="target_goal"
 										type="text"
 										name="target_goal"
 										placeholder="e.g. Production Go concurrency & net/http services"
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										class="w-full rounded-lg border border-sandstone bg-vellum px-3.5 py-2 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors"
 									/>
 								</div>
 							</div>
 							<div class="space-y-2">
-								<span class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+								<span class="block text-xs font-semibold uppercase tracking-wider text-stone">
 									Exam Duration
 								</span>
 								<div class="grid gap-3 sm:grid-cols-3">
@@ -361,13 +385,13 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 											value="30"
 											class="peer sr-only"
 										/>
-										<div class="h-full rounded-lg border border-slate-800 bg-slate-950/80 p-3 hover:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors">
+										<div class="h-full rounded-xl border border-sandstone bg-vellum p-3.5 hover:border-bronze/60 peer-checked:border-bronze peer-checked:bg-bronze-soft peer-focus-visible:ring-2 peer-focus-visible:ring-bronze-dark transition-colors">
 											<div class="flex items-center justify-between gap-2">
-												<span class="font-mono text-sm font-semibold text-slate-100">30 min</span>
-												<span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-400">Fast</span>
+												<span class="font-mono tabular-nums text-sm font-semibold text-ink">30 min</span>
+												<span class="rounded bg-travertine px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-stone">Fast</span>
 											</div>
-											<p class="mt-1 text-xs font-medium text-slate-200">Quick Check</p>
-											<p class="mt-0.5 text-[11px] text-slate-400">Focused conceptual &amp; syntax baseline.</p>
+											<p class="mt-1.5 text-xs font-semibold text-ink">Quick Check</p>
+											<p class="mt-0.5 text-[11px] leading-snug text-stone">Focused conceptual &amp; syntax baseline.</p>
 										</div>
 									</label>
 									<label class="relative cursor-pointer">
@@ -378,13 +402,13 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 											checked
 											class="peer sr-only"
 										/>
-										<div class="h-full rounded-lg border border-slate-800 bg-slate-950/80 p-3 hover:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors">
+										<div class="h-full rounded-xl border border-sandstone bg-vellum p-3.5 hover:border-bronze/60 peer-checked:border-bronze peer-checked:bg-bronze-soft peer-focus-visible:ring-2 peer-focus-visible:ring-bronze-dark transition-colors">
 											<div class="flex items-center justify-between gap-2">
-												<span class="font-mono text-sm font-semibold text-slate-100">60 min</span>
-												<span class="rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] uppercase text-indigo-300">Default</span>
+												<span class="font-mono tabular-nums text-sm font-semibold text-ink">60 min</span>
+												<span class="rounded bg-bronze/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-bronze-dark">Default</span>
 											</div>
-											<p class="mt-1 text-xs font-medium text-slate-200">Standard — Default</p>
-											<p class="mt-0.5 text-[11px] text-slate-400">Balanced MCQ, coding &amp; explanation.</p>
+											<p class="mt-1.5 text-xs font-semibold text-ink">Standard</p>
+											<p class="mt-0.5 text-[11px] leading-snug text-stone">Balanced MCQ, coding &amp; explanation.</p>
 										</div>
 									</label>
 									<label class="relative cursor-pointer">
@@ -394,27 +418,27 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 											value="90"
 											class="peer sr-only"
 										/>
-										<div class="h-full rounded-lg border border-slate-800 bg-slate-950/80 p-3 hover:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors">
+										<div class="h-full rounded-xl border border-sandstone bg-vellum p-3.5 hover:border-bronze/60 peer-checked:border-bronze peer-checked:bg-bronze-soft peer-focus-visible:ring-2 peer-focus-visible:ring-bronze-dark transition-colors">
 											<div class="flex items-center justify-between gap-2">
-												<span class="font-mono text-sm font-semibold text-slate-100">90 min</span>
-												<span class="rounded bg-fuchsia-500/20 px-1.5 py-0.5 font-mono text-[10px] uppercase text-fuchsia-300">Full</span>
+												<span class="font-mono tabular-nums text-sm font-semibold text-ink">90 min</span>
+												<span class="rounded bg-aegean-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-aegean">Full</span>
 											</div>
-											<p class="mt-1 text-xs font-medium text-slate-200">Deep Comprehensive</p>
-											<p class="mt-0.5 text-[11px] text-slate-400">MCQ + Coding + Audio proctored exam.</p>
+											<p class="mt-1.5 text-xs font-semibold text-ink">Deep Comprehensive</p>
+											<p class="mt-0.5 text-[11px] leading-snug text-stone">MCQ + Coding + Spoken Architecture &amp; Reasoning.</p>
 										</div>
 									</label>
 								</div>
 							</div>
 							<div>
-								<label for="target_docs" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-									Target Docs / RFC / Repo URL <span class="text-slate-500 font-normal normal-case">(optional)</span>
+								<label for="target_docs" class="block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5">
+									Target Docs / RFC / Repo URL <span class="text-stone/75 font-normal normal-case">(optional)</span>
 								</label>
 								<textarea
 									id="target_docs"
 									name="target_docs"
 									rows="3"
 									placeholder="Paste documentation URLs, architecture notes, or specific APIs you need to ship with..."
-									class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+									class="w-full rounded-lg border border-sandstone bg-vellum px-3.5 py-2 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors"
 								></textarea>
 							</div>
 						</fieldset>
@@ -425,13 +449,13 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 								hx-target="#generation-area"
 								hx-swap="innerHTML"
 								hx-include="closest form"
-								class="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-medium text-slate-300 hover:border-slate-600 hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors"
+								class="inline-flex items-center gap-2 rounded-lg border border-sandstone bg-travertine px-4 py-2.5 text-sm font-semibold text-ink hover:border-bronze/60 hover:bg-bronze-soft focus:outline-none focus:ring-2 focus:ring-bronze-dark focus:ring-offset-2 focus:ring-offset-vellum transition-colors"
 							>
 								<span>Skip Exam &amp; Generate Path Directly</span>
 							</button>
 							<button
 								type="submit"
-								class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors"
+								class="inline-flex items-center gap-2 rounded-lg bg-bronze px-5 py-2.5 text-sm font-semibold text-on-bronze shadow-sm hover:bg-bronze-dark hover:text-vellum focus:outline-none focus:ring-2 focus:ring-bronze-dark focus:ring-offset-2 focus:ring-offset-vellum transition-colors"
 							>
 								<span>Take AI Diagnostic Exam</span>
 							</button>
@@ -440,34 +464,34 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 				</div>
 				<div id="generation-area" class="space-y-4"></div>
 			</section>
-			<aside class="lg:col-span-4 space-y-4">
-				<div class="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
-					<div class="flex items-center justify-between mb-4">
-						<h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">
+			<aside class="lg:col-span-4 lg:sticky lg:top-20 lg:self-start space-y-4">
+				<div class="rounded-2xl border border-sandstone bg-travertine/90 p-5 shadow-xs">
+					<div class="flex items-center justify-between border-b border-sandstone pb-3 mb-4">
+						<h2 class="font-display text-sm font-bold uppercase tracking-wider text-ink">
 							Saved Learning Paths
 						</h2>
-						<span class="rounded-full bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-400">
+						<span class="rounded-full border border-sandstone bg-vellum px-2.5 py-0.5 font-mono tabular-nums text-xs font-semibold text-bronze-dark">
 							{ strconv.Itoa(len(existingPaths)) }
 						</span>
 					</div>
 					if len(existingPaths) == 0 {
-						<p class="text-xs text-slate-500">
+						<div class="rounded-xl border border-dashed border-sandstone bg-vellum/70 p-4 text-xs leading-relaxed text-stone">
 							No saved paths yet. Submit your stack and target language to take a diagnostic exam or generate your first micro-sprint roadmap.
-						</p>
+						</div>
 					} else {
 						<ul class="space-y-2.5">
 							for _, lp := range existingPaths {
 								<li>
 									<a
 										href={ templ.SafeURL(fmt.Sprintf("/dashboard/%s", lp.ID)) }
-										class="block rounded-lg border border-slate-800 bg-slate-950/70 p-3.5 hover:border-indigo-500/50 hover:bg-slate-900 transition-colors"
+										class="block rounded-xl border border-sandstone bg-vellum p-3.5 hover:border-bronze hover:bg-bronze-soft/50 transition-colors"
 									>
-										<p class="text-sm font-medium text-slate-100 line-clamp-2">
+										<p class="text-sm font-semibold text-ink line-clamp-2">
 											{ lp.CapstoneProject }
 										</p>
-										<div class="mt-2 flex items-center gap-3 font-mono text-[11px] text-slate-400">
+										<div class="mt-2 flex items-center gap-2.5 font-mono tabular-nums text-[11px] text-stone">
 											<span>{ strconv.Itoa(len(lp.Steps)) } steps</span>
-											<span>&bull;</span>
+											<span class="text-sandstone">&bull;</span>
 											<span>{ strconv.Itoa(lp.TotalMins) } mins</span>
 										</div>
 									</a>
@@ -483,28 +507,54 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 				var addBtn = document.getElementById("add-lang-exp-btn");
 				var rows = document.getElementById("lang-exp-rows");
 				var tpl = document.getElementById("lang-exp-row-template");
-				if (!addBtn || !rows || !tpl) return;
-				addBtn.addEventListener("click", function () {
-					var frag = tpl.content.cloneNode(true);
-					rows.appendChild(frag);
-					var inputs = rows.querySelectorAll('input[name="lang_exp_name"]');
-					if (inputs.length > 0) {
-						inputs[inputs.length - 1].focus();
-					}
-				});
-				rows.addEventListener("click", function (ev) {
-					var btn = ev.target.closest('[data-remove-lang-row="true"]');
-					if (!btn) return;
-					var row = btn.closest(".lang-exp-row");
-					if (!row) return;
-					if (rows.querySelectorAll(".lang-exp-row").length > 1) {
-						row.remove();
-					} else {
-						row.querySelectorAll("input").forEach(function (inp) {
-							inp.value = inp.type === "number" ? "0" : "";
+				if (addBtn && rows && tpl) {
+					addBtn.addEventListener("click", function () {
+						var frag = tpl.content.cloneNode(true);
+						rows.appendChild(frag);
+						var inputs = rows.querySelectorAll('input[name="lang_exp_name"]');
+						if (inputs.length > 0) {
+							inputs[inputs.length - 1].focus();
+						}
+					});
+					rows.addEventListener("click", function (ev) {
+						var btn = ev.target.closest('[data-remove-lang-row="true"]');
+						if (!btn) return;
+						var row = btn.closest(".lang-exp-row");
+						if (!row) return;
+						if (rows.querySelectorAll(".lang-exp-row").length > 1) {
+							row.remove();
+						} else {
+							row.querySelectorAll("input").forEach(function (inp) {
+								inp.value = inp.type === "number" ? "0" : "";
+							});
+						}
+					});
+				}
+
+				var filterInput = document.getElementById("skill-filter-input");
+				var chipGrid = document.getElementById("skill-chip-grid");
+				var countBadge = document.getElementById("skill-filter-count");
+				var emptyMsg = document.getElementById("skill-filter-empty");
+				if (filterInput && chipGrid) {
+					var chips = Array.prototype.slice.call(chipGrid.querySelectorAll('[data-skill-chip="true"]'));
+					var totalCount = chips.length;
+					filterInput.addEventListener("input", function () {
+						var q = (filterInput.value || "").trim().toLowerCase();
+						var shown = 0;
+						chips.forEach(function (chip) {
+							var name = (chip.getAttribute("data-skill-name") || "").toLowerCase();
+							var match = q === "" || name.indexOf(q) !== -1;
+							chip.classList.toggle("hidden", !match);
+							if (match) shown++;
 						});
-					}
-				});
+						if (countBadge) {
+							countBadge.textContent = q === "" ? (totalCount + " skills") : (shown + " / " + totalCount);
+						}
+						if (emptyMsg) {
+							emptyMsg.classList.toggle("hidden", shown > 0);
+						}
+					});
+				}
 			})();
 		</script>
 	}
@@ -516,34 +566,50 @@ templ ExamStreamPanel(jobID, examID string) {
 		hx-ext="sse"
 		sse-connect={ fmt.Sprintf("/api/jobs/%s/stream", jobID) }
 		sse-close="done"
-		class="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4"
+		class="rounded-2xl border border-sandstone bg-vellum p-5 sm:p-6 shadow-sm space-y-4"
 	>
-		<div class="flex items-center justify-between border-b border-slate-800 pb-3">
+		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-sandstone pb-3.5">
 			<div class="flex items-center gap-2.5">
-				<span class="h-2.5 w-2.5 rounded-full bg-indigo-400 animate-pulse"></span>
-				<h2 class="text-sm font-semibold text-slate-100">Athena Diagnostic Exam Generator</h2>
+				<span class="h-2.5 w-2.5 rounded-full bg-bronze animate-pulse"></span>
+				<h2 class="font-display text-sm font-bold tracking-wide text-ink">Athena Diagnostic Exam Generator</h2>
 			</div>
-			<span class="font-mono text-xs text-slate-500">job:{ jobID }</span>
+			<span class="rounded-md border border-sandstone bg-travertine px-2 py-0.5 font-mono text-[11px] text-stone">job:{ jobID }</span>
 		</div>
-		<details open class="rounded-lg border border-slate-800 bg-slate-950/80">
-			<summary class="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-300 hover:text-indigo-300">
-				Athena's Thought Process
+		<div class="flex flex-wrap items-center gap-2 rounded-xl border border-sandstone bg-parchment/70 px-3.5 py-2.5 text-xs font-medium text-stone">
+			<span class="inline-flex items-center gap-1.5 text-ink font-semibold">
+				<span class="h-1.5 w-1.5 rounded-full bg-olive"></span>
+				Analyzing Profile
+			</span>
+			<span class="text-sandstone">&middot;</span>
+			<span class="inline-flex items-center gap-1.5 text-ink font-semibold">
+				<span class="h-1.5 w-1.5 rounded-full bg-aegean"></span>
+				Grounding in Official Docs
+			</span>
+			<span class="text-sandstone">&middot;</span>
+			<span class="inline-flex items-center gap-1.5 text-bronze-dark font-semibold">
+				<span class="h-1.5 w-1.5 rounded-full bg-bronze animate-pulse"></span>
+				Calibrating Assessment
+			</span>
+		</div>
+		<details open class="overflow-hidden rounded-xl border border-espresso bg-espresso text-on-espresso">
+			<summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-parchment hover:text-bronze transition-colors">
+				Agent Oracle Trace &middot; Athena's Thought Process
 			</summary>
 			<div
 				sse-swap="thought"
 				hx-swap="beforeend"
 				aria-live="polite"
-				class="max-h-56 overflow-y-auto border-t border-slate-800/80 px-4 py-3 font-mono text-xs text-slate-300 space-y-1.5"
+				class="max-h-56 overflow-y-auto border-t border-parchment/15 px-4 py-3 font-mono text-xs text-on-espresso space-y-1.5"
 			>
-				<p class="text-slate-500">Crafting diagnostic questions calibrated to your stack...</p>
+				<p class="text-parchment/60">Crafting diagnostic questions calibrated to your stack...</p>
 			</div>
 		</details>
 		<div sse-swap="artifact" hx-swap="beforeend" class="space-y-4"></div>
 		<div sse-swap="error" hx-swap="innerHTML"></div>
 		<div sse-swap="done" hx-swap="innerHTML">
 			if examID != "" {
-				<p class="text-xs text-slate-500">
-					Preparing diagnostic exam <span class="font-mono text-slate-400">{ examID }</span>...
+				<p class="text-xs text-stone">
+					Preparing diagnostic exam <span class="font-mono text-ink">{ examID }</span>...
 				</p>
 			}
 		</div>
@@ -551,14 +617,14 @@ templ ExamStreamPanel(jobID, examID string) {
 }
 
 templ ExamReadyBanner(examID string) {
-	<div class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-4 py-3.5">
+	<div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-bronze/50 bg-bronze-soft px-4 py-3.5">
 		<div>
-			<p class="text-sm font-semibold text-indigo-200">Diagnostic exam ready</p>
-			<p class="text-xs text-indigo-200/80">Answer a focused set of conceptual, coding, and algorithmic questions so Athena skips what you already know.</p>
+			<p class="font-display text-sm font-bold text-ink">Diagnostic exam ready</p>
+			<p class="mt-0.5 text-xs text-stone">Answer a focused set of conceptual, coding, and algorithmic questions so Athena skips what you already know.</p>
 		</div>
 		<a
 			href={ templ.SafeURL(fmt.Sprintf("/exams/%s", examID)) }
-			class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition-colors"
+			class="inline-flex items-center gap-1.5 rounded-lg bg-bronze px-4 py-2 text-xs font-semibold text-on-bronze shadow-xs hover:bg-bronze-dark hover:text-vellum transition-colors"
 		>
 			<span>Start Diagnostic Exam &rarr;</span>
 		</a>
@@ -571,34 +637,50 @@ templ LiveStreamPanel(jobID, pathID string) {
 		hx-ext="sse"
 		sse-connect={ fmt.Sprintf("/api/jobs/%s/stream", jobID) }
 		sse-close="done"
-		class="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4"
+		class="rounded-2xl border border-sandstone bg-vellum p-5 sm:p-6 shadow-sm space-y-4"
 	>
-		<div class="flex items-center justify-between border-b border-slate-800 pb-3">
+		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-sandstone pb-3.5">
 			<div class="flex items-center gap-2.5">
-				<span class="h-2.5 w-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
-				<h2 class="text-sm font-semibold text-slate-100">Athena Generation Pipeline</h2>
+				<span class="h-2.5 w-2.5 rounded-full bg-bronze animate-pulse"></span>
+				<h2 class="font-display text-sm font-bold tracking-wide text-ink">Athena Generation Pipeline</h2>
 			</div>
-			<span class="font-mono text-xs text-slate-500">job:{ jobID }</span>
+			<span class="rounded-md border border-sandstone bg-travertine px-2 py-0.5 font-mono text-[11px] text-stone">job:{ jobID }</span>
 		</div>
-		<details open class="rounded-lg border border-slate-800 bg-slate-950/80">
-			<summary class="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-300 hover:text-indigo-300">
-				Athena's Thought Process
+		<div class="flex flex-wrap items-center gap-2 rounded-xl border border-sandstone bg-parchment/70 px-3.5 py-2.5 text-xs font-medium text-stone">
+			<span class="inline-flex items-center gap-1.5 text-ink font-semibold">
+				<span class="h-1.5 w-1.5 rounded-full bg-olive"></span>
+				Analyzing Profile
+			</span>
+			<span class="text-sandstone">&middot;</span>
+			<span class="inline-flex items-center gap-1.5 text-ink font-semibold">
+				<span class="h-1.5 w-1.5 rounded-full bg-aegean"></span>
+				Grounding in Official Docs
+			</span>
+			<span class="text-sandstone">&middot;</span>
+			<span class="inline-flex items-center gap-1.5 text-bronze-dark font-semibold">
+				<span class="h-1.5 w-1.5 rounded-full bg-bronze animate-pulse"></span>
+				Calibrating Assessment
+			</span>
+		</div>
+		<details open class="overflow-hidden rounded-xl border border-espresso bg-espresso text-on-espresso">
+			<summary class="cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-parchment hover:text-bronze transition-colors">
+				Agent Oracle Trace &middot; Athena's Thought Process
 			</summary>
 			<div
 				sse-swap="thought"
 				hx-swap="beforeend"
 				aria-live="polite"
-				class="max-h-56 overflow-y-auto border-t border-slate-800/80 px-4 py-3 font-mono text-xs text-slate-300 space-y-1.5"
+				class="max-h-56 overflow-y-auto border-t border-parchment/15 px-4 py-3 font-mono text-xs text-on-espresso space-y-1.5"
 			>
-				<p class="text-slate-500">Connecting to Athena agent runtime...</p>
+				<p class="text-parchment/60">Connecting to Athena agent runtime...</p>
 			</div>
 		</details>
 		<div sse-swap="artifact" hx-swap="beforeend" class="space-y-4"></div>
 		<div sse-swap="error" hx-swap="innerHTML"></div>
 		<div sse-swap="done" hx-swap="innerHTML">
 			if pathID != "" {
-				<p class="text-xs text-slate-500">
-					Preparing dashboard for path <span class="font-mono text-slate-400">{ pathID }</span>...
+				<p class="text-xs text-stone">
+					Preparing dashboard for path <span class="font-mono text-ink">{ pathID }</span>...
 				</p>
 			}
 		</div>
@@ -607,38 +689,38 @@ templ LiveStreamPanel(jobID, pathID string) {
 
 templ ThoughtLine(text string) {
 	<div class="flex items-start gap-2 leading-relaxed">
-		<span class="select-none text-indigo-400">&rsaquo;</span>
-		<span class="text-slate-300">{ text }</span>
+		<span class="select-none text-bronze">&rsaquo;</span>
+		<span class="text-on-espresso">{ text }</span>
 	</div>
 }
 
 templ ErrorBanner(message string, fallback bool) {
 	if fallback {
-		<div class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-			<div class="flex items-center gap-2 font-semibold text-amber-300">
+		<div class="rounded-xl border border-bronze/50 bg-bronze-soft px-4 py-3 text-sm text-ink">
+			<div class="flex items-center gap-2 font-semibold text-bronze-dark">
 				<span>Deterministic Fallback Active</span>
 			</div>
-			<p class="mt-1 text-xs text-amber-200/90">{ message }</p>
+			<p class="mt-1 text-xs text-stone">{ message }</p>
 		</div>
 	} else {
-		<div class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-			<div class="flex items-center gap-2 font-semibold text-rose-300">
+		<div class="rounded-xl border border-terracotta/40 bg-terracotta-soft px-4 py-3 text-sm text-ink">
+			<div class="flex items-center gap-2 font-semibold text-terracotta">
 				<span>Generation Error</span>
 			</div>
-			<p class="mt-1 text-xs text-rose-200/90">{ message }</p>
+			<p class="mt-1 text-xs text-ink/85">{ message }</p>
 		</div>
 	}
 }
 
 templ StreamDoneBanner(pathID string) {
-	<div class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3.5">
+	<div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-olive/40 bg-olive-soft px-4 py-3.5">
 		<div>
-			<p class="text-sm font-semibold text-emerald-300">Learning path ready</p>
-			<p class="text-xs text-emerald-200/80">Your delta roadmap, katas, and pre-standup queue have been saved.</p>
+			<p class="font-display text-sm font-bold text-olive">Learning path ready</p>
+			<p class="mt-0.5 text-xs text-ink/80">Your delta roadmap, katas, and pre-standup queue have been saved.</p>
 		</div>
 		<a
 			href={ templ.SafeURL(fmt.Sprintf("/dashboard/%s", pathID)) }
-			class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 transition-colors"
+			class="inline-flex items-center gap-1.5 rounded-lg bg-olive px-4 py-2 text-xs font-semibold text-vellum shadow-xs hover:bg-olive/90 transition-colors"
 		>
 			<span>Open Dashboard &rarr;</span>
 		</a>

@@ -84,192 +84,218 @@ func OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existin
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"grid gap-8 lg:grid-cols-12\"><section class=\"lg:col-span-8 space-y-6\"><div class=\"rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm\"><div class=\"mb-6\"><h1 class=\"text-2xl font-semibold tracking-tight text-slate-100\">Build Your Delta Learning Path</h1><p class=\"mt-1.5 text-sm text-slate-400\">Skip what you already know. Take a quick AI diagnostic exam or jump straight into atomic &le;25-minute micro-sprints tailored to your stack.</p></div><form hx-post=\"/api/exams/generate\" hx-target=\"#generation-area\" hx-swap=\"innerHTML\" class=\"space-y-7\"><fieldset class=\"space-y-4 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5\"><legend class=\"px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300\">1. Developer Profile &amp; Experience</legend><div class=\"grid gap-4 sm:grid-cols-2\"><div><label for=\"name\" class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5\">Full Name</label> <input id=\"name\" type=\"text\" name=\"name\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"grid gap-8 lg:grid-cols-12\"><section class=\"lg:col-span-8 space-y-6\"><div class=\"rounded-2xl border border-sandstone bg-vellum p-6 sm:p-7 shadow-sm\"><div class=\"mb-6 border-b border-sandstone/80 pb-5\"><span class=\"inline-flex items-center gap-1.5 rounded-full border border-bronze/35 bg-bronze-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-bronze-dark\">Adaptive Curriculum Studio</span><h1 class=\"mt-2.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink\">Build Your Delta Learning Path</h1><p class=\"mt-2 text-sm leading-relaxed text-stone\">Skip what you already know. Take a calibrated AI diagnostic exam or jump straight into atomic &le;25-minute micro-sprints grounded in official documentation.</p></div><form hx-post=\"/api/exams/generate\" hx-target=\"#generation-area\" hx-swap=\"innerHTML\" hx-on::after-request=\"document.getElementById('generation-area')?.scrollIntoView({behavior:'smooth',block:'start'})\" class=\"space-y-7\"><fieldset class=\"space-y-5 rounded-xl border border-sandstone bg-parchment/55 p-4 sm:p-5\"><legend class=\"px-2 font-display text-xs font-bold uppercase tracking-wider text-bronze-dark\">1. Developer Profile &amp; Experience</legend><div class=\"grid gap-4 sm:grid-cols-2\"><div><label for=\"name\" class=\"block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5\">Full Name</label> <input id=\"name\" type=\"text\" name=\"name\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(userName(user)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 60, Col: 32}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 64, Col: 32}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" placeholder=\"e.g. Ada Lovelace\" class=\"w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"></div><div><label for=\"email\" class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5\">Email</label> <input id=\"email\" type=\"email\" name=\"email\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" placeholder=\"e.g. Ada Lovelace\" class=\"w-full rounded-lg border border-sandstone bg-vellum px-3.5 py-2 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors\"></div><div><label for=\"email\" class=\"block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5\">Email</label> <input id=\"email\" type=\"email\" name=\"email\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(userEmail(user)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 73, Col: 33}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 77, Col: 33}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" placeholder=\"e.g. ada@athena.dev\" class=\"w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"></div></div><div class=\"grid gap-4 sm:grid-cols-2 lg:grid-cols-4\"><div><label for=\"experience\" class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5\">Seniority Level</label> <select id=\"experience\" name=\"experience\" required class=\"w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"><option value=\"Junior Engineer (0-2 yrs)\">0-2 yrs (Junior)</option> <option value=\"Mid-Level Engineer (2-5 yrs)\">2-5 yrs (Mid-Level)</option> <option value=\"Senior Engineer (5+ yrs)\" selected>5+ yrs (Senior)</option> <option value=\"Staff / Principal Engineer (8+ yrs)\">8+ yrs (Staff / Principal)</option></select></div><div><label for=\"experience_years\" class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5\">Total Experience (Years)</label> <input id=\"experience_years\" type=\"number\" name=\"experience_years\" min=\"0\" max=\"50\" value=\"5\" class=\"w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 font-mono text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"></div><div><label for=\"focus_field\" class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5\">Focus Field</label> <select id=\"focus_field\" name=\"focus_field\" class=\"w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"><option value=\"Backend\" selected>Backend</option> <option value=\"Frontend\">Frontend</option> <option value=\"Full-Stack\">Full-Stack</option> <option value=\"Data / ML\">Data / ML</option> <option value=\"DevOps / Platform\">DevOps / Platform</option> <option value=\"Mobile\">Mobile</option></select></div><div><label for=\"industry\" class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5\">Industry</label> <select id=\"industry\" name=\"industry\" class=\"w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"><option value=\"FinTech\">FinTech</option> <option value=\"SaaS / B2B\" selected>SaaS / B2B</option> <option value=\"E-Commerce\">E-Commerce</option> <option value=\"HealthTech\">HealthTech</option> <option value=\"AI / Developer Tools\">AI / Developer Tools</option> <option value=\"Gaming\">Gaming</option> <option value=\"Other\">Other</option></select></div></div><div class=\"space-y-2.5 pt-2 border-t border-slate-800/80\"><div class=\"flex flex-wrap items-center justify-between gap-2\"><div><span class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300\">Programming Languages &amp; Time Used</span> <span class=\"block text-[11px] text-slate-500\">Record each language you have shipped with and how many years you used it.</span></div><button type=\"button\" id=\"add-lang-exp-btn\" class=\"inline-flex items-center gap-1 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 transition-colors\"><span>+ Add Language</span></button></div><div class=\"hidden sm:grid sm:grid-cols-12 gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500\"><span class=\"sm:col-span-5\">Language</span> <span class=\"sm:col-span-3\">Years Used</span> <span class=\"sm:col-span-3\">Proficiency</span> <span class=\"sm:col-span-1 text-right\"></span></div><div id=\"lang-exp-rows\" class=\"space-y-2\"><div class=\"lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-slate-800/80 bg-slate-950/70 p-2 sm:border-0 sm:bg-transparent sm:p-0\"><input type=\"text\" name=\"lang_exp_name\" value=\"Python\" placeholder=\"Language (e.g. Python, Go)\" class=\"sm:col-span-5 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"> <input type=\"number\" name=\"lang_exp_years\" min=\"0\" max=\"50\" step=\"0.5\" value=\"3\" placeholder=\"Years\" class=\"sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"> <select name=\"lang_exp_level\" class=\"sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"><option value=\"foundational\">Foundational</option> <option value=\"working\">Working</option> <option value=\"production\" selected>Production</option> <option value=\"expert\">Expert</option></select><div class=\"sm:col-span-1 flex justify-end\"><button type=\"button\" data-remove-lang-row=\"true\" aria-label=\"Remove language row\" class=\"rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition-colors\">&times;</button></div></div><div class=\"lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-slate-800/80 bg-slate-950/70 p-2 sm:border-0 sm:bg-transparent sm:p-0\"><input type=\"text\" name=\"lang_exp_name\" value=\"TypeScript\" placeholder=\"Language (e.g. Python, Go)\" class=\"sm:col-span-5 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"> <input type=\"number\" name=\"lang_exp_years\" min=\"0\" max=\"50\" step=\"0.5\" value=\"2\" placeholder=\"Years\" class=\"sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"> <select name=\"lang_exp_level\" class=\"sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"><option value=\"foundational\">Foundational</option> <option value=\"working\" selected>Working</option> <option value=\"production\">Production</option> <option value=\"expert\">Expert</option></select><div class=\"sm:col-span-1 flex justify-end\"><button type=\"button\" data-remove-lang-row=\"true\" aria-label=\"Remove language row\" class=\"rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition-colors\">&times;</button></div></div></div><template id=\"lang-exp-row-template\"><div class=\"lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-slate-800/80 bg-slate-950/70 p-2 sm:border-0 sm:bg-transparent sm:p-0\"><input type=\"text\" name=\"lang_exp_name\" placeholder=\"Language (e.g. Rust, Java, C++)\" class=\"sm:col-span-5 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"> <input type=\"number\" name=\"lang_exp_years\" min=\"0\" max=\"50\" step=\"0.5\" value=\"1\" placeholder=\"Years\" class=\"sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"> <select name=\"lang_exp_level\" class=\"sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"><option value=\"foundational\">Foundational</option> <option value=\"working\" selected>Working</option> <option value=\"production\">Production</option> <option value=\"expert\">Expert</option></select><div class=\"sm:col-span-1 flex justify-end\"><button type=\"button\" data-remove-lang-row=\"true\" aria-label=\"Remove language row\" class=\"rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition-colors\">&times;</button></div></div></template></div></fieldset><fieldset class=\"space-y-3 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5\"><legend class=\"px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300\">2. Proficient Languages &amp; Stack</legend> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" placeholder=\"e.g. ada@athena.dev\" class=\"w-full rounded-lg border border-sandstone bg-vellum px-3.5 py-2 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors\"></div></div><div class=\"grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end\"><div><label for=\"experience\" class=\"block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5\">Seniority Level</label> <select id=\"experience\" name=\"experience\" required class=\"w-full rounded-lg border border-sandstone bg-vellum px-3 py-2 text-sm text-ink focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors\"><option value=\"Junior Engineer (0-2 yrs)\">0-2 yrs (Junior)</option> <option value=\"Mid-Level Engineer (2-5 yrs)\">2-5 yrs (Mid-Level)</option> <option value=\"Senior Engineer (5+ yrs)\" selected>5+ yrs (Senior)</option> <option value=\"Staff / Principal Engineer (8+ yrs)\">8+ yrs (Staff / Principal)</option></select></div><div><label for=\"experience_years\" class=\"block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5\">Total Experience (Years)</label> <input id=\"experience_years\" type=\"number\" name=\"experience_years\" min=\"0\" max=\"50\" value=\"5\" class=\"w-full rounded-lg border border-sandstone bg-vellum px-3 py-2 font-mono tabular-nums text-sm text-ink focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors\"></div><div><label for=\"focus_field\" class=\"block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5\">Focus Field</label> <select id=\"focus_field\" name=\"focus_field\" class=\"w-full rounded-lg border border-sandstone bg-vellum px-3 py-2 text-sm text-ink focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors\"><option value=\"Backend\" selected>Backend</option> <option value=\"Frontend\">Frontend</option> <option value=\"Full-Stack\">Full-Stack</option> <option value=\"Data / ML\">Data / ML</option> <option value=\"DevOps / Platform\">DevOps / Platform</option> <option value=\"Mobile\">Mobile</option></select></div><div><label for=\"industry\" class=\"block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5\">Industry</label> <select id=\"industry\" name=\"industry\" class=\"w-full rounded-lg border border-sandstone bg-vellum px-3 py-2 text-sm text-ink focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors\"><option value=\"FinTech\">FinTech</option> <option value=\"SaaS / B2B\" selected>SaaS / B2B</option> <option value=\"E-Commerce\">E-Commerce</option> <option value=\"HealthTech\">HealthTech</option> <option value=\"AI / Developer Tools\">AI / Developer Tools</option> <option value=\"Gaming\">Gaming</option> <option value=\"Other\">Other</option></select></div></div><div class=\"space-y-2.5 pt-3 border-t border-sandstone\"><div class=\"flex flex-wrap items-center justify-between gap-2\"><div><span class=\"block text-xs font-semibold uppercase tracking-wider text-ink\">Programming Languages &amp; Time Used</span> <span class=\"block text-[11px] text-stone\">Record each language you have shipped with and how many years you used it.</span></div><button type=\"button\" id=\"add-lang-exp-btn\" class=\"inline-flex items-center gap-1 rounded-lg border border-bronze/50 bg-bronze-soft px-3 py-1.5 text-xs font-semibold text-bronze-dark hover:bg-bronze hover:text-on-bronze transition-colors\"><span>+ Add Language</span></button></div><div class=\"hidden sm:grid sm:grid-cols-12 gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-stone\"><span class=\"sm:col-span-5\">Language</span> <span class=\"sm:col-span-3\">Years Used</span> <span class=\"sm:col-span-3\">Proficiency</span> <span class=\"sm:col-span-1 text-right\"></span></div><div id=\"lang-exp-rows\" class=\"space-y-2\"><div class=\"lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-sandstone bg-vellum p-2.5 sm:border-0 sm:bg-transparent sm:p-0\"><input type=\"text\" name=\"lang_exp_name\" value=\"Python\" placeholder=\"Language (e.g. Python, Go)\" class=\"sm:col-span-5 w-full rounded-lg border border-sandstone bg-vellum px-3 py-1.5 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25\"> <input type=\"number\" name=\"lang_exp_years\" min=\"0\" max=\"50\" step=\"0.5\" value=\"3\" placeholder=\"Years\" class=\"sm:col-span-3 w-full rounded-lg border border-sandstone bg-vellum px-3 py-1.5 font-mono tabular-nums text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25\"> <select name=\"lang_exp_level\" class=\"sm:col-span-3 w-full rounded-lg border border-sandstone bg-vellum px-2.5 py-1.5 text-sm text-ink focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25\"><option value=\"foundational\">Foundational</option> <option value=\"working\">Working</option> <option value=\"production\" selected>Production</option> <option value=\"expert\">Expert</option></select><div class=\"sm:col-span-1 flex justify-end\"><button type=\"button\" data-remove-lang-row=\"true\" aria-label=\"Remove language row\" class=\"rounded-md border border-sandstone bg-vellum px-2.5 py-1.5 text-xs font-semibold text-stone hover:border-terracotta/50 hover:bg-terracotta-soft hover:text-terracotta transition-colors\">&times;</button></div></div><div class=\"lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-sandstone bg-vellum p-2.5 sm:border-0 sm:bg-transparent sm:p-0\"><input type=\"text\" name=\"lang_exp_name\" value=\"TypeScript\" placeholder=\"Language (e.g. Python, Go)\" class=\"sm:col-span-5 w-full rounded-lg border border-sandstone bg-vellum px-3 py-1.5 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25\"> <input type=\"number\" name=\"lang_exp_years\" min=\"0\" max=\"50\" step=\"0.5\" value=\"2\" placeholder=\"Years\" class=\"sm:col-span-3 w-full rounded-lg border border-sandstone bg-vellum px-3 py-1.5 font-mono tabular-nums text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25\"> <select name=\"lang_exp_level\" class=\"sm:col-span-3 w-full rounded-lg border border-sandstone bg-vellum px-2.5 py-1.5 text-sm text-ink focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25\"><option value=\"foundational\">Foundational</option> <option value=\"working\" selected>Working</option> <option value=\"production\">Production</option> <option value=\"expert\">Expert</option></select><div class=\"sm:col-span-1 flex justify-end\"><button type=\"button\" data-remove-lang-row=\"true\" aria-label=\"Remove language row\" class=\"rounded-md border border-sandstone bg-vellum px-2.5 py-1.5 text-xs font-semibold text-stone hover:border-terracotta/50 hover:bg-terracotta-soft hover:text-terracotta transition-colors\">&times;</button></div></div></div><template id=\"lang-exp-row-template\"><div class=\"lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-sandstone bg-vellum p-2.5 sm:border-0 sm:bg-transparent sm:p-0\"><input type=\"text\" name=\"lang_exp_name\" placeholder=\"Language (e.g. Rust, Java, C++)\" class=\"sm:col-span-5 w-full rounded-lg border border-sandstone bg-vellum px-3 py-1.5 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25\"> <input type=\"number\" name=\"lang_exp_years\" min=\"0\" max=\"50\" step=\"0.5\" value=\"1\" placeholder=\"Years\" class=\"sm:col-span-3 w-full rounded-lg border border-sandstone bg-vellum px-3 py-1.5 font-mono tabular-nums text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25\"> <select name=\"lang_exp_level\" class=\"sm:col-span-3 w-full rounded-lg border border-sandstone bg-vellum px-2.5 py-1.5 text-sm text-ink focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25\"><option value=\"foundational\">Foundational</option> <option value=\"working\" selected>Working</option> <option value=\"production\">Production</option> <option value=\"expert\">Expert</option></select><div class=\"sm:col-span-1 flex justify-end\"><button type=\"button\" data-remove-lang-row=\"true\" aria-label=\"Remove language row\" class=\"rounded-md border border-sandstone bg-vellum px-2.5 py-1.5 text-xs font-semibold text-stone hover:border-terracotta/50 hover:bg-terracotta-soft hover:text-terracotta transition-colors\">&times;</button></div></div></template></div></fieldset><fieldset class=\"space-y-3.5 rounded-xl border border-sandstone bg-parchment/55 p-4 sm:p-5\"><legend class=\"px-2 font-display text-xs font-bold uppercase tracking-wider text-bronze-dark\">2. Proficient Languages &amp; Stack</legend> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if len(skills) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div class=\"grid grid-cols-2 gap-2 sm:grid-cols-3 max-h-56 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/70 p-3\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div class=\"flex flex-wrap items-center justify-between gap-2\"><div class=\"relative flex-1 min-w-[200px]\"><input id=\"skill-filter-input\" type=\"search\" placeholder=\"Filter skills & tools...\" aria-label=\"Filter skills and tools\" class=\"w-full rounded-lg border border-sandstone bg-vellum px-3.5 py-2 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors\"></div><span id=\"skill-filter-count\" class=\"font-mono text-[11px] tabular-nums text-stone\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var6 string
+				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(skills)))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 309, Col: 37}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, " skills</span></div><div id=\"skill-chip-grid\" class=\"grid grid-cols-2 gap-2 sm:grid-cols-3 max-h-60 overflow-y-auto rounded-lg border border-sandstone bg-limestone/80 p-3\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				for _, skill := range skills {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<label class=\"flex items-center gap-2 rounded-md border border-slate-800/80 bg-slate-900/80 px-2.5 py-1.5 text-xs text-slate-200 hover:border-indigo-500/50 cursor-pointer transition-colors\"><input type=\"checkbox\" name=\"current_stack\" value=\"")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var6 string
-					templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(skill.Name).Resolve(ctx)
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 300, Col: 30}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" class=\"h-3.5 w-3.5 rounded border-slate-700 bg-slate-950 text-indigo-500 focus:ring-indigo-500\"> <span class=\"truncate\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<label data-skill-chip=\"true\" data-skill-name=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var7 string
-					templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(skill.Name)
+					templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(skill.Name).Resolve(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 303, Col: 46}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 314, Col: 68}
 					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</span></label>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" class=\"relative cursor-pointer select-none\"><input type=\"checkbox\" name=\"current_stack\" value=\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var8 string
+					templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(skill.Name).Resolve(ctx)
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 318, Col: 30}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" class=\"sr-only peer\"> <span class=\"flex items-center justify-between gap-2 w-full rounded-lg border border-sandstone bg-vellum px-3 py-1.5 text-xs font-medium text-stone hover:border-bronze/60 hover:bg-travertine/60 hover:text-ink peer-checked:border-bronze peer-checked:bg-bronze-soft peer-checked:text-ink peer-checked:font-semibold peer-checked:[&>.skill-dot]:border-bronze-dark peer-checked:[&>.skill-dot]:bg-bronze peer-focus-visible:ring-2 peer-focus-visible:ring-bronze-dark transition-colors\"><span class=\"truncate\">")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var9 string
+					templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(skill.Name)
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 322, Col: 47}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</span> <span class=\"skill-dot h-2 w-2 shrink-0 rounded-full border border-sandstone bg-limestone transition-colors\"></span></span></label>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<p id=\"skill-filter-empty\" class=\"hidden col-span-full py-4 text-center text-xs text-stone\">No matching skills in catalog. Add custom tools below.</p></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<input type=\"text\" name=\"custom_stack\" placeholder=\"Add comma-separated skills not listed above (e.g. FastAPI, Kafka, Terraform)\" class=\"w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"></fieldset><fieldset class=\"space-y-4 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5\"><legend class=\"px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300\">3. Goal &amp; Exam Configuration</legend><div class=\"grid gap-4 sm:grid-cols-2\"><div><label for=\"target_language\" class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5\">Target Language</label> <input id=\"target_language\" type=\"text\" name=\"target_language\" list=\"target-language-options\" required placeholder=\"e.g. Go, Rust, TypeScript\" class=\"w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"> <datalist id=\"target-language-options\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<input type=\"text\" name=\"custom_stack\" placeholder=\"Add comma-separated skills not listed above (e.g. FastAPI, Kafka, Terraform)\" class=\"w-full rounded-lg border border-sandstone bg-vellum px-3.5 py-2 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors\"></fieldset><fieldset class=\"space-y-4 rounded-xl border border-sandstone bg-parchment/55 p-4 sm:p-5\"><legend class=\"px-2 font-display text-xs font-bold uppercase tracking-wider text-bronze-dark\">3. Goal &amp; Exam Configuration</legend><div class=\"grid gap-4 sm:grid-cols-2\"><div><label for=\"target_language\" class=\"block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5\">Target Language</label> <input id=\"target_language\" type=\"text\" name=\"target_language\" list=\"target-language-options\" required placeholder=\"e.g. Go, Rust, TypeScript\" class=\"w-full rounded-lg border border-sandstone bg-vellum px-3.5 py-2 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors\"> <datalist id=\"target-language-options\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			for _, skill := range skills {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<option value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<option value=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var8 string
-				templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(skill.Name).Resolve(ctx)
+				var templ_7745c5c3_Var10 string
+				templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(skill.Name).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 335, Col: 37}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 359, Col: 37}
 				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\"></option>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\"></option>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</datalist></div><div><label for=\"target_goal\" class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5\">Specific Project / Role Goal <span class=\"text-slate-500 font-normal normal-case\">(optional)</span></label> <input id=\"target_goal\" type=\"text\" name=\"target_goal\" placeholder=\"e.g. Production Go concurrency & net/http services\" class=\"w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"></div></div><div class=\"space-y-2\"><span class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300\">Exam Duration</span><div class=\"grid gap-3 sm:grid-cols-3\"><label class=\"relative cursor-pointer\"><input type=\"radio\" name=\"exam_duration_mins\" value=\"30\" class=\"peer sr-only\"><div class=\"h-full rounded-lg border border-slate-800 bg-slate-950/80 p-3 hover:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors\"><div class=\"flex items-center justify-between gap-2\"><span class=\"font-mono text-sm font-semibold text-slate-100\">30 min</span> <span class=\"rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-400\">Fast</span></div><p class=\"mt-1 text-xs font-medium text-slate-200\">Quick Check</p><p class=\"mt-0.5 text-[11px] text-slate-400\">Focused conceptual &amp; syntax baseline.</p></div></label> <label class=\"relative cursor-pointer\"><input type=\"radio\" name=\"exam_duration_mins\" value=\"60\" checked class=\"peer sr-only\"><div class=\"h-full rounded-lg border border-slate-800 bg-slate-950/80 p-3 hover:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors\"><div class=\"flex items-center justify-between gap-2\"><span class=\"font-mono text-sm font-semibold text-slate-100\">60 min</span> <span class=\"rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] uppercase text-indigo-300\">Default</span></div><p class=\"mt-1 text-xs font-medium text-slate-200\">Standard — Default</p><p class=\"mt-0.5 text-[11px] text-slate-400\">Balanced MCQ, coding &amp; explanation.</p></div></label> <label class=\"relative cursor-pointer\"><input type=\"radio\" name=\"exam_duration_mins\" value=\"90\" class=\"peer sr-only\"><div class=\"h-full rounded-lg border border-slate-800 bg-slate-950/80 p-3 hover:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors\"><div class=\"flex items-center justify-between gap-2\"><span class=\"font-mono text-sm font-semibold text-slate-100\">90 min</span> <span class=\"rounded bg-fuchsia-500/20 px-1.5 py-0.5 font-mono text-[10px] uppercase text-fuchsia-300\">Full</span></div><p class=\"mt-1 text-xs font-medium text-slate-200\">Deep Comprehensive</p><p class=\"mt-0.5 text-[11px] text-slate-400\">MCQ + Coding + Audio proctored exam.</p></div></label></div></div><div><label for=\"target_docs\" class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5\">Target Docs / RFC / Repo URL <span class=\"text-slate-500 font-normal normal-case\">(optional)</span></label> <textarea id=\"target_docs\" name=\"target_docs\" rows=\"3\" placeholder=\"Paste documentation URLs, architecture notes, or specific APIs you need to ship with...\" class=\"w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"></textarea></div></fieldset><div class=\"flex flex-wrap items-center justify-end gap-3 pt-1\"><button type=\"button\" hx-post=\"/api/paths/generate\" hx-target=\"#generation-area\" hx-swap=\"innerHTML\" hx-include=\"closest form\" class=\"inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-medium text-slate-300 hover:border-slate-600 hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors\"><span>Skip Exam &amp; Generate Path Directly</span></button> <button type=\"submit\" class=\"inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors\"><span>Take AI Diagnostic Exam</span></button></div></form></div><div id=\"generation-area\" class=\"space-y-4\"></div></section><aside class=\"lg:col-span-4 space-y-4\"><div class=\"rounded-xl border border-slate-800 bg-slate-900/70 p-5\"><div class=\"flex items-center justify-between mb-4\"><h2 class=\"text-sm font-semibold uppercase tracking-wider text-slate-300\">Saved Learning Paths</h2><span class=\"rounded-full bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-400\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</datalist></div><div><label for=\"target_goal\" class=\"block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5\">Specific Project / Role Goal <span class=\"text-stone/75 font-normal normal-case\">(optional)</span></label> <input id=\"target_goal\" type=\"text\" name=\"target_goal\" placeholder=\"e.g. Production Go concurrency & net/http services\" class=\"w-full rounded-lg border border-sandstone bg-vellum px-3.5 py-2 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors\"></div></div><div class=\"space-y-2\"><span class=\"block text-xs font-semibold uppercase tracking-wider text-stone\">Exam Duration</span><div class=\"grid gap-3 sm:grid-cols-3\"><label class=\"relative cursor-pointer\"><input type=\"radio\" name=\"exam_duration_mins\" value=\"30\" class=\"peer sr-only\"><div class=\"h-full rounded-xl border border-sandstone bg-vellum p-3.5 hover:border-bronze/60 peer-checked:border-bronze peer-checked:bg-bronze-soft peer-focus-visible:ring-2 peer-focus-visible:ring-bronze-dark transition-colors\"><div class=\"flex items-center justify-between gap-2\"><span class=\"font-mono tabular-nums text-sm font-semibold text-ink\">30 min</span> <span class=\"rounded bg-travertine px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-stone\">Fast</span></div><p class=\"mt-1.5 text-xs font-semibold text-ink\">Quick Check</p><p class=\"mt-0.5 text-[11px] leading-snug text-stone\">Focused conceptual &amp; syntax baseline.</p></div></label> <label class=\"relative cursor-pointer\"><input type=\"radio\" name=\"exam_duration_mins\" value=\"60\" checked class=\"peer sr-only\"><div class=\"h-full rounded-xl border border-sandstone bg-vellum p-3.5 hover:border-bronze/60 peer-checked:border-bronze peer-checked:bg-bronze-soft peer-focus-visible:ring-2 peer-focus-visible:ring-bronze-dark transition-colors\"><div class=\"flex items-center justify-between gap-2\"><span class=\"font-mono tabular-nums text-sm font-semibold text-ink\">60 min</span> <span class=\"rounded bg-bronze/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-bronze-dark\">Default</span></div><p class=\"mt-1.5 text-xs font-semibold text-ink\">Standard</p><p class=\"mt-0.5 text-[11px] leading-snug text-stone\">Balanced MCQ, coding &amp; explanation.</p></div></label> <label class=\"relative cursor-pointer\"><input type=\"radio\" name=\"exam_duration_mins\" value=\"90\" class=\"peer sr-only\"><div class=\"h-full rounded-xl border border-sandstone bg-vellum p-3.5 hover:border-bronze/60 peer-checked:border-bronze peer-checked:bg-bronze-soft peer-focus-visible:ring-2 peer-focus-visible:ring-bronze-dark transition-colors\"><div class=\"flex items-center justify-between gap-2\"><span class=\"font-mono tabular-nums text-sm font-semibold text-ink\">90 min</span> <span class=\"rounded bg-aegean-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-aegean\">Full</span></div><p class=\"mt-1.5 text-xs font-semibold text-ink\">Deep Comprehensive</p><p class=\"mt-0.5 text-[11px] leading-snug text-stone\">MCQ + Coding + Spoken Architecture &amp; Reasoning.</p></div></label></div></div><div><label for=\"target_docs\" class=\"block text-xs font-semibold uppercase tracking-wider text-stone mb-1.5\">Target Docs / RFC / Repo URL <span class=\"text-stone/75 font-normal normal-case\">(optional)</span></label> <textarea id=\"target_docs\" name=\"target_docs\" rows=\"3\" placeholder=\"Paste documentation URLs, architecture notes, or specific APIs you need to ship with...\" class=\"w-full rounded-lg border border-sandstone bg-vellum px-3.5 py-2 text-sm text-ink placeholder-stone/60 focus:border-bronze focus:outline-none focus:ring-2 focus:ring-bronze/25 transition-colors\"></textarea></div></fieldset><div class=\"flex flex-wrap items-center justify-end gap-3 pt-1\"><button type=\"button\" hx-post=\"/api/paths/generate\" hx-target=\"#generation-area\" hx-swap=\"innerHTML\" hx-include=\"closest form\" class=\"inline-flex items-center gap-2 rounded-lg border border-sandstone bg-travertine px-4 py-2.5 text-sm font-semibold text-ink hover:border-bronze/60 hover:bg-bronze-soft focus:outline-none focus:ring-2 focus:ring-bronze-dark focus:ring-offset-2 focus:ring-offset-vellum transition-colors\"><span>Skip Exam &amp; Generate Path Directly</span></button> <button type=\"submit\" class=\"inline-flex items-center gap-2 rounded-lg bg-bronze px-5 py-2.5 text-sm font-semibold text-on-bronze shadow-sm hover:bg-bronze-dark hover:text-vellum focus:outline-none focus:ring-2 focus:ring-bronze-dark focus:ring-offset-2 focus:ring-offset-vellum transition-colors\"><span>Take AI Diagnostic Exam</span></button></div></form></div><div id=\"generation-area\" class=\"space-y-4\"></div></section><aside class=\"lg:col-span-4 lg:sticky lg:top-20 lg:self-start space-y-4\"><div class=\"rounded-2xl border border-sandstone bg-travertine/90 p-5 shadow-xs\"><div class=\"flex items-center justify-between border-b border-sandstone pb-3 mb-4\"><h2 class=\"font-display text-sm font-bold uppercase tracking-wider text-ink\">Saved Learning Paths</h2><span class=\"rounded-full border border-sandstone bg-vellum px-2.5 py-0.5 font-mono tabular-nums text-xs font-semibold text-bronze-dark\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var9 string
-			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(existingPaths)))
+			var templ_7745c5c3_Var11 string
+			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(existingPaths)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 450, Col: 41}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 474, Col: 41}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</span></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</span></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if len(existingPaths) == 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<p class=\"text-xs text-slate-500\">No saved paths yet. Submit your stack and target language to take a diagnostic exam or generate your first micro-sprint roadmap.</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<div class=\"rounded-xl border border-dashed border-sandstone bg-vellum/70 p-4 text-xs leading-relaxed text-stone\">No saved paths yet. Submit your stack and target language to take a diagnostic exam or generate your first micro-sprint roadmap.</div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<ul class=\"space-y-2.5\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<ul class=\"space-y-2.5\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				for _, lp := range existingPaths {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<li><a href=\"")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var10 string
-					templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/dashboard/%s", lp.ID))).ResolveURL(ctx)
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 462, Col: 67}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\" class=\"block rounded-lg border border-slate-800 bg-slate-950/70 p-3.5 hover:border-indigo-500/50 hover:bg-slate-900 transition-colors\"><p class=\"text-sm font-medium text-slate-100 line-clamp-2\">")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var11 string
-					templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(lp.CapstoneProject)
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 466, Col: 31}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</p><div class=\"mt-2 flex items-center gap-3 font-mono text-[11px] text-slate-400\"><span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<li><a href=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var12 string
-					templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(lp.Steps)))
+					templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/dashboard/%s", lp.ID))).ResolveURL(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 469, Col: 46}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 486, Col: 67}
 					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, " steps</span> <span>&bull;</span> <span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "\" class=\"block rounded-xl border border-sandstone bg-vellum p-3.5 hover:border-bronze hover:bg-bronze-soft/50 transition-colors\"><p class=\"text-sm font-semibold text-ink line-clamp-2\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var13 string
-					templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(lp.TotalMins))
+					templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(lp.CapstoneProject)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 471, Col: 45}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 490, Col: 31}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, " mins</span></div></a></li>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "</p><div class=\"mt-2 flex items-center gap-2.5 font-mono tabular-nums text-[11px] text-stone\"><span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var14 string
+					templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(lp.Steps)))
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 493, Col: 46}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, " steps</span> <span class=\"text-sandstone\">&bull;</span> <span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var15 string
+					templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(lp.TotalMins))
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 495, Col: 45}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, " mins</span></div></a></li>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</ul>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</ul>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</div></aside></div><script>\n\t\t\t(function () {\n\t\t\t\tvar addBtn = document.getElementById(\"add-lang-exp-btn\");\n\t\t\t\tvar rows = document.getElementById(\"lang-exp-rows\");\n\t\t\t\tvar tpl = document.getElementById(\"lang-exp-row-template\");\n\t\t\t\tif (!addBtn || !rows || !tpl) return;\n\t\t\t\taddBtn.addEventListener(\"click\", function () {\n\t\t\t\t\tvar frag = tpl.content.cloneNode(true);\n\t\t\t\t\trows.appendChild(frag);\n\t\t\t\t\tvar inputs = rows.querySelectorAll('input[name=\"lang_exp_name\"]');\n\t\t\t\t\tif (inputs.length > 0) {\n\t\t\t\t\t\tinputs[inputs.length - 1].focus();\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t\trows.addEventListener(\"click\", function (ev) {\n\t\t\t\t\tvar btn = ev.target.closest('[data-remove-lang-row=\"true\"]');\n\t\t\t\t\tif (!btn) return;\n\t\t\t\t\tvar row = btn.closest(\".lang-exp-row\");\n\t\t\t\t\tif (!row) return;\n\t\t\t\t\tif (rows.querySelectorAll(\".lang-exp-row\").length > 1) {\n\t\t\t\t\t\trow.remove();\n\t\t\t\t\t} else {\n\t\t\t\t\t\trow.querySelectorAll(\"input\").forEach(function (inp) {\n\t\t\t\t\t\t\tinp.value = inp.type === \"number\" ? \"0\" : \"\";\n\t\t\t\t\t\t});\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t})();\n\t\t</script>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</div></aside></div><script>\n\t\t\t(function () {\n\t\t\t\tvar addBtn = document.getElementById(\"add-lang-exp-btn\");\n\t\t\t\tvar rows = document.getElementById(\"lang-exp-rows\");\n\t\t\t\tvar tpl = document.getElementById(\"lang-exp-row-template\");\n\t\t\t\tif (addBtn && rows && tpl) {\n\t\t\t\t\taddBtn.addEventListener(\"click\", function () {\n\t\t\t\t\t\tvar frag = tpl.content.cloneNode(true);\n\t\t\t\t\t\trows.appendChild(frag);\n\t\t\t\t\t\tvar inputs = rows.querySelectorAll('input[name=\"lang_exp_name\"]');\n\t\t\t\t\t\tif (inputs.length > 0) {\n\t\t\t\t\t\t\tinputs[inputs.length - 1].focus();\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t\trows.addEventListener(\"click\", function (ev) {\n\t\t\t\t\t\tvar btn = ev.target.closest('[data-remove-lang-row=\"true\"]');\n\t\t\t\t\t\tif (!btn) return;\n\t\t\t\t\t\tvar row = btn.closest(\".lang-exp-row\");\n\t\t\t\t\t\tif (!row) return;\n\t\t\t\t\t\tif (rows.querySelectorAll(\".lang-exp-row\").length > 1) {\n\t\t\t\t\t\t\trow.remove();\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\trow.querySelectorAll(\"input\").forEach(function (inp) {\n\t\t\t\t\t\t\t\tinp.value = inp.type === \"number\" ? \"0\" : \"\";\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tvar filterInput = document.getElementById(\"skill-filter-input\");\n\t\t\t\tvar chipGrid = document.getElementById(\"skill-chip-grid\");\n\t\t\t\tvar countBadge = document.getElementById(\"skill-filter-count\");\n\t\t\t\tvar emptyMsg = document.getElementById(\"skill-filter-empty\");\n\t\t\t\tif (filterInput && chipGrid) {\n\t\t\t\t\tvar chips = Array.prototype.slice.call(chipGrid.querySelectorAll('[data-skill-chip=\"true\"]'));\n\t\t\t\t\tvar totalCount = chips.length;\n\t\t\t\t\tfilterInput.addEventListener(\"input\", function () {\n\t\t\t\t\t\tvar q = (filterInput.value || \"\").trim().toLowerCase();\n\t\t\t\t\t\tvar shown = 0;\n\t\t\t\t\t\tchips.forEach(function (chip) {\n\t\t\t\t\t\t\tvar name = (chip.getAttribute(\"data-skill-name\") || \"\").toLowerCase();\n\t\t\t\t\t\t\tvar match = q === \"\" || name.indexOf(q) !== -1;\n\t\t\t\t\t\t\tchip.classList.toggle(\"hidden\", !match);\n\t\t\t\t\t\t\tif (match) shown++;\n\t\t\t\t\t\t});\n\t\t\t\t\t\tif (countBadge) {\n\t\t\t\t\t\t\tcountBadge.textContent = q === \"\" ? (totalCount + \" skills\") : (shown + \" / \" + totalCount);\n\t\t\t\t\t\t}\n\t\t\t\t\t\tif (emptyMsg) {\n\t\t\t\t\t\t\temptyMsg.classList.toggle(\"hidden\", shown > 0);\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t})();\n\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -300,56 +326,56 @@ func ExamStreamPanel(jobID, examID string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<section id=\"exam-stream-panel\" hx-ext=\"sse\" sse-connect=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<section id=\"exam-stream-panel\" hx-ext=\"sse\" sse-connect=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var15 string
-		templ_7745c5c3_Var15, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/jobs/%s/stream", jobID)).Resolve(ctx)
+		var templ_7745c5c3_Var17 string
+		templ_7745c5c3_Var17, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/jobs/%s/stream", jobID)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 517, Col: 57}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 567, Col: 57}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var15)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "\" sse-close=\"done\" class=\"rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4\"><div class=\"flex items-center justify-between border-b border-slate-800 pb-3\"><div class=\"flex items-center gap-2.5\"><span class=\"h-2.5 w-2.5 rounded-full bg-indigo-400 animate-pulse\"></span><h2 class=\"text-sm font-semibold text-slate-100\">Athena Diagnostic Exam Generator</h2></div><span class=\"font-mono text-xs text-slate-500\">job:")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var17)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var16 string
-		templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(jobID)
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 526, Col: 61}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "\" sse-close=\"done\" class=\"rounded-2xl border border-sandstone bg-vellum p-5 sm:p-6 shadow-sm space-y-4\"><div class=\"flex flex-wrap items-center justify-between gap-2 border-b border-sandstone pb-3.5\"><div class=\"flex items-center gap-2.5\"><span class=\"h-2.5 w-2.5 rounded-full bg-bronze animate-pulse\"></span><h2 class=\"font-display text-sm font-bold tracking-wide text-ink\">Athena Diagnostic Exam Generator</h2></div><span class=\"rounded-md border border-sandstone bg-travertine px-2 py-0.5 font-mono text-[11px] text-stone\">job:")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</span></div><details open class=\"rounded-lg border border-slate-800 bg-slate-950/80\"><summary class=\"cursor-pointer select-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-300 hover:text-indigo-300\">Athena's Thought Process</summary><div sse-swap=\"thought\" hx-swap=\"beforeend\" aria-live=\"polite\" class=\"max-h-56 overflow-y-auto border-t border-slate-800/80 px-4 py-3 font-mono text-xs text-slate-300 space-y-1.5\"><p class=\"text-slate-500\">Crafting diagnostic questions calibrated to your stack...</p></div></details><div sse-swap=\"artifact\" hx-swap=\"beforeend\" class=\"space-y-4\"></div><div sse-swap=\"error\" hx-swap=\"innerHTML\"></div><div sse-swap=\"done\" hx-swap=\"innerHTML\">")
+		var templ_7745c5c3_Var18 string
+		templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs(jobID)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 576, Col: 122}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var18))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</span></div><div class=\"flex flex-wrap items-center gap-2 rounded-xl border border-sandstone bg-parchment/70 px-3.5 py-2.5 text-xs font-medium text-stone\"><span class=\"inline-flex items-center gap-1.5 text-ink font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-olive\"></span> Analyzing Profile</span> <span class=\"text-sandstone\">&middot;</span> <span class=\"inline-flex items-center gap-1.5 text-ink font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-aegean\"></span> Grounding in Official Docs</span> <span class=\"text-sandstone\">&middot;</span> <span class=\"inline-flex items-center gap-1.5 text-bronze-dark font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-bronze animate-pulse\"></span> Calibrating Assessment</span></div><details open class=\"overflow-hidden rounded-xl border border-espresso bg-espresso text-on-espresso\"><summary class=\"cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-parchment hover:text-bronze transition-colors\">Agent Oracle Trace &middot; Athena's Thought Process</summary><div sse-swap=\"thought\" hx-swap=\"beforeend\" aria-live=\"polite\" class=\"max-h-56 overflow-y-auto border-t border-parchment/15 px-4 py-3 font-mono text-xs text-on-espresso space-y-1.5\"><p class=\"text-parchment/60\">Crafting diagnostic questions calibrated to your stack...</p></div></details><div sse-swap=\"artifact\" hx-swap=\"beforeend\" class=\"space-y-4\"></div><div sse-swap=\"error\" hx-swap=\"innerHTML\"></div><div sse-swap=\"done\" hx-swap=\"innerHTML\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if examID != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<p class=\"text-xs text-slate-500\">Preparing diagnostic exam <span class=\"font-mono text-slate-400\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<p class=\"text-xs text-stone\">Preparing diagnostic exam <span class=\"font-mono text-ink\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var17 string
-			templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(examID)
+			var templ_7745c5c3_Var19 string
+			templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(examID)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 546, Col: 78}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 612, Col: 72}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</span>...</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</span>...</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</div></section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</div></section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -374,20 +400,20 @@ func ExamReadyBanner(examID string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<div class=\"flex flex-wrap items-center justify-between gap-4 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-4 py-3.5\"><div><p class=\"text-sm font-semibold text-indigo-200\">Diagnostic exam ready</p><p class=\"text-xs text-indigo-200/80\">Answer a focused set of conceptual, coding, and algorithmic questions so Athena skips what you already know.</p></div><a href=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<div class=\"flex flex-wrap items-center justify-between gap-4 rounded-xl border border-bronze/50 bg-bronze-soft px-4 py-3.5\"><div><p class=\"font-display text-sm font-bold text-ink\">Diagnostic exam ready</p><p class=\"mt-0.5 text-xs text-stone\">Answer a focused set of conceptual, coding, and algorithmic questions so Athena skips what you already know.</p></div><a href=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var19 string
-		templ_7745c5c3_Var19, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/exams/%s", examID))).ResolveURL(ctx)
+		var templ_7745c5c3_Var21 string
+		templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/exams/%s", examID))).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 560, Col: 57}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 626, Col: 57}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var19)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\" class=\"inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition-colors\"><span>Start Diagnostic Exam &rarr;</span></a></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "\" class=\"inline-flex items-center gap-1.5 rounded-lg bg-bronze px-4 py-2 text-xs font-semibold text-on-bronze shadow-xs hover:bg-bronze-dark hover:text-vellum transition-colors\"><span>Start Diagnostic Exam &rarr;</span></a></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -412,56 +438,56 @@ func LiveStreamPanel(jobID, pathID string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<section id=\"live-stream-panel\" hx-ext=\"sse\" sse-connect=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<section id=\"live-stream-panel\" hx-ext=\"sse\" sse-connect=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var21 string
-		templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/jobs/%s/stream", jobID)).Resolve(ctx)
+		var templ_7745c5c3_Var23 string
+		templ_7745c5c3_Var23, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/jobs/%s/stream", jobID)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 572, Col: 57}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 638, Col: 57}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "\" sse-close=\"done\" class=\"rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4\"><div class=\"flex items-center justify-between border-b border-slate-800 pb-3\"><div class=\"flex items-center gap-2.5\"><span class=\"h-2.5 w-2.5 rounded-full bg-cyan-400 animate-pulse\"></span><h2 class=\"text-sm font-semibold text-slate-100\">Athena Generation Pipeline</h2></div><span class=\"font-mono text-xs text-slate-500\">job:")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var23)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var22 string
-		templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(jobID)
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 581, Col: 61}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "\" sse-close=\"done\" class=\"rounded-2xl border border-sandstone bg-vellum p-5 sm:p-6 shadow-sm space-y-4\"><div class=\"flex flex-wrap items-center justify-between gap-2 border-b border-sandstone pb-3.5\"><div class=\"flex items-center gap-2.5\"><span class=\"h-2.5 w-2.5 rounded-full bg-bronze animate-pulse\"></span><h2 class=\"font-display text-sm font-bold tracking-wide text-ink\">Athena Generation Pipeline</h2></div><span class=\"rounded-md border border-sandstone bg-travertine px-2 py-0.5 font-mono text-[11px] text-stone\">job:")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "</span></div><details open class=\"rounded-lg border border-slate-800 bg-slate-950/80\"><summary class=\"cursor-pointer select-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-300 hover:text-indigo-300\">Athena's Thought Process</summary><div sse-swap=\"thought\" hx-swap=\"beforeend\" aria-live=\"polite\" class=\"max-h-56 overflow-y-auto border-t border-slate-800/80 px-4 py-3 font-mono text-xs text-slate-300 space-y-1.5\"><p class=\"text-slate-500\">Connecting to Athena agent runtime...</p></div></details><div sse-swap=\"artifact\" hx-swap=\"beforeend\" class=\"space-y-4\"></div><div sse-swap=\"error\" hx-swap=\"innerHTML\"></div><div sse-swap=\"done\" hx-swap=\"innerHTML\">")
+		var templ_7745c5c3_Var24 string
+		templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(jobID)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 647, Col: 122}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "</span></div><div class=\"flex flex-wrap items-center gap-2 rounded-xl border border-sandstone bg-parchment/70 px-3.5 py-2.5 text-xs font-medium text-stone\"><span class=\"inline-flex items-center gap-1.5 text-ink font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-olive\"></span> Analyzing Profile</span> <span class=\"text-sandstone\">&middot;</span> <span class=\"inline-flex items-center gap-1.5 text-ink font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-aegean\"></span> Grounding in Official Docs</span> <span class=\"text-sandstone\">&middot;</span> <span class=\"inline-flex items-center gap-1.5 text-bronze-dark font-semibold\"><span class=\"h-1.5 w-1.5 rounded-full bg-bronze animate-pulse\"></span> Calibrating Assessment</span></div><details open class=\"overflow-hidden rounded-xl border border-espresso bg-espresso text-on-espresso\"><summary class=\"cursor-pointer select-none px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-parchment hover:text-bronze transition-colors\">Agent Oracle Trace &middot; Athena's Thought Process</summary><div sse-swap=\"thought\" hx-swap=\"beforeend\" aria-live=\"polite\" class=\"max-h-56 overflow-y-auto border-t border-parchment/15 px-4 py-3 font-mono text-xs text-on-espresso space-y-1.5\"><p class=\"text-parchment/60\">Connecting to Athena agent runtime...</p></div></details><div sse-swap=\"artifact\" hx-swap=\"beforeend\" class=\"space-y-4\"></div><div sse-swap=\"error\" hx-swap=\"innerHTML\"></div><div sse-swap=\"done\" hx-swap=\"innerHTML\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if pathID != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<p class=\"text-xs text-slate-500\">Preparing dashboard for path <span class=\"font-mono text-slate-400\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<p class=\"text-xs text-stone\">Preparing dashboard for path <span class=\"font-mono text-ink\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var23 string
-			templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(pathID)
+			var templ_7745c5c3_Var25 string
+			templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(pathID)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 601, Col: 81}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 683, Col: 75}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "</span>...</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</span>...</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "</div></section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "</div></section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -486,20 +512,20 @@ func ThoughtLine(text string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "<div class=\"flex items-start gap-2 leading-relaxed\"><span class=\"select-none text-indigo-400\">&rsaquo;</span> <span class=\"text-slate-300\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "<div class=\"flex items-start gap-2 leading-relaxed\"><span class=\"select-none text-bronze\">&rsaquo;</span> <span class=\"text-on-espresso\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var25 string
-		templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(text)
+		var templ_7745c5c3_Var27 string
+		templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(text)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 611, Col: 37}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 693, Col: 39}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "</span></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "</span></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -525,38 +551,38 @@ func ErrorBanner(message string, fallback bool) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		if fallback {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "<div class=\"rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200\"><div class=\"flex items-center gap-2 font-semibold text-amber-300\"><span>Deterministic Fallback Active</span></div><p class=\"mt-1 text-xs text-amber-200/90\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<div class=\"rounded-xl border border-bronze/50 bg-bronze-soft px-4 py-3 text-sm text-ink\"><div class=\"flex items-center gap-2 font-semibold text-bronze-dark\"><span>Deterministic Fallback Active</span></div><p class=\"mt-1 text-xs text-stone\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var27 string
-			templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(message)
+			var templ_7745c5c3_Var29 string
+			templ_7745c5c3_Var29, templ_7745c5c3_Err = templ.JoinStringErrs(message)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 621, Col: 54}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 703, Col: 47}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "</p></div>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<div class=\"rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200\"><div class=\"flex items-center gap-2 font-semibold text-rose-300\"><span>Generation Error</span></div><p class=\"mt-1 text-xs text-rose-200/90\">")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var28 string
-			templ_7745c5c3_Var28, templ_7745c5c3_Err = templ.JoinStringErrs(message)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 628, Col: 53}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var28))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var29))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "</p></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "<div class=\"rounded-xl border border-terracotta/40 bg-terracotta-soft px-4 py-3 text-sm text-ink\"><div class=\"flex items-center gap-2 font-semibold text-terracotta\"><span>Generation Error</span></div><p class=\"mt-1 text-xs text-ink/85\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var30 string
+			templ_7745c5c3_Var30, templ_7745c5c3_Err = templ.JoinStringErrs(message)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 710, Col: 48}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var30))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "</p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -582,20 +608,20 @@ func StreamDoneBanner(pathID string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "<div class=\"flex flex-wrap items-center justify-between gap-4 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3.5\"><div><p class=\"text-sm font-semibold text-emerald-300\">Learning path ready</p><p class=\"text-xs text-emerald-200/80\">Your delta roadmap, katas, and pre-standup queue have been saved.</p></div><a href=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<div class=\"flex flex-wrap items-center justify-between gap-4 rounded-xl border border-olive/40 bg-olive-soft px-4 py-3.5\"><div><p class=\"font-display text-sm font-bold text-olive\">Learning path ready</p><p class=\"mt-0.5 text-xs text-ink/80\">Your delta roadmap, katas, and pre-standup queue have been saved.</p></div><a href=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var30 string
-		templ_7745c5c3_Var30, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/dashboard/%s", pathID))).ResolveURL(ctx)
+		var templ_7745c5c3_Var32 string
+		templ_7745c5c3_Var32, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/dashboard/%s", pathID))).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 640, Col: 61}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 722, Col: 61}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var30)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var32)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "\" class=\"inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 transition-colors\"><span>Open Dashboard &rarr;</span></a></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "\" class=\"inline-flex items-center gap-1.5 rounded-lg bg-olive px-4 py-2 text-xs font-semibold text-vellum shadow-xs hover:bg-olive/90 transition-colors\"><span>Open Dashboard &rarr;</span></a></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

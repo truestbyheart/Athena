@@ -184,6 +184,15 @@ The first command should list the commits for that decision. The second should s
 - **Why:** Any frontend can render exams directly from JSON without HTML coupling, while Athena's `templ`+HTMX UI delivers a distraction-free timed exam experience.
 - **Commits:** tagged `Decision: D13`
 
+### D14. Warm Athenian Marble & Parchment UI (`DESIGN.md`) & `/kb` Knowledge Ground
+
+- **When:** day 2
+- **Area:** UI / design system
+- **Context:** Live UI audit showed generic dark-slate neon clutter, misaligned inputs, ungrouped native checkboxes, redundant result lists, and hidden KB tools.
+- **Choice:** Adopted the Stitch `Athena — Warm Marble & Parchment` design system (`DESIGN.md`, `Cinzel`/`Plus Jakarta Sans`/`JetBrains Mono`, Limestone/Vellum/Travertine/Bronze/Olive/Aegean/Terracotta/Espresso), added distraction-free `LayoutFocusWithUser` for exams, unified 3-tier Mastery Map, searchable skill chips, and `GET /kb` Knowledge Ground page.
+- **Why:** Replaces 6 competing neon hues with a calm scholarly aesthetic and exposes official-docs FTS5 search directly to learners.
+- **Commits:** tagged `Decision: D14`
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
