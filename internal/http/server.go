@@ -123,34 +123,40 @@ func (s *Server) SetKBOverrides(fetcher *kb.Fetcher, lookup func(string) (domain
 }
 
 func (s *Server) registerRoutes() {
+	// Public health and authentication endpoints.
 	s.mux.HandleFunc("GET /healthz", s.handleHealthz)
-	s.mux.HandleFunc("GET /login", s.handleLoginPage)
+	s.mux.HandleFunc("GET /login", s.guestOnly(s.handleLoginPage))
 	s.mux.HandleFunc("GET /auth/google/login", s.handleGoogleLogin)
 	s.mux.HandleFunc("GET /auth/google/callback", s.handleGoogleCallback)
 	s.mux.HandleFunc("POST /auth/demo", s.handleDemoLogin)
 	s.mux.HandleFunc("POST /auth/logout", s.handleLogout)
-	s.mux.HandleFunc("GET /{$}", s.handleOnboarding)
-	s.mux.HandleFunc("POST /api/exams/generate", s.handleGenerateExam)
-	s.mux.HandleFunc("GET /api/exams/{id}", s.handleGetExamJSON)
-	s.mux.HandleFunc("GET /exams/{id}", s.handleExamPage)
-	s.mux.HandleFunc("POST /api/exams/{id}/submit", s.handleSubmitExam)
-	s.mux.HandleFunc("GET /api/exams/{id}/results", s.handleGetExamResultsJSON)
-	s.mux.HandleFunc("GET /exams/{id}/results", s.handleExamResultsPage)
-	s.mux.HandleFunc("POST /api/exams/{id}/plan", s.handleGeneratePlanFromExam)
-	s.mux.HandleFunc("POST /api/paths/generate", s.handleGeneratePath)
-	s.mux.HandleFunc("GET /api/jobs/{id}/stream", s.handleJobStream)
-	s.mux.HandleFunc("GET /dashboard/{path_id}", s.handleDashboard)
-	s.mux.HandleFunc("POST /api/profiles/{profile_id}/gaps", s.handleAddGapSkill)
-	s.mux.HandleFunc("DELETE /api/profiles/{profile_id}/gaps", s.handleRemoveGapSkill)
-	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/status", s.handleUpdateStepStatus)
-	s.mux.HandleFunc("POST /api/paths/{id}/reorder", s.handleReorderSteps)
-	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/verify", s.handleVerifyStep)
-	s.mux.HandleFunc("POST /api/paths/{id}/recalibrate", s.handleRecalibratePath)
-	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/friction", s.handleLogFriction)
-	s.mux.HandleFunc("GET /kb", s.handleKnowledgeGroundPage)
-	s.mux.HandleFunc("GET /api/kb/sources", s.handleKBSources)
-	s.mux.HandleFunc("GET /api/kb/search", s.handleKBSearch)
-	s.mux.HandleFunc("POST /api/kb/sync", s.handleKBSync)
+
+	// Guarded frontend page routes (HS256 JWT cookie or Bearer token required).
+	s.mux.HandleFunc("GET /{$}", s.requireAuth(s.handleOnboarding))
+	s.mux.HandleFunc("GET /kb", s.requireAuth(s.handleKnowledgeGroundPage))
+	s.mux.HandleFunc("GET /exams/{id}", s.requireAuth(s.handleExamPage))
+	s.mux.HandleFunc("GET /exams/{id}/results", s.requireAuth(s.handleExamResultsPage))
+	s.mux.HandleFunc("GET /dashboard/{path_id}", s.requireAuth(s.handleDashboard))
+
+	// Guarded backend API routes (HS256 JWT cookie or Bearer token required).
+	s.mux.HandleFunc("GET /api/auth/me", s.requireAuth(s.handleAuthMe))
+	s.mux.HandleFunc("POST /api/exams/generate", s.requireAuth(s.handleGenerateExam))
+	s.mux.HandleFunc("GET /api/exams/{id}", s.requireAuth(s.handleGetExamJSON))
+	s.mux.HandleFunc("POST /api/exams/{id}/submit", s.requireAuth(s.handleSubmitExam))
+	s.mux.HandleFunc("GET /api/exams/{id}/results", s.requireAuth(s.handleGetExamResultsJSON))
+	s.mux.HandleFunc("POST /api/exams/{id}/plan", s.requireAuth(s.handleGeneratePlanFromExam))
+	s.mux.HandleFunc("POST /api/paths/generate", s.requireAuth(s.handleGeneratePath))
+	s.mux.HandleFunc("GET /api/jobs/{id}/stream", s.requireAuth(s.handleJobStream))
+	s.mux.HandleFunc("POST /api/profiles/{profile_id}/gaps", s.requireAuth(s.handleAddGapSkill))
+	s.mux.HandleFunc("DELETE /api/profiles/{profile_id}/gaps", s.requireAuth(s.handleRemoveGapSkill))
+	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/status", s.requireAuth(s.handleUpdateStepStatus))
+	s.mux.HandleFunc("POST /api/paths/{id}/reorder", s.requireAuth(s.handleReorderSteps))
+	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/verify", s.requireAuth(s.handleVerifyStep))
+	s.mux.HandleFunc("POST /api/paths/{id}/recalibrate", s.requireAuth(s.handleRecalibratePath))
+	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/friction", s.requireAuth(s.handleLogFriction))
+	s.mux.HandleFunc("GET /api/kb/sources", s.requireAuth(s.handleKBSources))
+	s.mux.HandleFunc("GET /api/kb/search", s.requireAuth(s.handleKBSearch))
+	s.mux.HandleFunc("POST /api/kb/sync", s.requireAuth(s.handleKBSync))
 }
 
 type reqIDContextKey struct{}

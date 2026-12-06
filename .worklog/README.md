@@ -184,15 +184,14 @@ The first command should list the commits for that decision. The second should s
 - **Why:** Any frontend can render exams directly from JSON without HTML coupling, while Athena's `templ`+HTMX UI delivers a distraction-free timed exam experience.
 - **Commits:** tagged `Decision: D13`
 
-### D14. Warm Athenian Marble & Parchment UI (`DESIGN.md`) & `/kb` Knowledge Ground
-
-- **When:** day 2
-- **Area:** UI / design system
-- **Context:** Live UI audit showed generic dark-slate neon clutter, misaligned inputs, ungrouped native checkboxes, redundant result lists, and hidden KB tools.
-- **Choice:** Adopted the Stitch `Athena — Warm Marble & Parchment` design system (`DESIGN.md`, `Cinzel`/`Plus Jakarta Sans`/`JetBrains Mono`, Limestone/Vellum/Travertine/Bronze/Olive/Aegean/Terracotta/Espresso), added distraction-free `LayoutFocusWithUser` for exams, unified 3-tier Mastery Map, searchable skill chips, and `GET /kb` Knowledge Ground page.
-- **Why:** Replaces 6 competing neon hues with a calm scholarly aesthetic and exposes official-docs FTS5 search directly to learners.
+### D14. Crisp Slate Certification Runner UI (Stitch) & `/kb` Knowledge Ground
+- **When:** day 2 | **Area:** UI / design system
+- **Choice:** Rebuilt all templates from scratch from 8 approved Stitch EdTech screens (`StitchDocument` + `StitchTopNav`, `#f8f9ff`/`#FFFFFF` surfaces, Royal Cobalt `#2563EB`, `#0F172A` coding IDE, `Inter`/`JetBrains Mono`) and added `GET /kb`.
+- **Why:** Delivers a clean certification-exam runner (single-question focus, left navigator, fixed bottom stepper, guarded submit modal) and exposes official-docs FTS5 search.
 - **Commits:** tagged `Decision: D14`
 
-## Anything else
-
-Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
+### D15. Pure-Go HS256 JWT auth, guarded page/API routes & HTMX `hx-boost` routing
+- **When:** day 2 | **Area:** security / routing
+- **Choice:** Replaced custom session token with stdlib RFC 7519 HS256 JWT (`internal/auth/jwt.go`) accepted via `HttpOnly` `athena_session` cookie or `Authorization: Bearer <jwt>`, guarded `/` and all page + `/api/*` routes with `requireAuth`/`guestOnly`, and added `hx-boost="true"` + 401 `HX-Redirect`/client guard.
+- **Why:** Zero third-party deps, prevents unauthenticated access to pages/APIs (redirecting `/` → `/login` with safe `next` return), and supports both browser sessions and Bearer-authenticated API clients.
+- **Commits:** tagged `Decision: D15`

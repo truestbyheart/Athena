@@ -161,25 +161,25 @@ func TestAdversarialSecurityAndConcurrencyControls(t *testing.T) {
 		}
 	}
 
-	// 4. Forged cookie signed with old hardcoded secret MUST be rejected (403).
+	// 4. Forged JWT cookie signed with old hardcoded secret MUST be rejected (303 -> /login on pages, 401 on API).
+	noRedirectClient := &stdhttp.Client{
+		CheckRedirect: func(*stdhttp.Request, []*stdhttp.Request) error { return stdhttp.ErrUseLastResponse },
+	}
 	forgedMgr := &auth.Manager{SessionSecret: "athena-local-dev-session-secret"}
 	forgedCookie := forgedMgr.SignSessionCookie(victim.ID)
 	r, _ := stdhttp.NewRequest(stdhttp.MethodGet, ts.URL+"/dashboard/"+victimPath.ID, nil)
 	r.AddCookie(forgedCookie)
-	res, err := stdhttp.DefaultClient.Do(r)
+	res, err := noRedirectClient.Do(r)
 	if err != nil {
 		t.Fatalf("GET dashboard with forged cookie: %v", err)
 	}
 	_ = res.Body.Close()
-	if res.StatusCode != stdhttp.StatusForbidden {
-		t.Fatalf("expected 403 for forged cookie, got %d", res.StatusCode)
+	if res.StatusCode != stdhttp.StatusSeeOther || !strings.HasPrefix(res.Header.Get("Location"), "/login") {
+		t.Fatalf("expected 303 redirect to /login for forged cookie, got status=%d location=%q", res.StatusCode, res.Header.Get("Location"))
 	}
 
 	// 5. Concurrent double POST /api/exams/{id}/submit: exactly one succeeds (303), duplicate gets 409.
 	victimCookie := authMgr.SignSessionCookie(victim.ID)
-	noRedirectClient := &stdhttp.Client{
-		CheckRedirect: func(*stdhttp.Request, []*stdhttp.Request) error { return stdhttp.ErrUseLastResponse },
-	}
 	var wg sync.WaitGroup
 	statuses := make([]int, 2)
 	for i := 0; i < 2; i++ {

@@ -121,7 +121,7 @@ func StitchDocument(title string, bodyClass string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</body></html>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<script>\n\t\t\t\t(function () {\n\t\t\t\t\tif (window.__athenaAuthGuardBound) return;\n\t\t\t\t\twindow.__athenaAuthGuardBound = true;\n\t\t\t\t\tfunction redirectToLogin() {\n\t\t\t\t\t\tif (window.location.pathname === '/login') return;\n\t\t\t\t\t\tvar next = encodeURIComponent(window.location.pathname + window.location.search);\n\t\t\t\t\t\twindow.location.assign('/login?next=' + next);\n\t\t\t\t\t}\n\t\t\t\t\tdocument.addEventListener('htmx:responseError', function (evt) {\n\t\t\t\t\t\tif (evt && evt.detail && evt.detail.xhr && evt.detail.xhr.status === 401) {\n\t\t\t\t\t\t\tredirectToLogin();\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t\tdocument.addEventListener('htmx:sseError', function () {\n\t\t\t\t\t\tfetch('/api/auth/me', { credentials: 'same-origin' }).then(function (resp) {\n\t\t\t\t\t\t\tif (resp.status === 401) redirectToLogin();\n\t\t\t\t\t\t}).catch(function () {});\n\t\t\t\t\t});\n\t\t\t\t})();\n\t\t\t</script></body></html>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -148,7 +148,7 @@ func StitchTopNav(user *domain.User, activeTab string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<header class=\"sticky top-0 z-40 w-full h-16 bg-surface-container-lowest border-b border-outline-variant/60 shadow-xs\"><div class=\"max-w-7xl mx-auto h-full px-6 flex items-center justify-between gap-4\"><div class=\"flex items-center gap-6 h-full\"><a href=\"/\" class=\"flex items-center gap-2.5 text-on-surface hover:opacity-90 transition-opacity\"><span class=\"inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary-container text-on-primary shadow-xs\"><span class=\"material-symbols-outlined text-[20px]\" aria-hidden=\"true\">school</span></span><div class=\"leading-tight\"><span class=\"block text-sm font-bold tracking-tight text-on-surface\">Athena</span> <span class=\"block text-[11px] font-medium text-on-surface-variant\">Technical Assessment &amp; Mastery</span></div></a><nav class=\"hidden md:flex items-center gap-1 h-full\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<header class=\"sticky top-0 z-40 w-full h-16 bg-surface-container-lowest border-b border-outline-variant/60 shadow-xs\"><div class=\"max-w-7xl mx-auto h-full px-6 flex items-center justify-between gap-4\"><div class=\"flex items-center gap-6 h-full\" hx-boost=\"true\"><a href=\"/\" class=\"flex items-center gap-2.5 text-on-surface hover:opacity-90 transition-opacity\"><span class=\"inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary-container text-on-primary shadow-xs\"><span class=\"material-symbols-outlined text-[20px]\" aria-hidden=\"true\">school</span></span><div class=\"leading-tight\"><span class=\"block text-sm font-bold tracking-tight text-on-surface\">Athena</span> <span class=\"block text-[11px] font-medium text-on-surface-variant\">Technical Assessment &amp; Mastery</span></div></a><nav class=\"hidden md:flex items-center gap-1 h-full\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -186,7 +186,7 @@ func StitchTopNav(user *domain.User, activeTab string) templ.Component {
 			var templ_7745c5c3_Var7 string
 			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(user.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 157, Col: 69}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 178, Col: 69}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 			if templ_7745c5c3_Err != nil {
@@ -204,7 +204,7 @@ func StitchTopNav(user *domain.User, activeTab string) templ.Component {
 				var templ_7745c5c3_Var8 string
 				templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(user.Email)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 159, Col: 96}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 180, Col: 96}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 				if templ_7745c5c3_Err != nil {
@@ -215,7 +215,7 @@ func StitchTopNav(user *domain.User, activeTab string) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</div><form method=\"POST\" action=\"/auth/logout\" class=\"inline\"><button type=\"submit\" class=\"rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors\">Sign Out</button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</div><form method=\"POST\" action=\"/auth/logout\" hx-boost=\"false\" class=\"inline\"><button type=\"submit\" class=\"rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors\">Sign Out</button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

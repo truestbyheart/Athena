@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	stdhttp "net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -89,7 +90,12 @@ func TestAthenaEndToEndLifecycleAndPersistence(t *testing.T) {
 		}
 	})
 
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatalf("cookiejar.New: %v", err)
+	}
 	client := ts.Client()
+	client.Jar = jar
 
 	// 1. GET /healthz -> 200 OK
 	healthResp, err := client.Get(ts.URL + "/healthz")
@@ -110,6 +116,30 @@ func TestAthenaEndToEndLifecycleAndPersistence(t *testing.T) {
 	}
 	if healthPayload["status"] != "ok" || healthPayload["db"] != "ok" || healthPayload["agy"] != "ok" {
 		t.Fatalf("unexpected /healthz payload: %+v", healthPayload)
+	}
+
+	// 1b. Unauthenticated GET / redirects to /login, then POST /auth/demo signs in via JWT cookie.
+	noRedirect := &stdhttp.Client{
+		CheckRedirect: func(*stdhttp.Request, []*stdhttp.Request) error { return stdhttp.ErrUseLastResponse },
+	}
+	anonResp, err := noRedirect.Get(ts.URL + "/")
+	if err != nil {
+		t.Fatalf("unauthenticated GET /: %v", err)
+	}
+	_ = anonResp.Body.Close()
+	if anonResp.StatusCode != stdhttp.StatusSeeOther || anonResp.Header.Get("Location") != "/login" {
+		t.Fatalf("unauthenticated GET /: expected 303 -> /login, got %d %q", anonResp.StatusCode, anonResp.Header.Get("Location"))
+	}
+	loginResp, err := client.PostForm(ts.URL+"/auth/demo", url.Values{
+		"name":  {"Ada Lovelace"},
+		"email": {"ada@athena.dev"},
+	})
+	if err != nil {
+		t.Fatalf("POST /auth/demo: %v", err)
+	}
+	_ = loginResp.Body.Close()
+	if loginResp.StatusCode != stdhttp.StatusOK {
+		t.Fatalf("POST /auth/demo -> GET /: expected 200, got %d", loginResp.StatusCode)
 	}
 
 	// 2. GET / -> Onboarding page contains skills from skills.json
@@ -494,7 +524,19 @@ func TestAthenaEndToEndLifecycleAndPersistence(t *testing.T) {
 	restartedTS := httptest.NewServer(restartedSrv)
 	defer restartedTS.Close()
 
-	restartedDashResp, err := restartedTS.Client().Get(restartedTS.URL + "/dashboard/" + pathID)
+	restartedJar, _ := cookiejar.New(nil)
+	restartedClient := restartedTS.Client()
+	restartedClient.Jar = restartedJar
+	reLoginResp, err := restartedClient.PostForm(restartedTS.URL+"/auth/demo", url.Values{
+		"name":  {"Ada Lovelace"},
+		"email": {"ada@athena.dev"},
+	})
+	if err != nil {
+		t.Fatalf("POST /auth/demo after restart: %v", err)
+	}
+	_ = reLoginResp.Body.Close()
+
+	restartedDashResp, err := restartedClient.Get(restartedTS.URL + "/dashboard/" + pathID)
 	if err != nil {
 		t.Fatalf("GET /dashboard/%s after restart: %v", pathID, err)
 	}

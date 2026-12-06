@@ -106,6 +106,27 @@ templ StitchDocument(title string, bodyClass string) {
 		@athenaHead(title)
 		<body class={ bodyClass }>
 			{ children... }
+			<script>
+				(function () {
+					if (window.__athenaAuthGuardBound) return;
+					window.__athenaAuthGuardBound = true;
+					function redirectToLogin() {
+						if (window.location.pathname === '/login') return;
+						var next = encodeURIComponent(window.location.pathname + window.location.search);
+						window.location.assign('/login?next=' + next);
+					}
+					document.addEventListener('htmx:responseError', function (evt) {
+						if (evt && evt.detail && evt.detail.xhr && evt.detail.xhr.status === 401) {
+							redirectToLogin();
+						}
+					});
+					document.addEventListener('htmx:sseError', function () {
+						fetch('/api/auth/me', { credentials: 'same-origin' }).then(function (resp) {
+							if (resp.status === 401) redirectToLogin();
+						}).catch(function () {});
+					});
+				})();
+			</script>
 		</body>
 	</html>
 }
@@ -115,7 +136,7 @@ templ StitchDocument(title string, bodyClass string) {
 templ StitchTopNav(user *domain.User, activeTab string) {
 	<header class="sticky top-0 z-40 w-full h-16 bg-surface-container-lowest border-b border-outline-variant/60 shadow-xs">
 		<div class="max-w-7xl mx-auto h-full px-6 flex items-center justify-between gap-4">
-			<div class="flex items-center gap-6 h-full">
+			<div class="flex items-center gap-6 h-full" hx-boost="true">
 				<a href="/" class="flex items-center gap-2.5 text-on-surface hover:opacity-90 transition-opacity">
 					<span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary-container text-on-primary shadow-xs">
 						<span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
@@ -159,7 +180,7 @@ templ StitchTopNav(user *domain.User, activeTab string) {
 							<span class="hidden sm:inline font-mono text-[11px] text-on-surface-variant">{ user.Email }</span>
 						}
 					</div>
-					<form method="POST" action="/auth/logout" class="inline">
+					<form method="POST" action="/auth/logout" hx-boost="false" class="inline">
 						<button
 							type="submit"
 							class="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors"

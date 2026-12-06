@@ -14,6 +14,10 @@ func formatAuthModeLabel(authMode string) string {
 }
 
 templ LoginPage(googleEnabled bool, geminiScopeEnabled bool, authMode string, errMsg string) {
+	@LoginPageWithNext(googleEnabled, geminiScopeEnabled, authMode, errMsg, "")
+}
+
+templ LoginPageWithNext(googleEnabled bool, geminiScopeEnabled bool, authMode string, errMsg string, nextPath string) {
 	@StitchDocument("Sign In — Athena", "bg-background text-on-background font-body-md antialiased min-h-screen flex flex-col") {
 		<!-- Top Clean White Navbar -->
 		<header class="sticky top-0 z-40 w-full h-16 bg-surface-container-lowest border-b border-outline-variant">
@@ -118,7 +122,10 @@ templ LoginPage(googleEnabled bool, geminiScopeEnabled bool, authMode string, er
 					</div>
 				</div>
 				<!-- Developer Sign-In Form -->
-				<form method="POST" action="/auth/demo" class="space-y-4" id="demo-signin-form">
+				<form method="POST" action="/auth/demo" hx-boost="false" class="space-y-4" id="demo-signin-form">
+					if nextPath != "" {
+						<input type="hidden" name="next" value={ nextPath }/>
+					}
 					<div>
 						<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="developer-name">
 							Developer Name

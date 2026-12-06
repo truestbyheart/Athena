@@ -1,6 +1,7 @@
 package http
 
 import (
+	"encoding/json"
 	"errors"
 	"log/slog"
 	stdhttp "net/http"
@@ -18,7 +19,7 @@ func (s *Server) currentUser(r *stdhttp.Request) *domain.User {
 	if s.authMgr == nil {
 		return nil
 	}
-	userID, ok := s.authMgr.VerifySessionCookie(r)
+	userID, ok := s.authMgr.VerifyRequestAuth(r)
 	if !ok {
 		return nil
 	}
@@ -30,6 +31,87 @@ func (s *Server) currentUser(r *stdhttp.Request) *domain.User {
 		return nil
 	}
 	return &u
+}
+
+func sanitizeNextPath(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || !strings.HasPrefix(raw, "/") {
+		return ""
+	}
+	if strings.HasPrefix(raw, "//") || strings.HasPrefix(raw, `/\`) || strings.ContainsAny(raw, "\r\n") {
+		return ""
+	}
+	if raw == "/login" || strings.HasPrefix(raw, "/login?") || strings.HasPrefix(raw, "/auth/") {
+		return ""
+	}
+	return raw
+}
+
+func loginRedirectURL(r *stdhttp.Request) string {
+	if r == nil || r.URL == nil {
+		return "/login"
+	}
+	next := sanitizeNextPath(r.URL.RequestURI())
+	if next == "" || next == "/" {
+		return "/login"
+	}
+	return "/login?next=" + url.QueryEscape(next)
+}
+
+// requireAuth guards page and API handlers using Athena's HS256 JWT (either
+// Authorization: Bearer <jwt> or the HttpOnly athena_session JWT cookie).
+func (s *Server) requireAuth(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
+	return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if s.currentUser(r) == nil {
+			if strings.EqualFold(strings.TrimSpace(r.Header.Get("HX-Request")), "true") {
+				w.Header().Set("HX-Redirect", loginRedirectURL(r))
+				w.WriteHeader(stdhttp.StatusUnauthorized)
+				return
+			}
+			if wantsJSON(r) || strings.HasPrefix(r.URL.Path, "/api/") {
+				w.Header().Set("WWW-Authenticate", `Bearer realm="athena"`)
+				writeExamJSONError(w, stdhttp.StatusUnauthorized, "unauthorized")
+				return
+			}
+			stdhttp.Redirect(w, r, loginRedirectURL(r), stdhttp.StatusSeeOther)
+			return
+		}
+		next(w, r)
+	}
+}
+
+// guestOnly redirects already-authenticated users away from /login.
+func (s *Server) guestOnly(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
+	return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		if s.currentUser(r) != nil {
+			target := sanitizeNextPath(r.URL.Query().Get("next"))
+			if target == "" {
+				target = "/"
+			}
+			stdhttp.Redirect(w, r, target, stdhttp.StatusSeeOther)
+			return
+		}
+		next(w, r)
+	}
+}
+
+func (s *Server) handleAuthMe(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	u := s.currentUser(r)
+	if u == nil {
+		w.Header().Set("WWW-Authenticate", `Bearer realm="athena"`)
+		writeExamJSONError(w, stdhttp.StatusUnauthorized, "unauthorized")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(stdhttp.StatusOK)
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"id":            u.ID,
+		"name":          u.Name,
+		"email":         u.Email,
+		"gemini_access": u.GeminiAccess,
+		"auth_scheme":   "jwt",
+	})
 }
 
 func (s *Server) requireOwner(w stdhttp.ResponseWriter, r *stdhttp.Request, resourceUserID string) bool {
@@ -70,9 +152,11 @@ func (s *Server) requireProfileOwner(w stdhttp.ResponseWriter, r *stdhttp.Reques
 
 func (s *Server) handleLoginPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	errMsg := strings.TrimSpace(r.URL.Query().Get("error"))
+	nextPath := sanitizeNextPath(r.URL.Query().Get("next"))
 	googleEnabled := s.authMgr != nil && s.authMgr.Enabled()
 	geminiScope := s.authMgr != nil && s.authMgr.IncludeGeminiScope
-	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LoginPage(googleEnabled, geminiScope, s.authMode, errMsg))
+	w.Header().Set("Cache-Control", "no-store")
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LoginPageWithNext(googleEnabled, geminiScope, s.authMode, errMsg, nextPath))
 }
 
 func (s *Server) handleGoogleLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
@@ -178,8 +262,28 @@ func (s *Server) handleDemoLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	}
 
 	slog.Info("user_signed_in", "provider", "demo", "user_id", saved.ID)
-	stdhttp.SetCookie(w, s.authMgr.SignSessionCookie(saved.ID))
-	stdhttp.Redirect(w, r, "/", stdhttp.StatusSeeOther)
+	cookie := s.authMgr.SignSessionCookie(saved.ID)
+	stdhttp.SetCookie(w, cookie)
+	if wantsJSON(r) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(stdhttp.StatusOK)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"token":      cookie.Value,
+			"token_type": "Bearer",
+			"user": map[string]any{
+				"id":    saved.ID,
+				"name":  saved.Name,
+				"email": saved.Email,
+			},
+		})
+		return
+	}
+	target := sanitizeNextPath(r.FormValue("next"))
+	if target == "" {
+		target = "/"
+	}
+	stdhttp.Redirect(w, r, target, stdhttp.StatusSeeOther)
 }
 
 func (s *Server) handleLogout(w stdhttp.ResponseWriter, r *stdhttp.Request) {

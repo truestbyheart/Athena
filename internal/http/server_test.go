@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	stdhttp "net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
@@ -21,11 +22,20 @@ import (
 )
 
 type testEnv struct {
-	server *athenahttp.Server
-	repo   *repo.Repo
-	graph  *domain.SkillGraph
-	broker *agent.Broker
-	runner *agent.Runner
+	server     *athenahttp.Server
+	repo       *repo.Repo
+	graph      *domain.SkillGraph
+	broker     *agent.Broker
+	runner     *agent.Runner
+	authCookie *stdhttp.Cookie
+	userID     string
+}
+
+func (e *testEnv) doAuth(rec *httptest.ResponseRecorder, req *stdhttp.Request) {
+	if e.authCookie != nil {
+		req.AddCookie(e.authCookie)
+	}
+	e.server.ServeHTTP(rec, req)
 }
 
 func newTestEnv(t *testing.T, agyBin string) *testEnv {
@@ -63,12 +73,34 @@ func newTestEnv(t *testing.T, agyBin string) *testEnv {
 		}
 	})
 
+	// Sign in a demo test user so guarded page and API routes receive a valid JWT cookie.
+	loginReq := httptest.NewRequest(stdhttp.MethodPost, "/auth/demo", strings.NewReader("name=Test+Dev&email=testdev@athena.local"))
+	loginReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	loginRec := httptest.NewRecorder()
+	srv.ServeHTTP(loginRec, loginReq)
+	var authCookie *stdhttp.Cookie
+	for _, c := range loginRec.Result().Cookies() {
+		if c.Name == "athena_session" {
+			authCookie = c
+			break
+		}
+	}
+	if authCookie == nil {
+		t.Fatalf("newTestEnv: POST /auth/demo did not set athena_session cookie (status=%d)", loginRec.Code)
+	}
+	testUser, err := r.GetUserByEmail(ctx, "testdev@athena.local")
+	if err != nil {
+		t.Fatalf("newTestEnv: load test user: %v", err)
+	}
+
 	return &testEnv{
-		server: srv,
-		repo:   r,
-		graph:  graph,
-		broker: broker,
-		runner: runner,
+		server:     srv,
+		repo:       r,
+		graph:      graph,
+		broker:     broker,
+		runner:     runner,
+		authCookie: authCookie,
+		userID:     testUser.ID,
 	}
 }
 
@@ -78,6 +110,7 @@ func seedFixture(t *testing.T, env *testEnv) (domain.SkillProfile, domain.GapAna
 
 	profile := domain.SkillProfile{
 		ID:           "prof-1",
+		UserID:       env.userID,
 		CurrentStack: []string{"Python"},
 		Experience:   "Senior Engineer (5+ yrs)",
 		TargetGoal:   "Production Go concurrency",
@@ -163,7 +196,7 @@ func TestHealthz(t *testing.T) {
 
 	req := httptest.NewRequest(stdhttp.MethodGet, "/healthz", nil)
 	rec := httptest.NewRecorder()
-	env.server.ServeHTTP(rec, req)
+	env.doAuth(rec, req)
 
 	if rec.Code != stdhttp.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
@@ -193,7 +226,7 @@ func TestOnboardingPageAndNotFound(t *testing.T) {
 	_, _, lp := seedFixture(t, env)
 
 	rec := httptest.NewRecorder()
-	env.server.ServeHTTP(rec, httptest.NewRequest(stdhttp.MethodGet, "/", nil))
+	env.doAuth(rec, httptest.NewRequest(stdhttp.MethodGet, "/", nil))
 	if rec.Code != stdhttp.StatusOK {
 		t.Fatalf("GET /: expected 200, got %d", rec.Code)
 	}
@@ -222,7 +255,7 @@ func TestGeneratePathAndSSEFallbackStream(t *testing.T) {
 	badReq := httptest.NewRequest(stdhttp.MethodPost, "/api/paths/generate", strings.NewReader(badForm.Encode()))
 	badReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	badRec := httptest.NewRecorder()
-	env.server.ServeHTTP(badRec, badReq)
+	env.doAuth(badRec, badReq)
 	if badRec.Code != stdhttp.StatusBadRequest {
 		t.Fatalf("expected 400 on missing target_goal, got %d", badRec.Code)
 	}
@@ -233,6 +266,17 @@ func TestGeneratePathAndSSEFallbackStream(t *testing.T) {
 	// 2. Valid submission with failing agy triggers deterministic fallback and streams SSE.
 	ts := httptest.NewServer(env.server)
 	defer ts.Close()
+	jar, _ := cookiejar.New(nil)
+	client := ts.Client()
+	client.Jar = jar
+	loginResp, err := client.PostForm(ts.URL+"/auth/demo", url.Values{
+		"name":  {"Test Dev"},
+		"email": {"testdev@athena.local"},
+	})
+	if err != nil {
+		t.Fatalf("POST /auth/demo: %v", err)
+	}
+	_ = loginResp.Body.Close()
 
 	form := url.Values{
 		"current_stack": {"Python"},
@@ -241,7 +285,7 @@ func TestGeneratePathAndSSEFallbackStream(t *testing.T) {
 		"target_goal":   {"Go Concurrency"},
 		"target_docs":   {"https://go.dev/doc/"},
 	}
-	resp, err := stdhttp.PostForm(ts.URL+"/api/paths/generate", form)
+	resp, err := client.PostForm(ts.URL+"/api/paths/generate", form)
 	if err != nil {
 		t.Fatalf("POST /api/paths/generate: %v", err)
 	}
@@ -269,7 +313,7 @@ func TestGeneratePathAndSSEFallbackStream(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create sse request: %v", err)
 	}
-	streamResp, err := stdhttp.DefaultClient.Do(streamReq)
+	streamResp, err := client.Do(streamReq)
 	if err != nil {
 		t.Fatalf("GET /api/jobs/%s/stream: %v", jobID, err)
 	}
@@ -304,7 +348,7 @@ func TestGeneratePathAndSSEFallbackStream(t *testing.T) {
 	}
 
 	// 3. Reconnecting to an already-completed job immediately emits event: done.
-	reconnectResp, err := stdhttp.Get(ts.URL + "/api/jobs/" + jobID + "/stream")
+	reconnectResp, err := client.Get(ts.URL + "/api/jobs/" + jobID + "/stream")
 	if err != nil {
 		t.Fatalf("reconnect SSE: %v", err)
 	}
@@ -315,7 +359,7 @@ func TestGeneratePathAndSSEFallbackStream(t *testing.T) {
 	}
 
 	// 4. Dashboard is immediately readable after event: done.
-	dashResp, err := stdhttp.Get(ts.URL + "/dashboard/" + jobID)
+	dashResp, err := client.Get(ts.URL + "/dashboard/" + jobID)
 	if err != nil {
 		t.Fatalf("GET /dashboard/%s: %v", jobID, err)
 	}
@@ -335,7 +379,7 @@ func TestDashboardAndGapSkillCRUD(t *testing.T) {
 
 	// GET /dashboard/{path_id}
 	dashRec := httptest.NewRecorder()
-	env.server.ServeHTTP(dashRec, httptest.NewRequest(stdhttp.MethodGet, "/dashboard/"+lp.ID, nil))
+	env.doAuth(dashRec, httptest.NewRequest(stdhttp.MethodGet, "/dashboard/"+lp.ID, nil))
 	if dashRec.Code != stdhttp.StatusOK {
 		t.Fatalf("GET /dashboard/%s: expected 200, got %d", lp.ID, dashRec.Code)
 	}
@@ -353,7 +397,7 @@ func TestDashboardAndGapSkillCRUD(t *testing.T) {
 	addReq := httptest.NewRequest(stdhttp.MethodPost, "/api/profiles/"+profile.ID+"/gaps", strings.NewReader(addForm.Encode()))
 	addReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	addRec := httptest.NewRecorder()
-	env.server.ServeHTTP(addRec, addReq)
+	env.doAuth(addRec, addReq)
 	if addRec.Code != stdhttp.StatusOK {
 		t.Fatalf("POST add gap skill: expected 200, got %d: %s", addRec.Code, addRec.Body.String())
 	}
@@ -364,7 +408,7 @@ func TestDashboardAndGapSkillCRUD(t *testing.T) {
 	// DELETE /api/profiles/{profile_id}/gaps?concept=...
 	delReq := httptest.NewRequest(stdhttp.MethodDelete, "/api/profiles/"+profile.ID+"/gaps?concept="+url.QueryEscape("context.Context"), nil)
 	delRec := httptest.NewRecorder()
-	env.server.ServeHTTP(delRec, delReq)
+	env.doAuth(delRec, delReq)
 	if delRec.Code != stdhttp.StatusOK {
 		t.Fatalf("DELETE gap skill: expected 200, got %d: %s", delRec.Code, delRec.Body.String())
 	}
@@ -381,7 +425,7 @@ func TestStepStatusUpdate(t *testing.T) {
 	req := httptest.NewRequest(stdhttp.MethodPost, "/api/paths/"+lp.ID+"/steps/step-1/status", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
-	env.server.ServeHTTP(rec, req)
+	env.doAuth(rec, req)
 
 	if rec.Code != stdhttp.StatusOK {
 		t.Fatalf("POST step status: expected 200, got %d: %s", rec.Code, rec.Body.String())
@@ -411,7 +455,7 @@ func TestReorderDebateBlockedForceAndApproved(t *testing.T) {
 	blockedReq := httptest.NewRequest(stdhttp.MethodPost, "/api/paths/"+lp.ID+"/reorder", strings.NewReader(blockedForm.Encode()))
 	blockedReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	blockedRec := httptest.NewRecorder()
-	env.server.ServeHTTP(blockedRec, blockedReq)
+	env.doAuth(blockedRec, blockedReq)
 
 	if blockedRec.Code != stdhttp.StatusOK {
 		t.Fatalf("blocked reorder: expected 200, got %d: %s", blockedRec.Code, blockedRec.Body.String())
@@ -440,7 +484,7 @@ func TestReorderDebateBlockedForceAndApproved(t *testing.T) {
 	forceReq := httptest.NewRequest(stdhttp.MethodPost, "/api/paths/"+lp.ID+"/reorder", strings.NewReader(forceForm.Encode()))
 	forceReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	forceRec := httptest.NewRecorder()
-	env.server.ServeHTTP(forceRec, forceReq)
+	env.doAuth(forceRec, forceReq)
 
 	if forceRec.Code != stdhttp.StatusOK {
 		t.Fatalf("force reorder: expected 200, got %d: %s", forceRec.Code, forceRec.Body.String())
@@ -466,7 +510,7 @@ func TestReorderDebateBlockedForceAndApproved(t *testing.T) {
 	okReq := httptest.NewRequest(stdhttp.MethodPost, "/api/paths/"+lp.ID+"/reorder", strings.NewReader(okForm.Encode()))
 	okReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	okRec := httptest.NewRecorder()
-	env.server.ServeHTTP(okRec, okReq)
+	env.doAuth(okRec, okReq)
 
 	if okRec.Code != stdhttp.StatusOK {
 		t.Fatalf("approved reorder: expected 200, got %d: %s", okRec.Code, okRec.Body.String())
@@ -492,7 +536,7 @@ func TestVerifySkillRecalibrateAndFriction(t *testing.T) {
 	failReq := httptest.NewRequest(stdhttp.MethodPost, "/api/paths/"+lp.ID+"/steps/step-1/verify", strings.NewReader(failForm.Encode()))
 	failReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	failRec := httptest.NewRecorder()
-	env.server.ServeHTTP(failRec, failReq)
+	env.doAuth(failRec, failReq)
 	if failRec.Code != stdhttp.StatusOK {
 		t.Fatalf("verify fail: expected 200, got %d", failRec.Code)
 	}
@@ -505,7 +549,7 @@ func TestVerifySkillRecalibrateAndFriction(t *testing.T) {
 	passReq := httptest.NewRequest(stdhttp.MethodPost, "/api/paths/"+lp.ID+"/steps/step-1/verify", strings.NewReader(passForm.Encode()))
 	passReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	passRec := httptest.NewRecorder()
-	env.server.ServeHTTP(passRec, passReq)
+	env.doAuth(passRec, passReq)
 	if passRec.Code != stdhttp.StatusOK {
 		t.Fatalf("verify pass: expected 200, got %d", passRec.Code)
 	}
@@ -518,7 +562,7 @@ func TestVerifySkillRecalibrateAndFriction(t *testing.T) {
 	recalReq := httptest.NewRequest(stdhttp.MethodPost, "/api/paths/"+lp.ID+"/recalibrate", strings.NewReader(recalForm.Encode()))
 	recalReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	recalRec := httptest.NewRecorder()
-	env.server.ServeHTTP(recalRec, recalReq)
+	env.doAuth(recalRec, recalReq)
 	if recalRec.Code != stdhttp.StatusOK {
 		t.Fatalf("recalibrate: expected 200, got %d: %s", recalRec.Code, recalRec.Body.String())
 	}
@@ -531,7 +575,7 @@ func TestVerifySkillRecalibrateAndFriction(t *testing.T) {
 	fricReq := httptest.NewRequest(stdhttp.MethodPost, "/api/paths/"+lp.ID+"/steps/step-1/friction", strings.NewReader(fricForm.Encode()))
 	fricReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	fricRec := httptest.NewRecorder()
-	env.server.ServeHTTP(fricRec, fricReq)
+	env.doAuth(fricRec, fricReq)
 	if fricRec.Code != stdhttp.StatusOK {
 		t.Fatalf("friction: expected 200, got %d: %s", fricRec.Code, fricRec.Body.String())
 	}
