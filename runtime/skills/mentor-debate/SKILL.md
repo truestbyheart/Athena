@@ -14,6 +14,7 @@ Evaluate a learner's request to reorder or jump ahead in their learning path lik
 ## Inputs
 - `@output/02_learning_path.json` — current learning path with step `id`s, `order`, `prerequisites`, and `status`.
 - `@input/reorder_request.json` — the learner's proposed step reorder or jump-ahead request and optional rationale.
+- `@input/kb_context.md` (optional) — distilled official documentation chunks (`heading_path`, canonical `Source` URLs, `Core APIs`, `Idioms`, `Gotchas`) for grounding pushback and blocker hints.
 
 ## Evaluation Rules
 1. **Check Prerequisites**: Inspect the `prerequisites` of the moved/targeted step(s) against steps already `"completed"` or scheduled earlier in the proposed order.
@@ -25,8 +26,9 @@ Evaluate a learner's request to reorder or jump ahead in their learning path lik
    - Set `"approved": false` (or `true` only if the risk is `"low"` and merely suboptimal).
    - Set `"risk_level"` to `"medium"` (friction/confusion likely) or `"high"` (guaranteed broken mental model, compiler/runtime wall, or wasted sprint).
    - List the exact bypassed prerequisite step IDs in `missing_prereqs`.
-   - In `argument`, push back concisely (2–3 sentences max) and **name the exact failure mode** the learner will hit (e.g., race detector panic, borrow-checker lifetime error, nil interface trap, deadlocked channel) rather than generic "fundamentals matter" advice.
-   - In `compromise`, propose a concrete **5-minute primer** that bridges just enough of the missing prerequisite to unblock the desired step safely.
+   - In `argument`, push back concisely (2–3 sentences max) and **name the exact failure mode** the learner will hit (e.g., race detector panic, borrow-checker lifetime error, nil interface trap, deadlocked channel) rather than generic "fundamentals matter" advice. When `@input/kb_context.md` is present and covers the relevant concept or gotcha, cite the authoritative official doc section and URL from `@input/kb_context.md`.
+   - In `compromise`, propose a concrete **5-minute primer** that bridges just enough of the missing prerequisite to unblock the desired step safely, referencing the relevant official doc section/URL from `@input/kb_context.md` when available.
+4. **Graceful Degradation**: If `@input/kb_context.md` is absent or does not cover the specific prerequisite, evaluate the reorder normally from `@output/02_learning_path.json` and `@input/reorder_request.json` without inventing citations or URLs.
 
 ## Output Contract (`./output/03_mentor_debate.json`)
 Write **raw JSON only** (no markdown fences, no stdout dump) matching `domain.MentorDebateResult` per `schema-self-healer`:
