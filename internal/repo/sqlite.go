@@ -136,7 +136,8 @@ CREATE TABLE IF NOT EXISTS kb_sources (
 );
 
 CREATE TABLE IF NOT EXISTS kb_chunks (
-	id TEXT PRIMARY KEY,
+	seq INTEGER PRIMARY KEY AUTOINCREMENT,
+	id TEXT NOT NULL UNIQUE,
 	source_id TEXT NOT NULL,
 	language TEXT NOT NULL,
 	version TEXT NOT NULL DEFAULT '',
@@ -168,25 +169,25 @@ CREATE VIRTUAL TABLE IF NOT EXISTS kb_chunks_fts USING fts5(
 	gotchas_json,
 	kata_hook,
 	content='kb_chunks',
-	content_rowid='rowid',
+	content_rowid='seq',
 	tokenize='unicode61'
 );
 
 CREATE TRIGGER IF NOT EXISTS kb_chunks_ai AFTER INSERT ON kb_chunks BEGIN
 	INSERT INTO kb_chunks_fts(rowid, heading_path, concept_slug, summary_md, core_apis_json, idioms_json, gotchas_json, kata_hook)
-	VALUES (new.rowid, new.heading_path, new.concept_slug, new.summary_md, new.core_apis_json, new.idioms_json, new.gotchas_json, new.kata_hook);
+	VALUES (new.seq, new.heading_path, new.concept_slug, new.summary_md, new.core_apis_json, new.idioms_json, new.gotchas_json, new.kata_hook);
 END;
 
 CREATE TRIGGER IF NOT EXISTS kb_chunks_ad AFTER DELETE ON kb_chunks BEGIN
 	INSERT INTO kb_chunks_fts(kb_chunks_fts, rowid, heading_path, concept_slug, summary_md, core_apis_json, idioms_json, gotchas_json, kata_hook)
-	VALUES ('delete', old.rowid, old.heading_path, old.concept_slug, old.summary_md, old.core_apis_json, old.idioms_json, old.gotchas_json, old.kata_hook);
+	VALUES ('delete', old.seq, old.heading_path, old.concept_slug, old.summary_md, old.core_apis_json, old.idioms_json, old.gotchas_json, old.kata_hook);
 END;
 
 CREATE TRIGGER IF NOT EXISTS kb_chunks_au AFTER UPDATE ON kb_chunks BEGIN
 	INSERT INTO kb_chunks_fts(kb_chunks_fts, rowid, heading_path, concept_slug, summary_md, core_apis_json, idioms_json, gotchas_json, kata_hook)
-	VALUES ('delete', old.rowid, old.heading_path, old.concept_slug, old.summary_md, old.core_apis_json, old.idioms_json, old.gotchas_json, old.kata_hook);
+	VALUES ('delete', old.seq, old.heading_path, old.concept_slug, old.summary_md, old.core_apis_json, old.idioms_json, old.gotchas_json, old.kata_hook);
 	INSERT INTO kb_chunks_fts(rowid, heading_path, concept_slug, summary_md, core_apis_json, idioms_json, gotchas_json, kata_hook)
-	VALUES (new.rowid, new.heading_path, new.concept_slug, new.summary_md, new.core_apis_json, new.idioms_json, new.gotchas_json, new.kata_hook);
+	VALUES (new.seq, new.heading_path, new.concept_slug, new.summary_md, new.core_apis_json, new.idioms_json, new.gotchas_json, new.kata_hook);
 END;
 `
 

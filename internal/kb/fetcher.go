@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"path"
@@ -51,7 +52,8 @@ type Fetcher struct {
 }
 
 // NewFetcher constructs a production Fetcher enforcing IsAllowedURL on initial
-// requests and HTTP redirects.
+// requests and HTTP redirects, plus dial-time IP validation against private or
+// local network addresses.
 func NewFetcher() *Fetcher {
 	f := &Fetcher{
 		userAgent:    DefaultUserAgent,
@@ -59,31 +61,104 @@ func NewFetcher() *Fetcher {
 		urlValidator: IsAllowedURL,
 	}
 	f.client = &http.Client{
-		Timeout: DefaultFetchTimeout,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= maxRedirects {
-				return fmt.Errorf("stopped after %d redirects", maxRedirects)
-			}
-			if !f.isAllowed(req.URL.String()) {
-				return fmt.Errorf("redirect target %q blocked by URL allowlist", req.URL.String())
-			}
-			return nil
-		},
+		Timeout:       DefaultFetchTimeout,
+		Transport:     newSafeTransport(),
+		CheckRedirect: f.checkRedirect,
 	}
 	return f
 }
 
 // NewFetcherWithClient constructs a Fetcher with a custom HTTP client and URL
 // validator (useful for offline tests or custom internal doc mirrors).
+// The provided client is shallow-copied and its CheckRedirect is wrapped with
+// f.checkRedirect so redirect allowlist enforcement is never dropped.
 func NewFetcherWithClient(client *http.Client, validator func(string) bool) *Fetcher {
 	f := NewFetcher()
-	if client != nil {
-		f.client = client
-	}
 	if validator != nil {
 		f.urlValidator = validator
 	}
+	if client != nil {
+		cp := *client
+		prevCheck := cp.CheckRedirect
+		cp.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+			if err := f.checkRedirect(req, via); err != nil {
+				return err
+			}
+			if prevCheck != nil {
+				return prevCheck(req, via)
+			}
+			return nil
+		}
+		f.client = &cp
+	}
 	return f
+}
+
+func (f *Fetcher) checkRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= maxRedirects {
+		return fmt.Errorf("stopped after %d redirects", maxRedirects)
+	}
+	if !f.isAllowed(req.URL.String()) {
+		return fmt.Errorf("redirect target %q blocked by URL allowlist", req.URL.String())
+	}
+	return nil
+}
+
+func newSafeTransport() *http.Transport {
+	var tr *http.Transport
+	if dt, ok := http.DefaultTransport.(*http.Transport); ok {
+		tr = dt.Clone()
+	} else {
+		tr = &http.Transport{}
+	}
+	dialer := &net.Dialer{
+		Timeout:   10 * time.Second,
+		KeepAlive: 30 * time.Second,
+	}
+	tr.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(addr)
+		if err != nil {
+			return nil, fmt.Errorf("parse dial address %q: %w", addr, err)
+		}
+		ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+		if err != nil {
+			return nil, fmt.Errorf("resolve host %q: %w", host, err)
+		}
+		if len(ips) == 0 {
+			return nil, fmt.Errorf("resolve host %q: no IP addresses found", host)
+		}
+		for _, ipAddr := range ips {
+			if isDisallowedIP(ipAddr.IP) {
+				return nil, fmt.Errorf("dial %q blocked: resolved to disallowed IP %s", host, ipAddr.IP.String())
+			}
+		}
+		var lastErr error
+		for _, ipAddr := range ips {
+			conn, dialErr := dialer.DialContext(ctx, network, net.JoinHostPort(ipAddr.IP.String(), port))
+			if dialErr == nil {
+				return conn, nil
+			}
+			lastErr = dialErr
+		}
+		return nil, fmt.Errorf("dial %q: %w", addr, lastErr)
+	}
+	return tr
+}
+
+func isDisallowedIP(ip net.IP) bool {
+	if ip == nil {
+		return true
+	}
+	if ip4 := ip.To4(); ip4 != nil {
+		ip = ip4
+	}
+	return ip.IsLoopback() ||
+		ip.IsPrivate() ||
+		ip.IsLinkLocalUnicast() ||
+		ip.IsLinkLocalMulticast() ||
+		ip.IsUnspecified() ||
+		ip.IsMulticast() ||
+		ip.IsInterfaceLocalMulticast()
 }
 
 func (f *Fetcher) isAllowed(rawURL string) bool {
@@ -97,7 +172,10 @@ func (f *Fetcher) httpClient() *http.Client {
 	if f != nil && f.client != nil {
 		return f.client
 	}
-	return &http.Client{Timeout: DefaultFetchTimeout}
+	return &http.Client{
+		Timeout:       DefaultFetchTimeout,
+		CheckRedirect: f.checkRedirect,
+	}
 }
 
 func (f *Fetcher) bodyLimit() int64 {
@@ -177,21 +255,26 @@ func (f *Fetcher) FetchURL(ctx context.Context, rawURL, etag string) (RawDoc, bo
 	}, false, nil
 }
 
-// FetchLLMSTxt fetches an llms.txt index, extracts Markdown links to .md files
-// on the same host, and fetches up to maxPages official documents.
-func (f *Fetcher) FetchLLMSTxt(ctx context.Context, indexURL string, maxPages int) ([]RawDoc, error) {
+// FetchLLMSTxt fetches an llms.txt index with optional ETag conditional
+// validation, extracts Markdown links to .md files on the same host, and
+// fetches up to maxPages official documents. When the index responds with
+// 304 Not Modified, notModified is true and err is nil.
+func (f *Fetcher) FetchLLMSTxt(ctx context.Context, indexURL, etag string, maxPages int) ([]RawDoc, string, bool, error) {
 	if maxPages <= 0 {
 		maxPages = DefaultMaxLLMSPages
 	}
 
-	indexDoc, _, err := f.FetchURL(ctx, indexURL, "")
+	indexDoc, notModified, err := f.FetchURL(ctx, indexURL, etag)
 	if err != nil {
-		return nil, fmt.Errorf("fetch llms.txt index %q: %w", indexURL, err)
+		return nil, "", false, fmt.Errorf("fetch llms.txt index %q: %w", indexURL, err)
+	}
+	if notModified {
+		return nil, indexDoc.ETag, true, nil
 	}
 
 	baseURL, err := url.Parse(indexURL)
 	if err != nil {
-		return nil, fmt.Errorf("parse llms.txt index url %q: %w", indexURL, err)
+		return nil, "", false, fmt.Errorf("parse llms.txt index url %q: %w", indexURL, err)
 	}
 	baseHost := strings.ToLower(baseURL.Hostname())
 
@@ -242,7 +325,7 @@ func (f *Fetcher) FetchLLMSTxt(ctx context.Context, indexURL string, maxPages in
 	}
 
 	if len(candidates) == 0 {
-		return nil, nil
+		return nil, indexDoc.ETag, false, nil
 	}
 
 	docs := make([]RawDoc, 0, len(candidates))
@@ -251,7 +334,7 @@ func (f *Fetcher) FetchLLMSTxt(ctx context.Context, indexURL string, maxPages in
 		doc, _, fetchErr := f.FetchURL(ctx, cand.url, "")
 		if fetchErr != nil {
 			if errors.Is(ctx.Err(), context.Canceled) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
-				return nil, fmt.Errorf("fetch llms.txt page %q: %w", cand.url, fetchErr)
+				return nil, "", false, fmt.Errorf("fetch llms.txt page %q: %w", cand.url, fetchErr)
 			}
 			lastErr = fetchErr
 			continue
@@ -263,9 +346,9 @@ func (f *Fetcher) FetchLLMSTxt(ctx context.Context, indexURL string, maxPages in
 	}
 
 	if len(docs) == 0 && lastErr != nil {
-		return nil, fmt.Errorf("fetch llms.txt pages from %q: %w", indexURL, lastErr)
+		return nil, "", false, fmt.Errorf("fetch llms.txt pages from %q: %w", indexURL, lastErr)
 	}
-	return docs, nil
+	return docs, indexDoc.ETag, false, nil
 }
 
 // ExtractMainText converts HTML into clean Markdown/plain text by focusing on
@@ -331,7 +414,9 @@ func ExtractMainText(rawHTML string) string {
 		return "\n\n" + strings.Repeat("#", level) + " " + text + "\n\n"
 	})
 
-	// Convert inline <code> spans to backticked code.
+	// Convert inline <code> spans to backticked code behind placeholders so
+	// later tag stripping does not eat generic type parameters like Vec<T>.
+	var inlineCodes []string
 	s = htmlInlineCode.ReplaceAllStringFunc(s, func(match string) string {
 		sub := htmlInlineCode.FindStringSubmatch(match)
 		if len(sub) != 2 {
@@ -343,7 +428,9 @@ func ExtractMainText(rawHTML string) string {
 		if text == "" {
 			return ""
 		}
-		return "`" + text + "`"
+		placeholder := fmt.Sprintf("ATHENA_INLINE_CODE_%d_PLACEHOLDER", len(inlineCodes))
+		inlineCodes = append(inlineCodes, "`"+text+"`")
+		return placeholder
 	})
 
 	// Convert list items.
@@ -374,7 +461,11 @@ func ExtractMainText(rawHTML string) string {
 	s = strings.Join(lines, "\n")
 	s = multiBlankRe.ReplaceAllString(s, "\n\n")
 
-	// Restore fenced code blocks verbatim.
+	// Restore inline code spans and fenced code blocks verbatim.
+	for i, span := range inlineCodes {
+		placeholder := fmt.Sprintf("ATHENA_INLINE_CODE_%d_PLACEHOLDER", i)
+		s = strings.ReplaceAll(s, placeholder, span)
+	}
 	for i, block := range codeBlocks {
 		placeholder := fmt.Sprintf("ATHENA_CODE_BLOCK_%d_PLACEHOLDER", i)
 		s = strings.Replace(s, placeholder, block, 1)
@@ -422,12 +513,25 @@ func extractContentTitle(content, contentType string) string {
 	return ""
 }
 
+// asciiToLower lowercases only ASCII A-Z bytes, preserving exact 1:1 byte
+// length and offsets with s so slicing s with indices computed on the lowercased
+// copy never panics on multi-byte Unicode case-folding (e.g. U+0130, U+212A).
+func asciiToLower(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		if c >= 'A' && c <= 'Z' {
+			b[i] = c + ('a' - 'A')
+		}
+	}
+	return string(b)
+}
+
 // extractTagBlock returns the inner HTML of the first balanced <tag>...</tag>
 // element found (case-insensitive).
 func extractTagBlock(s, tag string) (string, bool) {
-	lower := strings.ToLower(s)
-	openPrefix := "<" + strings.ToLower(tag)
-	closePrefix := "</" + strings.ToLower(tag)
+	lower := asciiToLower(s)
+	openPrefix := "<" + asciiToLower(tag)
+	closePrefix := "</" + asciiToLower(tag)
 
 	startIdx := findTagStart(lower, openPrefix, 0)
 	if startIdx < 0 {
@@ -471,13 +575,13 @@ func extractTagBlock(s, tag string) (string, bool) {
 
 // stripTagBlocks removes all balanced <tag>...</tag> blocks (case-insensitive).
 func stripTagBlocks(s, tag string) string {
-	openPrefix := "<" + strings.ToLower(tag)
-	closePrefix := "</" + strings.ToLower(tag)
+	openPrefix := "<" + asciiToLower(tag)
+	closePrefix := "</" + asciiToLower(tag)
 
 	var out strings.Builder
 	out.Grow(len(s))
 
-	lower := strings.ToLower(s)
+	lower := asciiToLower(s)
 	pos := 0
 	for pos < len(s) {
 		startIdx := findTagStart(lower, openPrefix, pos)

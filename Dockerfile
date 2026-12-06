@@ -18,8 +18,9 @@ COPY . .
 # Generate templ files if any exist outside .git and .agents
 RUN if find . -name '*.templ' -not -path './.git/*' -not -path './.agents/*' | grep -q .; then templ generate; fi
 
-# Build static Linux binary (pure-Go modernc.org/sqlite, CGO disabled)
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/athena ./cmd/server
+# Build static Linux binaries (pure-Go modernc.org/sqlite, CGO disabled)
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/athena ./cmd/server \
+    && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/kb-sync ./cmd/kb-sync
 
 # Stage 2: Minimal non-root runtime image
 FROM debian:bookworm-slim AS runtime
@@ -53,6 +54,7 @@ RUN (curl -fsSL https://antigravity.google/cli/install.sh | bash || (sleep 3 && 
     && agy --version
 
 COPY --from=builder --chown=athena:athena /out/athena /app/athena
+COPY --from=builder --chown=athena:athena /out/kb-sync /app/kb-sync
 COPY --chown=athena:athena skills.json /app/skills.json
 COPY --chown=athena:athena runtime/ /app/runtime/
 

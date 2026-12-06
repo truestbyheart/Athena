@@ -663,7 +663,11 @@ func (s *Server) handleLogFriction(w stdhttp.ResponseWriter, r *stdhttp.Request)
 		return
 	}
 
-	hint, _, err := s.runner.UnblockFriction(r.Context(), lp.ProfileID, step, blocker)
+	targetLang := ""
+	if profile, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
+		targetLang = profile.TargetLanguage
+	}
+	hint, _, err := s.runner.UnblockFrictionForLanguage(r.Context(), lp.ProfileID, targetLang, step, blocker)
 	if err != nil {
 		slog.Error("unblock friction failed", "path_id", pathID, "step_id", stepID, "err", err)
 		stdhttp.Error(w, "failed to generate unblock hint", stdhttp.StatusInternalServerError)

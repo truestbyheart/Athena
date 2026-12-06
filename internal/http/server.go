@@ -51,9 +51,11 @@ type Server struct {
 	kbSourceLookup func(string) (domain.KBSource, bool)
 	mux            *stdhttp.ServeMux
 
-	jobsMu sync.RWMutex
-	jobs   map[string]*jobMeta
-	jobSem chan struct{}
+	jobsMu       sync.RWMutex
+	jobs         map[string]*jobMeta
+	jobSem       chan struct{}
+	kbSyncMu     sync.Mutex
+	kbSyncActive map[string]bool
 
 	shutdownCh chan struct{}
 	closeOnce  sync.Once
@@ -88,6 +90,7 @@ func NewServer(
 		mux:            stdhttp.NewServeMux(),
 		jobs:           make(map[string]*jobMeta),
 		jobSem:         make(chan struct{}, maxConcurrentJobs),
+		kbSyncActive:   make(map[string]bool),
 		shutdownCh:     make(chan struct{}),
 	}
 	s.registerRoutes()
@@ -330,6 +333,22 @@ func (s *Server) releaseJobSlot() {
 	case <-s.jobSem:
 	default:
 	}
+}
+
+func (s *Server) acquireKBSync(sourceID string) bool {
+	s.kbSyncMu.Lock()
+	defer s.kbSyncMu.Unlock()
+	if s.kbSyncActive[sourceID] {
+		return false
+	}
+	s.kbSyncActive[sourceID] = true
+	return true
+}
+
+func (s *Server) releaseKBSync(sourceID string) {
+	s.kbSyncMu.Lock()
+	delete(s.kbSyncActive, sourceID)
+	s.kbSyncMu.Unlock()
 }
 
 func randomSecretHex() string {

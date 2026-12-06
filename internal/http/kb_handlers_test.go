@@ -16,6 +16,21 @@ import (
 	"athena/internal/repo"
 )
 
+func loginDemoCookie(t *testing.T, srv *athenahttp.Server) *http.Cookie {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/auth/demo", strings.NewReader("name=Dev&email=dev@example.com"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, req)
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == "athena_session" {
+			return c
+		}
+	}
+	t.Fatalf("expected athena_session cookie from /auth/demo, status=%d", rec.Code)
+	return nil
+}
+
 func TestKBEndpointsEndToEnd(t *testing.T) {
 	ctx := context.Background()
 	dbRepo, err := repo.Open(ctx, ":memory:")
@@ -25,23 +40,24 @@ func TestKBEndpointsEndToEnd(t *testing.T) {
 	defer func() { _ = dbRepo.Close() }()
 
 	docServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/markdown")
+		if r.Header.Get("If-None-Match") == `"go-doc-v1"` {
+			w.Header().Set("ETag", `"go-doc-v1"`)
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("ETag", `"go-doc-v1"`)
-		_, _ = w.Write([]byte(`# Go HTTP Routing
-
-## ServeMux Patterns
-
-Go 1.22+ supports method and path wildcard patterns via ` + "`http.NewServeMux`" + ` and ` + "`r.PathValue`" + `.
-
-` + "```go" + `
-mux := http.NewServeMux()
-mux.HandleFunc("GET /items/{id}", handleItem)
-` + "```" + `
-
-## Error Wrapping
-
-Wrap propagated errors with ` + "`fmt.Errorf`" + ` and ` + "`%w`" + `.
-`))
+		_, _ = w.Write([]byte(`<!doctype html><html><body><main>
+<h1>Go HTTP Routing</h1>
+<h2>ServeMux Patterns</h2>
+<p>Go 1.22+ supports method and path wildcard patterns via <code>http.NewServeMux</code>, <code>r.PathValue</code>, and generics like <code>Result&lt;T, E&gt;</code>.</p>
+<pre><code class="language-go">func handleItem() {
+    mux := http.NewServeMux()
+    mux.HandleFunc("GET /items/{id}", nil)
+}</code></pre>
+<h2>Error Wrapping</h2>
+<p>Wrap propagated errors with <code>fmt.Errorf</code> and <code>%w</code>.</p>
+</main></body></html>`))
 	}))
 	defer docServer.Close()
 
@@ -66,9 +82,21 @@ Wrap propagated errors with ` + "`fmt.Errorf`" + ` and ` + "`%w`" + `.
 		},
 	)
 
-	// 1. POST /api/kb/sync (JSON, no_agy=true for deterministic offline sync)
-	syncReq := httptest.NewRequest(http.MethodPost, "/api/kb/sync", bytes.NewBufferString(`{"language":"go","no_agy":true}`))
+	// 0. Unauthenticated POST /api/kb/sync must fail closed with 401
+	unauthReq := httptest.NewRequest(http.MethodPost, "/api/kb/sync", bytes.NewBufferString(`{"language":"go","no_agy":true}`))
+	unauthReq.Header.Set("Content-Type", "application/json")
+	unauthRec := httptest.NewRecorder()
+	srv.ServeHTTP(unauthRec, unauthReq)
+	if unauthRec.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated POST /api/kb/sync status = %d, want 401", unauthRec.Code)
+	}
+
+	sessionCookie := loginDemoCookie(t, srv)
+
+	// 1. Authenticated POST /api/kb/sync (HTML source -> single ExtractMainText preserves generics & indentation)
+	syncReq := httptest.NewRequest(http.MethodPost, "/api/kb/sync", bytes.NewBufferString(`{"language":"go","no_agy":true,"max_pages":99999}`))
 	syncReq.Header.Set("Content-Type", "application/json")
+	syncReq.AddCookie(sessionCookie)
 	syncRec := httptest.NewRecorder()
 	srv.ServeHTTP(syncRec, syncReq)
 	if syncRec.Code != http.StatusOK {
@@ -85,6 +113,26 @@ Wrap propagated errors with ` + "`fmt.Errorf`" + ` and ` + "`%w`" + `.
 	}
 	if syncResp.Source.ID != "go-official" || syncResp.ChunksSaved < 2 {
 		t.Fatalf("unexpected sync response: %+v", syncResp)
+	}
+
+	// 1b. Second sync with same ETag returns 304 Not Modified with persisted source metadata (non-zero ChunkCount)
+	syncReq2 := httptest.NewRequest(http.MethodPost, "/api/kb/sync", bytes.NewBufferString(`{"language":"go","no_agy":true}`))
+	syncReq2.Header.Set("Content-Type", "application/json")
+	syncReq2.AddCookie(sessionCookie)
+	syncRec2 := httptest.NewRecorder()
+	srv.ServeHTTP(syncRec2, syncReq2)
+	if syncRec2.Code != http.StatusOK {
+		t.Fatalf("second POST /api/kb/sync status = %d, body = %s", syncRec2.Code, syncRec2.Body.String())
+	}
+	var notModResp struct {
+		Source      domain.KBSource `json:"source"`
+		NotModified bool            `json:"not_modified"`
+	}
+	if err := json.Unmarshal(syncRec2.Body.Bytes(), &notModResp); err != nil {
+		t.Fatalf("decode 304 sync response: %v", err)
+	}
+	if !notModResp.NotModified || notModResp.Source.ChunkCount < 2 {
+		t.Fatalf("expected persisted source with ChunkCount >= 2 on 304, got %+v", notModResp)
 	}
 
 	// 2. GET /api/kb/sources (JSON)
@@ -107,7 +155,7 @@ Wrap propagated errors with ` + "`fmt.Errorf`" + ` and ` + "`%w`" + `.
 		t.Fatalf("expected HTMX KBSourcesPanel HTML, got status=%d body=%s", htmxSrcRec.Code, htmxSrcRec.Body.String())
 	}
 
-	// 4. GET /api/kb/search?lang=go&q=ServeMux (JSON)
+	// 4. GET /api/kb/search?lang=go&q=ServeMux (JSON) — verify generics & indentation survived HTML extraction
 	searchReq := httptest.NewRequest(http.MethodGet, "/api/kb/search?lang=go&q=ServeMux", nil)
 	searchRec := httptest.NewRecorder()
 	srv.ServeHTTP(searchRec, searchReq)
@@ -124,14 +172,20 @@ Wrap propagated errors with ` + "`fmt.Errorf`" + ` and ` + "`%w`" + `.
 	if searchResp.Count == 0 || !strings.Contains(searchResp.Results[0].Chunk.HeadingPath, "ServeMux") {
 		t.Fatalf("expected ServeMux match, got %+v", searchResp)
 	}
+	if !strings.Contains(searchResp.Results[0].Chunk.SummaryMD, "Result<T, E>") {
+		t.Fatalf("expected generic type Result<T, E> to survive HTML extraction, got: %s", searchResp.Results[0].Chunk.SummaryMD)
+	}
+	if !strings.Contains(searchResp.Results[0].Chunk.SummaryMD, "    mux := http.NewServeMux()") {
+		t.Fatalf("expected 4-space code indentation to survive HTML extraction, got: %s", searchResp.Results[0].Chunk.SummaryMD)
+	}
 
-	// 5. Runner.UnblockFriction with KB wired should cite official doc URL even on agy fallback
-	hint, usedFallback, err := runner.UnblockFriction(ctx, "u1", domain.LearningStep{
+	// 5. Runner.UnblockFrictionForLanguage with KB wired should cite official doc URL even on agy fallback
+	hint, usedFallback, err := runner.UnblockFrictionForLanguage(ctx, "u1", "go", domain.LearningStep{
 		ID:    "step-1",
 		Title: "ServeMux Routing",
 	}, "how do I read path params in ServeMux?")
 	if err != nil {
-		t.Fatalf("UnblockFriction error: %v", err)
+		t.Fatalf("UnblockFrictionForLanguage error: %v", err)
 	}
 	if !usedFallback {
 		t.Fatalf("expected fallback with nonexistent agy binary")

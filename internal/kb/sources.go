@@ -3,6 +3,7 @@ package kb
 import (
 	"net"
 	"net/url"
+	"path"
 	"strings"
 
 	"athena/internal/domain"
@@ -20,15 +21,23 @@ type RawDoc struct {
 
 // allowedHosts enumerates official documentation hosts permitted by IsAllowedURL.
 var allowedHosts = map[string]struct{}{
-	"go.dev":                    {},
-	"pkg.go.dev":                {},
-	"raw.githubusercontent.com": {},
-	"doc.rust-lang.org":         {},
-	"docs.python.org":           {},
-	"www.typescriptlang.org":    {},
-	"antigravity.google":        {},
-	"developer.mozilla.org":     {},
-	"react.dev":                 {},
+	"go.dev":                 {},
+	"pkg.go.dev":             {},
+	"doc.rust-lang.org":      {},
+	"docs.python.org":        {},
+	"www.typescriptlang.org": {},
+	"antigravity.google":     {},
+	"developer.mozilla.org":  {},
+	"react.dev":              {},
+}
+
+// allowedRawGitHubPrefixes restricts raw.githubusercontent.com fetches to
+// explicit official documentation repository prefixes.
+var allowedRawGitHubPrefixes = []string{
+	"/golang/website/",
+	"/rust-lang/book/",
+	"/python/cpython/",
+	"/microsoft/TypeScript-Website/",
 }
 
 // DefaultSources returns the curated starter registry of official language and
@@ -117,6 +126,15 @@ func IsAllowedURL(rawURL string) bool {
 		return false
 	}
 	if ip := net.ParseIP(host); ip != nil {
+		return false
+	}
+	if host == "raw.githubusercontent.com" {
+		cleanPath := path.Clean(u.Path)
+		for _, prefix := range allowedRawGitHubPrefixes {
+			if strings.HasPrefix(cleanPath, prefix) {
+				return true
+			}
+		}
 		return false
 	}
 	_, ok := allowedHosts[host]

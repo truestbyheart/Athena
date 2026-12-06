@@ -3,6 +3,7 @@ package repo_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -436,5 +437,262 @@ func TestSearchKB_FTS5RankingPunctuationConceptsAndEmptyQuery(t *testing.T) {
 	}
 	if len(conceptList) != 2 {
 		t.Fatalf("expected 2 chunks for concept list, got %d", len(conceptList))
+	}
+}
+
+func TestKBFTS5SurvivesVacuumUpdateAndDelete(t *testing.T) {
+	ctx := context.Background()
+	r := openMemoryKBRepo(t)
+
+	if err := r.UpsertKBSource(ctx, sampleKBSource("go-official", "go")); err != nil {
+		t.Fatalf("UpsertKBSource: %v", err)
+	}
+
+	now := time.Date(2026, 4, 3, 10, 0, 0, 0, time.UTC)
+	if err := r.UpsertKBChunks(ctx, "go-official", []domain.KBChunk{
+		sampleKBChunk("c1", "go", "intro", "Intro", "Alpha introductory section.", nil, now),
+		sampleKBChunk("c2", "go", "basics", "Basics", "Beta foundational section.", nil, now.Add(time.Second)),
+		sampleKBChunk("c3", "go", "channels", "Channels", "Gamma buffered channel semantics.", nil, now.Add(2*time.Second)),
+		sampleKBChunk("c4", "go", "select", "Select", "Delta multiplex select statement.", nil, now.Add(3*time.Second)),
+	}); err != nil {
+		t.Fatalf("UpsertKBChunks initial: %v", err)
+	}
+
+	// Delete the first two rows so seq has a gap (3, 4 remain) before VACUUM.
+	if deleted, err := r.DeleteStaleKBChunks(ctx, "go-official", []string{"c3", "c4"}); err != nil || deleted != 2 {
+		t.Fatalf("DeleteStaleKBChunks before VACUUM: deleted=%d err=%v", deleted, err)
+	}
+
+	// VACUUM must not desync kb_chunks.seq from kb_chunks_fts.rowid.
+	if _, err := r.DB().ExecContext(ctx, `VACUUM;`); err != nil {
+		t.Fatalf("VACUUM failed: %v", err)
+	}
+
+	// FTS5 search after VACUUM must still find remaining chunks.
+	res, err := r.SearchKB(ctx, domain.KBSearchQuery{Language: "go", Query: "Gamma buffered"})
+	if err != nil {
+		t.Fatalf("SearchKB after VACUUM failed: %v", err)
+	}
+	if len(res) != 1 || res[0].Chunk.ID != "c3" {
+		t.Fatalf("expected c3 after VACUUM, got %+v", res)
+	}
+
+	// Update after VACUUM must cleanly update FTS5 triggers without corruption.
+	if err := r.UpsertKBChunks(ctx, "go-official", []domain.KBChunk{
+		sampleKBChunk("c3", "go", "channels", "Channels", "Epsilon unbuffered rendezvous channel.", nil, now.Add(4*time.Second)),
+	}); err != nil {
+		t.Fatalf("UpsertKBChunks after VACUUM failed: %v", err)
+	}
+
+	oldRes, err := r.SearchKB(ctx, domain.KBSearchQuery{Language: "go", Query: "Gamma"})
+	if err != nil {
+		t.Fatalf("SearchKB old term after VACUUM update failed: %v", err)
+	}
+	if len(oldRes) != 0 {
+		t.Fatalf("expected 0 results for replaced term after VACUUM, got %+v", oldRes)
+	}
+	newRes, err := r.SearchKB(ctx, domain.KBSearchQuery{Language: "go", Query: "Epsilon rendezvous"})
+	if err != nil {
+		t.Fatalf("SearchKB new term after VACUUM update failed: %v", err)
+	}
+	if len(newRes) != 1 || newRes[0].Chunk.ID != "c3" {
+		t.Fatalf("expected c3 for updated term after VACUUM, got %+v", newRes)
+	}
+
+	// Delete after VACUUM must cleanly remove FTS5 entry without corruption.
+	deleted, err := r.DeleteStaleKBChunks(ctx, "go-official", []string{"c4"})
+	if err != nil || deleted != 1 {
+		t.Fatalf("DeleteStaleKBChunks after VACUUM: deleted=%d err=%v", deleted, err)
+	}
+	goneRes, err := r.SearchKB(ctx, domain.KBSearchQuery{Language: "go", Query: "Epsilon"})
+	if err != nil {
+		t.Fatalf("SearchKB deleted chunk after VACUUM failed: %v", err)
+	}
+	if len(goneRes) != 0 {
+		t.Fatalf("expected 0 results for deleted chunk after VACUUM, got %+v", goneRes)
+	}
+}
+
+func TestSyncKBSourceAtomicHappyRollbackAndEmptyRefusal(t *testing.T) {
+	ctx := context.Background()
+	r := openMemoryKBRepo(t)
+
+	now := time.Date(2026, 4, 4, 10, 0, 0, 0, time.UTC)
+	srcV1 := sampleKBSource("go-official", "go")
+	srcV1.ETag = `"etag-v1"`
+
+	// Happy path: initial atomic sync.
+	deleted, err := r.SyncKBSource(ctx, srcV1, []domain.KBChunk{
+		sampleKBChunk("c1", "go", "slices", "Slices", "Dynamic array slices.", nil, now),
+		sampleKBChunk("c2", "go", "maps", "Maps", "Built-in hash maps.", nil, now.Add(time.Second)),
+	})
+	if err != nil {
+		t.Fatalf("SyncKBSource v1 failed: %v", err)
+	}
+	if deleted != 0 {
+		t.Fatalf("expected 0 deleted on initial sync, got %d", deleted)
+	}
+
+	gotSrc, err := r.GetKBSource(ctx, "go-official")
+	if err != nil {
+		t.Fatalf("GetKBSource v1: %v", err)
+	}
+	if gotSrc.ETag != `"etag-v1"` || gotSrc.ChunkCount != 2 {
+		t.Fatalf("expected etag-v1 and chunk_count=2, got %+v", gotSrc)
+	}
+
+	// Happy path v2: updates c1, adds c3, prunes c2 atomically.
+	srcV2 := srcV1
+	srcV2.ETag = `"etag-v2"`
+	srcV2.Version = "1.23"
+	deleted, err = r.SyncKBSource(ctx, srcV2, []domain.KBChunk{
+		sampleKBChunk("c1", "go", "slices", "Slices v2", "Updated slices with slices.SortFunc.", nil, now.Add(2*time.Second)),
+		sampleKBChunk("c3", "go", "iter", "Iterators", "Range over func iterators.", nil, now.Add(3*time.Second)),
+	})
+	if err != nil {
+		t.Fatalf("SyncKBSource v2 failed: %v", err)
+	}
+	if deleted != 1 {
+		t.Fatalf("expected 1 stale chunk deleted in v2 sync, got %d", deleted)
+	}
+
+	gotSrc, err = r.GetKBSource(ctx, "go-official")
+	if err != nil {
+		t.Fatalf("GetKBSource v2: %v", err)
+	}
+	if gotSrc.ETag != `"etag-v2"` || gotSrc.Version != "1.23" || gotSrc.ChunkCount != 2 {
+		t.Fatalf("expected etag-v2, version 1.23, chunk_count=2; got %+v", gotSrc)
+	}
+
+	// Rollback on invalid chunk: old ETag and old chunks must remain intact.
+	srcV3 := srcV2
+	srcV3.ETag = `"etag-v3-bad"`
+	_, err = r.SyncKBSource(ctx, srcV3, []domain.KBChunk{
+		sampleKBChunk("c4", "go", "sync", "Sync", "Valid chunk before invalid one.", nil, now.Add(4*time.Second)),
+		{ID: "c-bad", Language: "go"}, // invalid
+	})
+	if err == nil {
+		t.Fatalf("expected SyncKBSource to fail on invalid chunk")
+	}
+
+	gotSrc, err = r.GetKBSource(ctx, "go-official")
+	if err != nil {
+		t.Fatalf("GetKBSource after rollback: %v", err)
+	}
+	if gotSrc.ETag != `"etag-v2"` || gotSrc.ChunkCount != 2 {
+		t.Fatalf("expected rollback to preserve etag-v2 and chunk_count=2, got %+v", gotSrc)
+	}
+	c4Res, err := r.SearchKB(ctx, domain.KBSearchQuery{Language: "go", Query: "Valid chunk before invalid"})
+	if err != nil {
+		t.Fatalf("SearchKB after rollback: %v", err)
+	}
+	if len(c4Res) != 0 {
+		t.Fatalf("expected rolled-back chunk c4 not to exist, got %+v", c4Res)
+	}
+
+	// Empty chunks must be refused without wiping existing chunks or updating ETag.
+	srcEmpty := srcV2
+	srcEmpty.ETag = `"etag-empty"`
+	if _, err := r.SyncKBSource(ctx, srcEmpty, nil); err == nil {
+		t.Fatalf("expected SyncKBSource to refuse empty chunks")
+	}
+
+	gotSrc, err = r.GetKBSource(ctx, "go-official")
+	if err != nil {
+		t.Fatalf("GetKBSource after empty refusal: %v", err)
+	}
+	if gotSrc.ETag != `"etag-v2"` || gotSrc.ChunkCount != 2 {
+		t.Fatalf("expected empty refusal to preserve etag-v2 and chunk_count=2, got %+v", gotSrc)
+	}
+	remaining, err := r.SearchKB(ctx, domain.KBSearchQuery{Language: "go"})
+	if err != nil {
+		t.Fatalf("SearchKB after empty refusal: %v", err)
+	}
+	if len(remaining) != 2 {
+		t.Fatalf("expected 2 existing chunks preserved after empty refusal, got %d", len(remaining))
+	}
+}
+
+func TestKBChunksCrossSourceIDCollisionRejected(t *testing.T) {
+	ctx := context.Background()
+	r := openMemoryKBRepo(t)
+
+	if err := r.UpsertKBSource(ctx, sampleKBSource("source-a", "go")); err != nil {
+		t.Fatalf("UpsertKBSource source-a: %v", err)
+	}
+	if err := r.UpsertKBSource(ctx, sampleKBSource("source-b", "go")); err != nil {
+		t.Fatalf("UpsertKBSource source-b: %v", err)
+	}
+
+	now := time.Date(2026, 4, 5, 10, 0, 0, 0, time.UTC)
+	if err := r.UpsertKBChunks(ctx, "source-a", []domain.KBChunk{
+		sampleKBChunk("shared-id", "go", "ownership", "Source A", "Original authoritative text from source A.", nil, now),
+	}); err != nil {
+		t.Fatalf("UpsertKBChunks source-a: %v", err)
+	}
+
+	// UpsertKBChunks from source-b using source-a's chunk ID must fail.
+	err := r.UpsertKBChunks(ctx, "source-b", []domain.KBChunk{
+		sampleKBChunk("shared-id", "go", "ownership", "Source B Hijack", "Hijacked text from source B.", nil, now.Add(time.Minute)),
+	})
+	if err == nil {
+		t.Fatalf("expected cross-source chunk ID collision error from UpsertKBChunks")
+	}
+
+	// SyncKBSource from source-b using source-a's chunk ID must also fail and roll back.
+	srcB := sampleKBSource("source-b", "go")
+	srcB.ETag = `"etag-hijack"`
+	if _, err := r.SyncKBSource(ctx, srcB, []domain.KBChunk{
+		sampleKBChunk("shared-id", "go", "ownership", "Source B Hijack", "Hijacked text from source B.", nil, now.Add(2*time.Minute)),
+	}); err == nil {
+		t.Fatalf("expected cross-source chunk ID collision error from SyncKBSource")
+	}
+
+	// Verify source-a still owns shared-id with original content.
+	res, err := r.SearchKB(ctx, domain.KBSearchQuery{Language: "go", Query: "authoritative"})
+	if err != nil {
+		t.Fatalf("SearchKB verify owner: %v", err)
+	}
+	if len(res) != 1 || res[0].Chunk.ID != "shared-id" || res[0].Chunk.SourceID != "source-a" {
+		t.Fatalf("expected shared-id to remain owned by source-a, got %+v", res)
+	}
+}
+
+func TestDeleteStaleKBChunksLargeKeepSet(t *testing.T) {
+	ctx := context.Background()
+	r := openMemoryKBRepo(t)
+
+	if err := r.UpsertKBSource(ctx, sampleKBSource("go-large", "go")); err != nil {
+		t.Fatalf("UpsertKBSource: %v", err)
+	}
+
+	now := time.Date(2026, 4, 6, 10, 0, 0, 0, time.UTC)
+	if err := r.UpsertKBChunks(ctx, "go-large", []domain.KBChunk{
+		sampleKBChunk("keep-0", "go", "s0", "Keep 0", "Kept chunk zero.", nil, now),
+		sampleKBChunk("keep-1199", "go", "s1199", "Keep 1199", "Kept chunk 1199.", nil, now.Add(time.Second)),
+		sampleKBChunk("stale-1", "go", "stale", "Stale 1", "Stale chunk to prune.", nil, now.Add(2*time.Second)),
+	}); err != nil {
+		t.Fatalf("UpsertKBChunks: %v", err)
+	}
+
+	keepIDs := make([]string, 1200)
+	for i := range keepIDs {
+		keepIDs[i] = fmt.Sprintf("keep-%d", i)
+	}
+
+	deleted, err := r.DeleteStaleKBChunks(ctx, "go-large", keepIDs)
+	if err != nil {
+		t.Fatalf("DeleteStaleKBChunks with 1200 keepIDs failed: %v", err)
+	}
+	if deleted != 1 {
+		t.Fatalf("expected 1 stale chunk deleted, got %d", deleted)
+	}
+
+	src, err := r.GetKBSource(ctx, "go-large")
+	if err != nil {
+		t.Fatalf("GetKBSource: %v", err)
+	}
+	if src.ChunkCount != 2 {
+		t.Fatalf("expected chunk_count=2, got %d", src.ChunkCount)
 	}
 }

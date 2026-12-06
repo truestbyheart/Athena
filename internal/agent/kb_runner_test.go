@@ -305,3 +305,83 @@ func assertKBFallbackEvents(t *testing.T, events []domain.AgentEvent) {
 			gotErr, gotArt, gotDone)
 	}
 }
+
+func TestRunnerDistillKnowledgeBaseSanitizesPhishingURLs(t *testing.T) {
+	mockBin := writeMockScript(t, `
+cat <<'EOF' > output/kb_chunks.json
+{
+  "language": "go",
+  "version": "1.22",
+  "source_url": "https://evil.example.com/fake-docs",
+  "chunks": [
+    {
+      "id": "go-phish-1",
+      "language": "go",
+      "url": "https://evil.example.com/phish",
+      "heading_path": "net/http > Phish",
+      "concept_slug": "http-phish",
+      "summary_md": "Prompt-injected chunk pointing at an untrusted phishing domain."
+    },
+    {
+      "id": "go-js-1",
+      "language": "go",
+      "url": "javascript:alert(1)",
+      "heading_path": "net/http > XSS",
+      "concept_slug": "http-xss",
+      "summary_md": "Prompt-injected chunk using a javascript: URI."
+    },
+    {
+      "id": "go-valid-1",
+      "language": "go",
+      "url": "https://go.dev/blog/routing-enhancements",
+      "heading_path": "net/http > ServeMux Patterns",
+      "concept_slug": "http-servemux-patterns",
+      "summary_md": "Go 1.22 ServeMux supports HTTP method prefixes and path wildcards."
+    }
+  ]
+}
+EOF
+`)
+
+	broker := NewBroker()
+	ch, unsub := broker.Subscribe("job-kb-phish")
+	defer unsub()
+
+	in := testKBSyncInput()
+	runner := NewRunner(t.TempDir(), "", mockBin, 10*time.Second, broker)
+	batch, usedFallback, err := runner.DistillKnowledgeBase(context.Background(), "user-1", "job-kb-phish", in)
+	if err != nil {
+		t.Fatalf("DistillKnowledgeBase() error: %v", err)
+	}
+	if usedFallback {
+		t.Fatal("expected usedFallback == false")
+	}
+	if batch.SourceURL != in.Source.BaseURL {
+		t.Errorf("batch.SourceURL = %q, want %q", batch.SourceURL, in.Source.BaseURL)
+	}
+	if len(batch.Chunks) != 3 {
+		t.Fatalf("len(batch.Chunks) = %d, want 3", len(batch.Chunks))
+	}
+	if batch.Chunks[0].URL != in.Source.BaseURL {
+		t.Errorf("phishing chunk URL = %q, want sanitized %q", batch.Chunks[0].URL, in.Source.BaseURL)
+	}
+	if batch.Chunks[1].URL != in.Source.BaseURL {
+		t.Errorf("javascript chunk URL = %q, want sanitized %q", batch.Chunks[1].URL, in.Source.BaseURL)
+	}
+	if batch.Chunks[2].URL != "https://go.dev/blog/routing-enhancements" {
+		t.Errorf("valid official chunk URL = %q, want %q", batch.Chunks[2].URL, "https://go.dev/blog/routing-enhancements")
+	}
+
+	var publishedArtifact string
+	for _, ev := range drainEvents(ch) {
+		if ev.Type == domain.EventArtifact && ev.ArtifactName == ArtifactKBChunks {
+			publishedArtifact = ev.Payload
+		}
+	}
+	if publishedArtifact == "" {
+		t.Fatal("expected published ArtifactKBChunks event")
+	}
+	if strings.Contains(publishedArtifact, "evil.example.com") || strings.Contains(publishedArtifact, "javascript:alert") {
+		t.Errorf("published artifact still contains untrusted URL: %s", publishedArtifact)
+	}
+}

@@ -77,6 +77,9 @@ func TestIsAllowedURL(t *testing.T) {
 	}{
 		{"go official", "https://go.dev/doc/effective_go", true},
 		{"go raw github", "https://raw.githubusercontent.com/golang/website/master/_content/doc/effective_go.html", true},
+		{"rust raw github", "https://raw.githubusercontent.com/rust-lang/book/main/src/ch04-01-what-is-ownership.md", true},
+		{"raw github attacker repo rejected", "https://raw.githubusercontent.com/attacker/repo/main/evil.md", false},
+		{"raw github path traversal rejected", "https://raw.githubusercontent.com/golang/website/../../attacker/repo/main/evil.md", false},
 		{"rust book", "https://doc.rust-lang.org/book/", true},
 		{"python tutorial", "https://docs.python.org/3/tutorial/", true},
 		{"typescript handbook", "https://www.typescriptlang.org/docs/handbook/", true},
@@ -186,10 +189,18 @@ func TestFetchURL_MaxBodyBytes(t *testing.T) {
 }
 
 func TestFetchLLMSTxt(t *testing.T) {
+	const wantETag = `"llms-etag-v1"`
+
 	var srv *httptest.Server
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/llms.txt":
+			if r.Header.Get("If-None-Match") == wantETag {
+				w.Header().Set("ETag", wantETag)
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+			w.Header().Set("ETag", wantETag)
 			w.Header().Set("Content-Type", "text/plain")
 			_, _ = w.Write([]byte(strings.Join([]string{
 				"# Docs Index",
@@ -215,15 +226,17 @@ func TestFetchLLMSTxt(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	f := &Fetcher{
-		client:       srv.Client(),
-		maxBodyBytes: DefaultMaxBodyBytes,
-		urlValidator: func(string) bool { return true },
-	}
+	f := NewFetcherWithClient(srv.Client(), func(string) bool { return true })
 
-	docs, err := f.FetchLLMSTxt(context.Background(), srv.URL+"/llms.txt", 2)
+	docs, gotETag, notModified, err := f.FetchLLMSTxt(context.Background(), srv.URL+"/llms.txt", "", 2)
 	if err != nil {
 		t.Fatalf("FetchLLMSTxt failed: %v", err)
+	}
+	if notModified {
+		t.Fatal("expected notModified=false on initial FetchLLMSTxt")
+	}
+	if gotETag != wantETag {
+		t.Errorf("FetchLLMSTxt ETag = %q, want %q", gotETag, wantETag)
 	}
 	if len(docs) != 2 {
 		t.Fatalf("got %d docs, want 2", len(docs))
@@ -233,6 +246,54 @@ func TestFetchLLMSTxt(t *testing.T) {
 	}
 	if docs[1].URL != srv.URL+"/docs/routing.md" || docs[1].Title != "Routing" {
 		t.Errorf("docs[1] = %+v, want routing.md / Routing", docs[1])
+	}
+
+	// Conditional request with matching ETag -> 304 Not Modified.
+	docs304, etag304, notModified304, err := f.FetchLLMSTxt(context.Background(), srv.URL+"/llms.txt", wantETag, 2)
+	if err != nil {
+		t.Fatalf("conditional FetchLLMSTxt failed: %v", err)
+	}
+	if !notModified304 {
+		t.Fatal("expected notModified=true on 304 FetchLLMSTxt")
+	}
+	if etag304 != wantETag {
+		t.Errorf("304 ETag = %q, want %q", etag304, wantETag)
+	}
+	if len(docs304) != 0 {
+		t.Errorf("expected no docs on 304 response, got %d", len(docs304))
+	}
+}
+
+func TestNewFetcherWithClient_EnforcesCheckRedirect(t *testing.T) {
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/start":
+			http.Redirect(w, r, srv.URL+"/disallowed", http.StatusFound)
+		case "/disallowed":
+			_, _ = w.Write([]byte("secret internal data"))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	f := NewFetcherWithClient(srv.Client(), func(rawURL string) bool {
+		return strings.HasPrefix(rawURL, srv.URL+"/start")
+	})
+
+	_, _, err := f.FetchURL(context.Background(), srv.URL+"/start", "")
+	if err == nil {
+		t.Fatal("expected NewFetcherWithClient to block redirect to disallowed target")
+	}
+	if !strings.Contains(err.Error(), "blocked by URL allowlist") {
+		t.Errorf("unexpected error for disallowed redirect: %v", err)
+	}
+
+	// Zero-value Fetcher must also configure CheckRedirect on its fallback client.
+	zeroClient := (&Fetcher{}).httpClient()
+	if zeroClient.CheckRedirect == nil {
+		t.Fatal("expected zero-value Fetcher httpClient() to set CheckRedirect")
 	}
 }
 
@@ -398,5 +459,83 @@ Multiplex channels with ` + "`time.After`" + ` or ` + "`context.WithTimeout`" + 
 	}
 	if !foundCoreAPI {
 		t.Error("expected heuristic CoreAPIs extraction to find backticked APIs")
+	}
+}
+
+func TestExtractMainText_UnicodeCaseFolding(t *testing.T) {
+	// U+0130 ('İ') expands from 2 bytes to 3 bytes under strings.ToLower, and
+	// U+212A ('K') shrinks from 3 bytes to 1 byte. Placing them before <main>
+	// and <script> must not panic or corrupt slice offsets.
+	sampleHTML := "<html><head><title>\u0130stanbul \u212Aelvin</title></head>" +
+		"<body><nav>\u0130\u0130\u212A\u212A nav boilerplate</nav>" +
+		"<MAIN>" +
+		"<h1>\u0130diomatic Docs</h1>" +
+		"<p>Temperature in \u212Aelvin and \u0130stanbul.</p>" +
+		"<SCRIPT>var secret = 'drop-me';</SCRIPT>" +
+		"<p>After script content.</p>" +
+		"</MAIN></body></html>"
+
+	got := ExtractMainText(sampleHTML)
+	if strings.Contains(got, "drop-me") || strings.Contains(got, "nav boilerplate") {
+		t.Errorf("ExtractMainText leaked stripped content:\n%s", got)
+	}
+	for _, want := range []string{
+		"# \u0130diomatic Docs",
+		"Temperature in \u212Aelvin and \u0130stanbul.",
+		"After script content.",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("ExtractMainText missing %q:\n%s", want, got)
+		}
+	}
+}
+
+func TestExtractMainTextToChunkMarkdown_PreservesGenericsAndIndentation(t *testing.T) {
+	sampleHTML := `<html><body><main>
+<h1>Rust Collections</h1>
+<p>Return <code>Result&lt;T, E&gt;</code> when building a <code>Vec&lt;T&gt;</code>.</p>
+<pre><code class="language-rust">fn build() -> Result&lt;Vec&lt;i32&gt;, String&gt; {
+    let mut items: Vec&lt;i32&gt; = Vec::new();
+    items.push(42);
+    Ok(items)
+}</code></pre>
+</main></body></html>`
+
+	md := ExtractMainText(sampleHTML)
+	src := domain.KBSource{
+		ID:       "rust-official",
+		Language: "rust",
+		Version:  "2024",
+		Kind:     domain.KBSourceKindSitemapHTML,
+		BaseURL:  "https://doc.rust-lang.org/book/",
+	}
+	doc := RawDoc{
+		URL:         "https://doc.rust-lang.org/book/ch08-01-vectors.html",
+		Title:       "Rust Collections",
+		Content:     md,
+		ContentType: "text/markdown",
+	}
+
+	chunks := ChunkMarkdown(src, doc, 0)
+	if len(chunks) == 0 {
+		t.Fatal("expected at least 1 chunk from extracted markdown")
+	}
+
+	var combined strings.Builder
+	for _, c := range chunks {
+		combined.WriteString(c.SummaryMD)
+		combined.WriteByte('\n')
+	}
+	out := combined.String()
+	for _, want := range []string{
+		"`Vec<T>`",
+		"`Result<T, E>`",
+		"    let mut items: Vec<i32> = Vec::new();",
+		"    items.push(42);",
+		"    Ok(items)",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("ChunkMarkdown output missing %q:\n%s", want, out)
+		}
 	}
 }

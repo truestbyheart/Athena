@@ -15,6 +15,8 @@ import (
 	"athena/internal/ui"
 )
 
+const maxAllowedLLMSPages = 50
+
 type kbSyncRequest struct {
 	Language string `json:"language"`
 	NoAgy    bool   `json:"no_agy,omitempty"`
@@ -58,6 +60,9 @@ func (s *Server) handleKBSearch(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		for _, part := range strings.Split(rawConcepts, ",") {
 			if c := strings.TrimSpace(part); c != "" {
 				concepts = append(concepts, c)
+				if len(concepts) >= domain.MaxKBSearchConcepts {
+					break
+				}
 			}
 		}
 	}
@@ -93,6 +98,11 @@ func (s *Server) handleKBSearch(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 }
 
 func (s *Server) handleKBSync(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	if s.currentUser(r) == nil {
+		stdhttp.Error(w, "authentication required", stdhttp.StatusUnauthorized)
+		return
+	}
+
 	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
 
 	var req kbSyncRequest
@@ -125,6 +135,9 @@ func (s *Server) handleKBSync(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	if req.MaxPages <= 0 {
 		req.MaxPages = kb.DefaultMaxLLMSPages
 	}
+	if req.MaxPages > maxAllowedLLMSPages {
+		req.MaxPages = maxAllowedLLMSPages
+	}
 
 	src, ok := s.resolveKBSource(req.Language)
 	if !ok {
@@ -132,9 +145,23 @@ func (s *Server) handleKBSync(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		return
 	}
 
-	var existingETag string
-	if existing, err := s.repo.GetKBSource(r.Context(), src.ID); err == nil {
-		existingETag = existing.ETag
+	if !s.acquireJobSlot() {
+		stdhttp.Error(w, "too many concurrent jobs; please retry shortly", stdhttp.StatusTooManyRequests)
+		return
+	}
+	defer s.releaseJobSlot()
+
+	if !s.acquireKBSync(src.ID) {
+		stdhttp.Error(w, fmt.Sprintf("knowledge base sync already in progress for %s", src.Language), stdhttp.StatusConflict)
+		return
+	}
+	defer s.releaseKBSync(src.ID)
+
+	var existing domain.KBSource
+	var hasExisting bool
+	if loaded, err := s.repo.GetKBSource(r.Context(), src.ID); err == nil {
+		existing = loaded
+		hasExisting = true
 	}
 
 	fetcher := s.kbFetcher
@@ -143,41 +170,60 @@ func (s *Server) handleKBSync(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	}
 
 	var docs []kb.RawDoc
+	var notModified bool
 	switch src.Kind {
 	case domain.KBSourceKindLLMSTxt:
-		fetched, err := fetcher.FetchLLMSTxt(r.Context(), src.BaseURL, req.MaxPages)
+		fetched, indexETag, unchanged, err := fetcher.FetchLLMSTxt(r.Context(), src.BaseURL, existing.ETag, req.MaxPages)
 		if err != nil {
 			slog.Warn("kb sync fetch llms.txt failed", "source_id", src.ID, "err", err)
 			stdhttp.Error(w, "failed to fetch official documentation", stdhttp.StatusBadGateway)
 			return
 		}
+		notModified = unchanged
+		if indexETag != "" {
+			src.ETag = indexETag
+		}
 		docs = fetched
 	default:
-		doc, notModified, err := fetcher.FetchURL(r.Context(), src.BaseURL, existingETag)
+		doc, unchanged, err := fetcher.FetchURL(r.Context(), src.BaseURL, existing.ETag)
 		if err != nil {
 			slog.Warn("kb sync fetch url failed", "source_id", src.ID, "err", err)
 			stdhttp.Error(w, "failed to fetch official documentation", stdhttp.StatusBadGateway)
 			return
 		}
-		if notModified {
-			if strings.EqualFold(strings.TrimSpace(r.Header.Get("HX-Request")), "true") {
-				sources, _ := s.repo.ListKBSources(r.Context())
-				renderComponent(r.Context(), w, stdhttp.StatusOK, ui.KBSourcesPanel(sources))
+		notModified = unchanged
+		if !unchanged {
+			if strings.Contains(strings.ToLower(doc.ContentType), "html") {
+				doc.Content = kb.ExtractMainText(doc.Content)
+				doc.ContentType = "text/markdown"
+			}
+			if doc.ETag != "" {
+				src.ETag = doc.ETag
+			}
+			docs = []kb.RawDoc{doc}
+		}
+	}
+
+	if notModified {
+		if strings.EqualFold(strings.TrimSpace(r.Header.Get("HX-Request")), "true") {
+			sources, err := s.repo.ListKBSources(r.Context())
+			if err != nil {
+				slog.Error("list kb sources failed", "source_id", src.ID, "err", err)
+				stdhttp.Error(w, "failed to load knowledge base sources", stdhttp.StatusInternalServerError)
 				return
 			}
-			writeKBJSON(w, stdhttp.StatusOK, map[string]any{
-				"source":       src,
-				"not_modified": true,
-			})
+			renderComponent(r.Context(), w, stdhttp.StatusOK, ui.KBSourcesPanel(sources))
 			return
 		}
-		if strings.Contains(strings.ToLower(doc.ContentType), "html") {
-			doc.Content = kb.ExtractMainText(doc.Content)
+		respSrc := src
+		if hasExisting {
+			respSrc = existing
 		}
-		if doc.ETag != "" {
-			src.ETag = doc.ETag
-		}
-		docs = []kb.RawDoc{doc}
+		writeKBJSON(w, stdhttp.StatusOK, map[string]any{
+			"source":       respSrc,
+			"not_modified": true,
+		})
+		return
 	}
 
 	rawMap := make(map[string]string, len(docs))
@@ -202,31 +248,28 @@ func (s *Server) handleKBSync(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		}
 	}
 
+	if len(chunks) == 0 {
+		slog.Warn("kb sync yielded zero chunks; refusing to wipe existing KB", "source_id", src.ID)
+		stdhttp.Error(w, "official documentation fetch produced zero chunks", stdhttp.StatusBadGateway)
+		return
+	}
+
 	src.SyncedAt = time.Now().UTC()
 	src.ChunkCount = len(chunks)
-	if err := s.repo.UpsertKBSource(r.Context(), src); err != nil {
-		slog.Error("kb sync upsert source failed", "source_id", src.ID, "err", err)
-		stdhttp.Error(w, "failed to persist knowledge base source", stdhttp.StatusInternalServerError)
-		return
-	}
-	if err := s.repo.UpsertKBChunks(r.Context(), src.ID, chunks); err != nil {
-		slog.Error("kb sync upsert chunks failed", "source_id", src.ID, "err", err)
-		stdhttp.Error(w, "failed to persist knowledge base chunks", stdhttp.StatusInternalServerError)
-		return
-	}
-	keepIDs := make([]string, 0, len(chunks))
-	for _, c := range chunks {
-		keepIDs = append(keepIDs, c.ID)
-	}
-	deleted, err := s.repo.DeleteStaleKBChunks(r.Context(), src.ID, keepIDs)
+	deleted, err := s.repo.SyncKBSource(r.Context(), src, chunks)
 	if err != nil {
-		slog.Error("kb sync delete stale chunks failed", "source_id", src.ID, "err", err)
-		stdhttp.Error(w, "failed to prune stale knowledge base chunks", stdhttp.StatusInternalServerError)
+		slog.Error("kb sync persist failed", "source_id", src.ID, "err", err)
+		stdhttp.Error(w, "failed to persist knowledge base sync", stdhttp.StatusInternalServerError)
 		return
 	}
 
 	if strings.EqualFold(strings.TrimSpace(r.Header.Get("HX-Request")), "true") {
-		sources, _ := s.repo.ListKBSources(r.Context())
+		sources, err := s.repo.ListKBSources(r.Context())
+		if err != nil {
+			slog.Error("list kb sources failed", "source_id", src.ID, "err", err)
+			stdhttp.Error(w, "failed to load knowledge base sources", stdhttp.StatusInternalServerError)
+			return
+		}
 		renderComponent(r.Context(), w, stdhttp.StatusOK, ui.KBSourcesPanel(sources))
 		return
 	}

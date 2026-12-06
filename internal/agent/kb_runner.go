@@ -5,15 +5,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 	"unicode"
 
 	"athena/internal/domain"
+	"athena/internal/kb"
 )
 
 const ArtifactKBChunks = "kb_chunks.json"
@@ -62,25 +63,6 @@ func (r *Runner) DistillKnowledgeBase(
 		return r.fallbackDistillKB(jobID, in, fmt.Errorf("stage raw docs input: %w", err))
 	}
 
-	watchCtx, stopWatch := context.WithCancel(runCtx)
-	var watchErrMu sync.Mutex
-	watchErrors := make(map[string]error)
-	watcher := NewOutputWatcher(ws.OutputDir, jobID, r.Broker, func(filename string, err error) {
-		watchErrMu.Lock()
-		watchErrors[filename] = err
-		watchErrMu.Unlock()
-	})
-
-	watchDone, err := watcher.Start(watchCtx)
-	if err != nil {
-		stopWatch()
-		return r.fallbackDistillKB(jobID, in, fmt.Errorf("start output watcher: %w", err))
-	}
-	defer func() {
-		stopWatch()
-		<-watchDone
-	}()
-
 	initialPrompt := buildDistillKBPrompt(in.Source, stagedDocs)
 	convID, err := r.execAgy(runCtx, ws, jobID, initialPrompt, "")
 	if err != nil {
@@ -107,11 +89,16 @@ func (r *Runner) DistillKnowledgeBase(
 
 	batch = normalizeKBChunkBatch(batch, in.Source)
 
-	payload := batchRaw
+	payload := string(batchRaw)
 	if normalized, err := json.Marshal(batch); err == nil {
-		payload = normalized
+		payload = string(normalized)
 	}
-	watcher.PublishValidated(ArtifactKBChunks, payload)
+	r.publish(domain.AgentEvent{
+		JobID:        jobID,
+		Type:         domain.EventArtifact,
+		ArtifactName: ArtifactKBChunks,
+		Payload:      payload,
+	})
 
 	r.publish(domain.AgentEvent{
 		JobID:   jobID,
@@ -265,6 +252,7 @@ func loadAndValidateKBChunkBatch(path string) (domain.KBChunkBatch, []byte, erro
 
 func normalizeKBChunkBatch(batch domain.KBChunkBatch, source domain.KBSource) domain.KBChunkBatch {
 	now := time.Now().UTC()
+	sourceBaseURL := strings.TrimSpace(source.BaseURL)
 	if lang := domain.NormalizeLanguage(batch.Language); lang != "" {
 		batch.Language = lang
 	} else {
@@ -273,8 +261,10 @@ func normalizeKBChunkBatch(batch domain.KBChunkBatch, source domain.KBSource) do
 	if strings.TrimSpace(batch.Version) == "" {
 		batch.Version = strings.TrimSpace(source.Version)
 	}
-	if strings.TrimSpace(batch.SourceURL) == "" {
-		batch.SourceURL = strings.TrimSpace(source.BaseURL)
+	if !isTrustedKBChunkURL(batch.SourceURL, sourceBaseURL) {
+		batch.SourceURL = sourceBaseURL
+	} else {
+		batch.SourceURL = strings.TrimSpace(batch.SourceURL)
 	}
 
 	chunks := make([]domain.KBChunk, len(batch.Chunks))
@@ -290,8 +280,10 @@ func normalizeKBChunkBatch(batch domain.KBChunkBatch, source domain.KBSource) do
 		if strings.TrimSpace(c.Version) == "" {
 			c.Version = batch.Version
 		}
-		if strings.TrimSpace(c.URL) == "" {
-			c.URL = batch.SourceURL
+		if !isTrustedKBChunkURL(c.URL, sourceBaseURL) {
+			c.URL = sourceBaseURL
+		} else {
+			c.URL = strings.TrimSpace(c.URL)
 		}
 		if c.UpdatedAt.IsZero() {
 			c.UpdatedAt = now
@@ -300,6 +292,33 @@ func normalizeKBChunkBatch(batch domain.KBChunkBatch, source domain.KBSource) do
 	}
 	batch.Chunks = chunks
 	return batch
+}
+
+func isTrustedKBChunkURL(rawURL, sourceBaseURL string) bool {
+	trimmed := strings.TrimSpace(rawURL)
+	if trimmed == "" {
+		return false
+	}
+	if kb.IsAllowedURL(trimmed) {
+		return true
+	}
+
+	baseTrimmed := strings.TrimSpace(sourceBaseURL)
+	if baseTrimmed == "" {
+		return false
+	}
+	u, err := url.Parse(trimmed)
+	if err != nil || u.User != nil || u.Scheme == "" || u.Host == "" {
+		return false
+	}
+	base, err := url.Parse(baseTrimmed)
+	if err != nil || base.Scheme == "" || base.Host == "" {
+		return false
+	}
+	if !strings.EqualFold(u.Scheme, "https") && !strings.EqualFold(u.Scheme, "http") {
+		return false
+	}
+	return strings.EqualFold(u.Scheme, base.Scheme) && strings.EqualFold(u.Host, base.Host)
 }
 
 func buildDeterministicFallbackKBBatch(in KBSyncInput) domain.KBChunkBatch {

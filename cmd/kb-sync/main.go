@@ -34,7 +34,7 @@ func run() error {
 		noAgy    bool
 	)
 	flag.StringVar(&lang, "lang", "go", "official language source to sync (e.g. go, rust, python, typescript, antigravity, or all)")
-	flag.StringVar(&dbPath, "db", "", "path to SQLite database (defaults to ATHENA_DB_PATH / config default)")
+	flag.StringVar(&dbPath, "db", "", "path to SQLite database (defaults to DB_PATH / config default)")
 	flag.IntVar(&maxPages, "max-pages", kb.DefaultMaxLLMSPages, "maximum pages to fetch for llms.txt sources")
 	flag.BoolVar(&dryRun, "dry-run", false, "fetch and chunk without writing to SQLite")
 	flag.BoolVar(&noAgy, "no-agy", false, "skip agy distillation and use deterministic heading-aware chunking only")
@@ -118,29 +118,38 @@ func syncSource(
 	slog.Info("fetching official docs", "source_id", src.ID, "language", src.Language, "kind", src.Kind, "url", src.BaseURL)
 
 	var docs []kb.RawDoc
+	var notModified bool
 	switch src.Kind {
 	case domain.KBSourceKindLLMSTxt:
-		fetched, err := fetcher.FetchLLMSTxt(ctx, src.BaseURL, maxPages)
+		fetched, indexETag, unchanged, err := fetcher.FetchLLMSTxt(ctx, src.BaseURL, existingETag, maxPages)
 		if err != nil {
 			return fmt.Errorf("fetch llms.txt %q: %w", src.BaseURL, err)
 		}
+		notModified = unchanged
+		if indexETag != "" {
+			src.ETag = indexETag
+		}
 		docs = fetched
 	default:
-		doc, notModified, err := fetcher.FetchURL(ctx, src.BaseURL, existingETag)
+		doc, unchanged, err := fetcher.FetchURL(ctx, src.BaseURL, existingETag)
 		if err != nil {
 			return fmt.Errorf("fetch %q: %w", src.BaseURL, err)
 		}
-		if notModified {
-			slog.Info("source unchanged (304 Not Modified)", "source_id", src.ID, "etag", doc.ETag)
-			return nil
+		notModified = unchanged
+		if !unchanged {
+			if strings.Contains(strings.ToLower(doc.ContentType), "html") {
+				doc.Content = kb.ExtractMainText(doc.Content)
+				doc.ContentType = "text/markdown"
+			}
+			if doc.ETag != "" {
+				src.ETag = doc.ETag
+			}
+			docs = []kb.RawDoc{doc}
 		}
-		if strings.Contains(strings.ToLower(doc.ContentType), "html") {
-			doc.Content = kb.ExtractMainText(doc.Content)
-		}
-		if doc.ETag != "" {
-			src.ETag = doc.ETag
-		}
-		docs = []kb.RawDoc{doc}
+	}
+	if notModified {
+		slog.Info("source unchanged (304 Not Modified)", "source_id", src.ID, "etag", src.ETag)
+		return nil
 	}
 
 	rawMap := make(map[string]string, len(docs))
@@ -155,7 +164,7 @@ func syncSource(
 	chunks := fallbackChunks
 	usedFallback := true
 	if runner != nil {
-		jobID := fmt.Sprintf("kb-sync-%s-%d", src.Language, time.Now().UTC().Unix())
+		jobID := fmt.Sprintf("kb-sync-%s-%d", src.Language, time.Now().UTC().UnixNano())
 		batch, fb, err := runner.DistillKnowledgeBase(ctx, "kb-sync", jobID, agent.KBSyncInput{
 			Source:   src,
 			RawDocs:  rawMap,
@@ -183,19 +192,9 @@ func syncSource(
 
 	src.SyncedAt = time.Now().UTC()
 	src.ChunkCount = len(chunks)
-	if err := dbRepo.UpsertKBSource(ctx, src); err != nil {
-		return fmt.Errorf("upsert kb source: %w", err)
-	}
-	if err := dbRepo.UpsertKBChunks(ctx, src.ID, chunks); err != nil {
-		return fmt.Errorf("upsert kb chunks: %w", err)
-	}
-	keepIDs := make([]string, 0, len(chunks))
-	for _, c := range chunks {
-		keepIDs = append(keepIDs, c.ID)
-	}
-	deleted, err := dbRepo.DeleteStaleKBChunks(ctx, src.ID, keepIDs)
+	deleted, err := dbRepo.SyncKBSource(ctx, src, chunks)
 	if err != nil {
-		return fmt.Errorf("delete stale kb chunks: %w", err)
+		return fmt.Errorf("sync kb source: %w", err)
 	}
 	slog.Info("kb sync complete", "source_id", src.ID, "chunks_saved", len(chunks), "stale_deleted", deleted)
 	return nil

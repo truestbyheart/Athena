@@ -20,7 +20,7 @@ build:
 	./scripts/check.sh build
 
 kb-sync:
-	go run ./cmd/kb-sync -lang $(KB_LANG)
+	docker compose exec -T athena /app/kb-sync -lang $(KB_LANG)
 
 docker-build:
 	docker build -t $(IMAGE) .

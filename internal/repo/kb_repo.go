@@ -15,8 +15,16 @@ import (
 
 const maxFTS5QueryTokens = 24
 
+type sqlExecer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
 // UpsertKBSource inserts or updates a KBSource metadata record.
 func (r *Repo) UpsertKBSource(ctx context.Context, src domain.KBSource) error {
+	return upsertKBSourceExec(ctx, r.db, src)
+}
+
+func upsertKBSourceExec(ctx context.Context, exec sqlExecer, src domain.KBSource) error {
 	src.ID = strings.TrimSpace(src.ID)
 	src.Language = domain.NormalizeLanguage(src.Language)
 	src.Version = strings.TrimSpace(src.Version)
@@ -48,7 +56,7 @@ ON CONFLICT(id) DO UPDATE SET
 	END,
 	synced_at   = excluded.synced_at;
 `
-	if _, err := r.db.ExecContext(
+	if _, err := exec.ExecContext(
 		ctx, q,
 		src.ID,
 		src.Language,
@@ -127,80 +135,8 @@ func (r *Repo) UpsertKBChunks(ctx context.Context, sourceID string, chunks []dom
 	}
 	defer rollbackTx(tx, &retErr)
 
-	const upsertQ = `
-INSERT INTO kb_chunks (
-	id, source_id, language, version, url, heading_path, concept_slug,
-	summary_md, core_apis_json, idioms_json, gotchas_json, kata_hook,
-	content_hash, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT(id) DO UPDATE SET
-	source_id      = excluded.source_id,
-	language       = excluded.language,
-	version        = excluded.version,
-	url            = excluded.url,
-	heading_path   = excluded.heading_path,
-	concept_slug   = excluded.concept_slug,
-	summary_md     = excluded.summary_md,
-	core_apis_json = excluded.core_apis_json,
-	idioms_json    = excluded.idioms_json,
-	gotchas_json   = excluded.gotchas_json,
-	kata_hook      = excluded.kata_hook,
-	content_hash   = excluded.content_hash,
-	updated_at     = excluded.updated_at;
-`
-	for i, chunk := range chunks {
-		chunk.ID = strings.TrimSpace(chunk.ID)
-		chunk.SourceID = sourceID
-		chunk.Language = domain.NormalizeLanguage(chunk.Language)
-		chunk.Version = strings.TrimSpace(chunk.Version)
-		chunk.URL = strings.TrimSpace(chunk.URL)
-		chunk.HeadingPath = strings.TrimSpace(chunk.HeadingPath)
-		chunk.ConceptSlug = strings.TrimSpace(chunk.ConceptSlug)
-		chunk.SummaryMD = strings.TrimSpace(chunk.SummaryMD)
-		chunk.KataHook = strings.TrimSpace(chunk.KataHook)
-		chunk.ContentHash = strings.TrimSpace(chunk.ContentHash)
-
-		if err := chunk.Validate(); err != nil {
-			return fmt.Errorf("upsert kb chunks for %s[%d]: %w", sourceID, i, err)
-		}
-
-		updatedAt := chunk.UpdatedAt.UTC()
-		if updatedAt.IsZero() {
-			updatedAt = now
-		}
-
-		coreAPIsJSON, err := marshalStringSlice(chunk.CoreAPIs)
-		if err != nil {
-			return fmt.Errorf("marshal core_apis for kb chunk %s: %w", chunk.ID, err)
-		}
-		idiomsJSON, err := marshalStringSlice(chunk.Idioms)
-		if err != nil {
-			return fmt.Errorf("marshal idioms for kb chunk %s: %w", chunk.ID, err)
-		}
-		gotchasJSON, err := marshalStringSlice(chunk.Gotchas)
-		if err != nil {
-			return fmt.Errorf("marshal gotchas for kb chunk %s: %w", chunk.ID, err)
-		}
-
-		if _, err := tx.ExecContext(
-			ctx, upsertQ,
-			chunk.ID,
-			chunk.SourceID,
-			chunk.Language,
-			chunk.Version,
-			chunk.URL,
-			chunk.HeadingPath,
-			chunk.ConceptSlug,
-			chunk.SummaryMD,
-			coreAPIsJSON,
-			idiomsJSON,
-			gotchasJSON,
-			chunk.KataHook,
-			chunk.ContentHash,
-			formatTime(updatedAt),
-		); err != nil {
-			return fmt.Errorf("upsert kb chunk %s for source %s: %w", chunk.ID, sourceID, err)
-		}
+	if _, err := upsertKBChunksTx(ctx, tx, sourceID, chunks, now); err != nil {
+		return err
 	}
 
 	const updateCountQ = `
@@ -227,6 +163,136 @@ WHERE id = ?;
 	return nil
 }
 
+// SyncKBSource atomically upserts src, upserts all chunks, prunes stale chunks
+// belonging to src.ID, and recomputes kb_sources.chunk_count in a single
+// transaction. Empty chunks are refused so an empty upstream fetch never wipes
+// an existing KB source.
+func (r *Repo) SyncKBSource(ctx context.Context, src domain.KBSource, chunks []domain.KBChunk) (deleted int64, retErr error) {
+	src.ID = strings.TrimSpace(src.ID)
+	if len(chunks) == 0 {
+		return 0, fmt.Errorf("sync kb source %q: chunks must not be empty", src.ID)
+	}
+
+	now := time.Now().UTC()
+	if src.SyncedAt.IsZero() {
+		src.SyncedAt = now
+	}
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, fmt.Errorf("begin tx sync kb source %s: %w", src.ID, err)
+	}
+	defer rollbackTx(tx, &retErr)
+
+	if err := upsertKBSourceExec(ctx, tx, src); err != nil {
+		return 0, fmt.Errorf("sync kb source %s: %w", src.ID, err)
+	}
+
+	keepIDs, err := upsertKBChunksTx(ctx, tx, src.ID, chunks, now)
+	if err != nil {
+		return 0, fmt.Errorf("sync kb source %s: %w", src.ID, err)
+	}
+
+	deleted, err = deleteStaleKBChunksTx(ctx, tx, src.ID, keepIDs)
+	if err != nil {
+		return 0, fmt.Errorf("sync kb source %s: %w", src.ID, err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return 0, fmt.Errorf("commit sync kb source %s: %w", src.ID, err)
+	}
+	return deleted, nil
+}
+
+func upsertKBChunksTx(ctx context.Context, tx *sql.Tx, sourceID string, chunks []domain.KBChunk, now time.Time) ([]string, error) {
+	const upsertQ = `
+INSERT INTO kb_chunks (
+	id, source_id, language, version, url, heading_path, concept_slug,
+	summary_md, core_apis_json, idioms_json, gotchas_json, kata_hook,
+	content_hash, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET
+	language       = excluded.language,
+	version        = excluded.version,
+	url            = excluded.url,
+	heading_path   = excluded.heading_path,
+	concept_slug   = excluded.concept_slug,
+	summary_md     = excluded.summary_md,
+	core_apis_json = excluded.core_apis_json,
+	idioms_json    = excluded.idioms_json,
+	gotchas_json   = excluded.gotchas_json,
+	kata_hook      = excluded.kata_hook,
+	content_hash   = excluded.content_hash,
+	updated_at     = excluded.updated_at
+WHERE kb_chunks.source_id = excluded.source_id;
+`
+	keepIDs := make([]string, 0, len(chunks))
+	for i, chunk := range chunks {
+		chunk.ID = strings.TrimSpace(chunk.ID)
+		chunk.SourceID = sourceID
+		chunk.Language = domain.NormalizeLanguage(chunk.Language)
+		chunk.Version = strings.TrimSpace(chunk.Version)
+		chunk.URL = strings.TrimSpace(chunk.URL)
+		chunk.HeadingPath = strings.TrimSpace(chunk.HeadingPath)
+		chunk.ConceptSlug = strings.TrimSpace(chunk.ConceptSlug)
+		chunk.SummaryMD = strings.TrimSpace(chunk.SummaryMD)
+		chunk.KataHook = strings.TrimSpace(chunk.KataHook)
+		chunk.ContentHash = strings.TrimSpace(chunk.ContentHash)
+
+		if err := chunk.Validate(); err != nil {
+			return nil, fmt.Errorf("upsert kb chunks for %s[%d]: %w", sourceID, i, err)
+		}
+
+		updatedAt := chunk.UpdatedAt.UTC()
+		if updatedAt.IsZero() {
+			updatedAt = now
+		}
+
+		coreAPIsJSON, err := marshalStringSlice(chunk.CoreAPIs)
+		if err != nil {
+			return nil, fmt.Errorf("marshal core_apis for kb chunk %s: %w", chunk.ID, err)
+		}
+		idiomsJSON, err := marshalStringSlice(chunk.Idioms)
+		if err != nil {
+			return nil, fmt.Errorf("marshal idioms for kb chunk %s: %w", chunk.ID, err)
+		}
+		gotchasJSON, err := marshalStringSlice(chunk.Gotchas)
+		if err != nil {
+			return nil, fmt.Errorf("marshal gotchas for kb chunk %s: %w", chunk.ID, err)
+		}
+
+		res, err := tx.ExecContext(
+			ctx, upsertQ,
+			chunk.ID,
+			chunk.SourceID,
+			chunk.Language,
+			chunk.Version,
+			chunk.URL,
+			chunk.HeadingPath,
+			chunk.ConceptSlug,
+			chunk.SummaryMD,
+			coreAPIsJSON,
+			idiomsJSON,
+			gotchasJSON,
+			chunk.KataHook,
+			chunk.ContentHash,
+			formatTime(updatedAt),
+		)
+		if err != nil {
+			return nil, fmt.Errorf("upsert kb chunk %s for source %s: %w", chunk.ID, sourceID, err)
+		}
+		affected, err := res.RowsAffected()
+		if err != nil {
+			return nil, fmt.Errorf("rows affected upserting kb chunk %s for source %s: %w", chunk.ID, sourceID, err)
+		}
+		if affected == 0 {
+			return nil, fmt.Errorf("upsert kb chunk %s for source %s: chunk id already belongs to another source", chunk.ID, sourceID)
+		}
+		keepIDs = append(keepIDs, chunk.ID)
+	}
+	return keepIDs, nil
+}
+
 // DeleteStaleKBChunks deletes all chunks belonging to sourceID whose IDs are
 // not in keepIDs, updates kb_sources.chunk_count, and returns the number of
 // deleted chunks.
@@ -236,6 +302,24 @@ func (r *Repo) DeleteStaleKBChunks(ctx context.Context, sourceID string, keepIDs
 		return 0, fmt.Errorf("delete stale kb chunks: source_id is required")
 	}
 
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, fmt.Errorf("begin tx delete stale kb chunks for %s: %w", sourceID, err)
+	}
+	defer rollbackTx(tx, &retErr)
+
+	deleted, err = deleteStaleKBChunksTx(ctx, tx, sourceID, keepIDs)
+	if err != nil {
+		return 0, err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return 0, fmt.Errorf("commit delete stale kb chunks for %s: %w", sourceID, err)
+	}
+	return deleted, nil
+}
+
+func deleteStaleKBChunksTx(ctx context.Context, tx *sql.Tx, sourceID string, keepIDs []string) (deleted int64, retErr error) {
 	cleanedKeep := make([]string, 0, len(keepIDs))
 	seen := make(map[string]struct{}, len(keepIDs))
 	for _, id := range keepIDs {
@@ -250,27 +334,48 @@ func (r *Repo) DeleteStaleKBChunks(ctx context.Context, sourceID string, keepIDs
 		cleanedKeep = append(cleanedKeep, trimmed)
 	}
 
-	tx, err := r.db.BeginTx(ctx, nil)
-	if err != nil {
-		return 0, fmt.Errorf("begin tx delete stale kb chunks for %s: %w", sourceID, err)
-	}
-	defer rollbackTx(tx, &retErr)
-
-	var res sql.Result
+	var (
+		res sql.Result
+		err error
+	)
 	if len(cleanedKeep) == 0 {
 		res, err = tx.ExecContext(ctx, `DELETE FROM kb_chunks WHERE source_id = ?;`, sourceID)
-	} else {
-		placeholders := strings.TrimRight(strings.Repeat("?,", len(cleanedKeep)), ",")
-		args := make([]any, 0, len(cleanedKeep)+1)
-		args = append(args, sourceID)
-		for _, id := range cleanedKeep {
-			args = append(args, id)
+		if err != nil {
+			return 0, fmt.Errorf("delete stale kb chunks for %s: %w", sourceID, err)
 		}
-		delQ := fmt.Sprintf(`DELETE FROM kb_chunks WHERE source_id = ? AND id NOT IN (%s);`, placeholders)
-		res, err = tx.ExecContext(ctx, delQ, args...)
-	}
-	if err != nil {
-		return 0, fmt.Errorf("delete stale kb chunks for %s: %w", sourceID, err)
+	} else {
+		if _, err := tx.ExecContext(ctx, `CREATE TEMP TABLE IF NOT EXISTS _kb_keep (id TEXT PRIMARY KEY);`); err != nil {
+			return 0, fmt.Errorf("create temp _kb_keep for %s: %w", sourceID, err)
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM _kb_keep;`); err != nil {
+			return 0, fmt.Errorf("clear temp _kb_keep for %s: %w", sourceID, err)
+		}
+
+		stmt, err := tx.PrepareContext(ctx, `INSERT OR IGNORE INTO _kb_keep (id) VALUES (?);`)
+		if err != nil {
+			return 0, fmt.Errorf("prepare insert _kb_keep for %s: %w", sourceID, err)
+		}
+		for _, id := range cleanedKeep {
+			if _, err := stmt.ExecContext(ctx, id); err != nil {
+				_ = stmt.Close()
+				return 0, fmt.Errorf("insert _kb_keep %s for %s: %w", id, sourceID, err)
+			}
+		}
+		if err := stmt.Close(); err != nil {
+			return 0, fmt.Errorf("close _kb_keep statement for %s: %w", sourceID, err)
+		}
+
+		res, err = tx.ExecContext(
+			ctx,
+			`DELETE FROM kb_chunks WHERE source_id = ? AND id NOT IN (SELECT id FROM _kb_keep);`,
+			sourceID,
+		)
+		if err != nil {
+			return 0, fmt.Errorf("delete stale kb chunks for %s: %w", sourceID, err)
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM _kb_keep;`); err != nil {
+			return 0, fmt.Errorf("cleanup temp _kb_keep for %s: %w", sourceID, err)
+		}
 	}
 
 	deleted, err = res.RowsAffected()
@@ -285,10 +390,6 @@ WHERE id = ?;
 `
 	if _, err := tx.ExecContext(ctx, updateCountQ, sourceID, sourceID); err != nil {
 		return 0, fmt.Errorf("recalculate chunk_count for kb source %s: %w", sourceID, err)
-	}
-
-	if err := tx.Commit(); err != nil {
-		return 0, fmt.Errorf("commit delete stale kb chunks for %s: %w", sourceID, err)
 	}
 	return deleted, nil
 }
@@ -334,7 +435,7 @@ SELECT
 	c.gotchas_json, c.kata_hook, c.content_hash, c.updated_at,
 	bm25(kb_chunks_fts, 3.0, 3.0, 1.0, 2.5, 1.5, 1.5, 1.0) AS rank
 FROM kb_chunks_fts
-INNER JOIN kb_chunks c ON c.rowid = kb_chunks_fts.rowid
+INNER JOIN kb_chunks c ON c.seq = kb_chunks_fts.rowid
 WHERE %s
 ORDER BY rank ASC, c.updated_at DESC, c.id ASC
 LIMIT ?;
