@@ -152,6 +152,18 @@ echo '{ malformed exam json' > output/00_exam.json
 	if exam.Status != domain.ExamStatusPending {
 		t.Errorf("exam.Status = %q, want %q", exam.Status, domain.ExamStatusPending)
 	}
+	if exam.SchemaVersion != domain.ExamSchemaVersion {
+		t.Errorf("exam.SchemaVersion = %q, want %q", exam.SchemaVersion, domain.ExamSchemaVersion)
+	}
+	if exam.DurationMins != domain.DefaultExamDurationMins {
+		t.Errorf("exam.DurationMins = %d, want %d", exam.DurationMins, domain.DefaultExamDurationMins)
+	}
+	if exam.TotalPoints <= 0 {
+		t.Errorf("exam.TotalPoints = %d, want > 0", exam.TotalPoints)
+	}
+	if exam.Questions[0].QuestionType == "" || exam.Questions[1].QuestionType != domain.QuestionTypeCoding {
+		t.Errorf("expected normalized question types, got q1=%q q2=%q", exam.Questions[0].QuestionType, exam.Questions[1].QuestionType)
+	}
 
 	events := drainEvents(ch)
 	var gotArt, gotDone bool
@@ -190,16 +202,32 @@ exit 1
 	if err := exam.Validate(); err != nil {
 		t.Fatalf("fallback exam.Validate() error: %v", err)
 	}
-	if len(exam.Questions) != 6 {
-		t.Fatalf("len(exam.Questions) = %d, want 6", len(exam.Questions))
+	if exam.SchemaVersion != domain.ExamSchemaVersion {
+		t.Errorf("exam.SchemaVersion = %q, want %q", exam.SchemaVersion, domain.ExamSchemaVersion)
+	}
+	if exam.DurationMins != domain.DefaultExamDurationMins {
+		t.Errorf("exam.DurationMins = %d, want %d", exam.DurationMins, domain.DefaultExamDurationMins)
+	}
+	if len(exam.Questions) != 9 {
+		t.Fatalf("len(exam.Questions) = %d, want 9 for default 60-min exam", len(exam.Questions))
 	}
 
 	counts := map[domain.ExamCategory]int{}
+	typeCounts := map[domain.QuestionType]int{}
+	totalBudget := 0
 	for _, q := range exam.Questions {
 		counts[q.Category]++
+		typeCounts[q.QuestionType]++
+		totalBudget += q.TimeBudgetMins
 	}
-	if counts[domain.ExamCategoryGeneral] != 2 || counts[domain.ExamCategoryCoding] != 2 || counts[domain.ExamCategoryAlgorithmic] != 2 {
-		t.Fatalf("expected 2 general, 2 coding, 2 algorithmic questions, got %+v", counts)
+	if counts[domain.ExamCategoryGeneral] != 3 || counts[domain.ExamCategoryCoding] != 3 || counts[domain.ExamCategoryAlgorithmic] != 3 {
+		t.Fatalf("expected 3 general, 3 coding, 3 algorithmic questions, got %+v", counts)
+	}
+	if typeCounts[domain.QuestionTypeMultipleChoice] != 3 || typeCounts[domain.QuestionTypeCoding] != 3 || typeCounts[domain.QuestionTypeAudio] != 3 {
+		t.Fatalf("expected 3 multiple_choice, 3 coding, 3 audio questions, got %+v", typeCounts)
+	}
+	if totalBudget != exam.DurationMins {
+		t.Errorf("sum(TimeBudgetMins) = %d, want %d", totalBudget, exam.DurationMins)
 	}
 	if !strings.Contains(exam.Summary, "Go") || !strings.Contains(exam.Summary, "Distributed Backend") || !strings.Contains(exam.Summary, "FinTech") {
 		t.Errorf("expected summary to be tailored to profile, got %q", exam.Summary)
@@ -311,14 +339,14 @@ exit 1
 			},
 			{
 				QuestionID: "q2",
-				Answer:     "idk",
-			},
-			{
-				QuestionID: "q3",
 				Answer: "type MemoryStore struct { items map[string]string }\n" +
 					"func (m *MemoryStore) Upsert(key, value string) error { if key == \"\" { return errors.New(\"empty\") }; m.items[key] = value; return nil }\n" +
 					"func (m *MemoryStore) Get(key string) (string, bool) { v, ok := m.items[key]; return v, ok }\n" +
 					"// Uses idiomatic interface composition, struct validation, and explicit error return paths.",
+			},
+			{
+				QuestionID: "q3",
+				Answer:     "idk",
 			},
 			{
 				QuestionID: "q4",
@@ -350,10 +378,178 @@ exit 1
 		t.Fatalf("len(QuestionFeedback) = %d, want %d", len(res.QuestionFeedback), len(exam.Questions))
 	}
 	if len(res.KnownConcepts) < 2 {
-		t.Fatalf("expected strong answers q1 and q3 in KnownConcepts, got %+v", res.KnownConcepts)
+		t.Fatalf("expected strong answers q1 and q2 in KnownConcepts, got %+v", res.KnownConcepts)
 	}
 	if len(res.MissingConcepts) < 3 {
 		t.Fatalf("expected weak/empty answers in MissingConcepts, got %+v", res.MissingConcepts)
+	}
+}
+
+func TestRunnerGenerateExam90MinMultiTypeAndEnvelope(t *testing.T) {
+	profile := testExamProfile()
+	profile.ExamDurationMins = 90
+	profile.ExperienceYears = 8
+	profile.LanguageExperience = []domain.LanguageExperience{
+		{Language: "Python", YearsUsed: 6, Proficiency: "expert"},
+		{Language: "TypeScript", YearsUsed: 3, Proficiency: "production"},
+	}
+
+	prompt := buildGenerateExamPrompt(profile, true)
+	for _, want := range []string{"90-minute", `"2.0"`, "multiple_choice", "coding", "audio", "language_experience", "experience_years", "@input/kb_context.md"} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("buildGenerateExamPrompt() missing %q in %q", want, prompt)
+		}
+	}
+
+	exam := buildDeterministicFallbackExam(profile.UserID, "exam-90m", profile)
+	if err := exam.Validate(); err != nil {
+		t.Fatalf("90-min exam.Validate() error: %v", err)
+	}
+	if exam.DurationMins != 90 {
+		t.Fatalf("exam.DurationMins = %d, want 90", exam.DurationMins)
+	}
+	if exam.SchemaVersion != domain.ExamSchemaVersion {
+		t.Fatalf("exam.SchemaVersion = %q, want %q", exam.SchemaVersion, domain.ExamSchemaVersion)
+	}
+	if len(exam.Questions) != 12 {
+		t.Fatalf("len(exam.Questions) = %d, want 12", len(exam.Questions))
+	}
+
+	typeCounts := map[domain.QuestionType]int{}
+	sumBudget := 0
+	sumPoints := 0
+	for _, q := range exam.Questions {
+		typeCounts[q.QuestionType]++
+		sumBudget += q.TimeBudgetMins
+		sumPoints += q.Points
+		if q.RenderHints == nil {
+			t.Fatalf("question %s missing RenderHints", q.ID)
+		}
+		switch q.QuestionType {
+		case domain.QuestionTypeMultipleChoice:
+			if len(q.Choices) != 4 {
+				t.Errorf("question %s has %d choices, want 4", q.ID, len(q.Choices))
+			}
+		case domain.QuestionTypeCoding:
+			if strings.TrimSpace(q.StarterCode) == "" {
+				t.Errorf("coding question %s missing StarterCode", q.ID)
+			}
+			if q.RenderHints.EditorLanguage != "go" {
+				t.Errorf("coding question %s EditorLanguage = %q, want go", q.ID, q.RenderHints.EditorLanguage)
+			}
+			if len(q.RenderHints.Constraints) == 0 {
+				t.Errorf("coding question %s missing RenderHints.Constraints", q.ID)
+			}
+		case domain.QuestionTypeAudio:
+			if q.RenderHints.MaxAudioSecs < 120 || q.RenderHints.MaxAudioSecs > 180 {
+				t.Errorf("audio question %s MaxAudioSecs = %d, want 120..180", q.ID, q.RenderHints.MaxAudioSecs)
+			}
+		}
+	}
+	if typeCounts[domain.QuestionTypeMultipleChoice] != 4 || typeCounts[domain.QuestionTypeCoding] != 4 || typeCounts[domain.QuestionTypeAudio] != 4 {
+		t.Fatalf("expected 4 multiple_choice, 4 coding, 4 audio, got %+v", typeCounts)
+	}
+	if sumBudget != 90 {
+		t.Errorf("sum(TimeBudgetMins) = %d, want 90", sumBudget)
+	}
+	if exam.TotalPoints != sumPoints {
+		t.Errorf("exam.TotalPoints = %d, want %d", exam.TotalPoints, sumPoints)
+	}
+
+	env := exam.ToPublicEnvelope()
+	if env.SchemaVersion != domain.ExamSchemaVersion || env.DurationMins != 90 || env.TotalPoints != exam.TotalPoints {
+		t.Fatalf("unexpected envelope metadata: version=%q duration=%d points=%d", env.SchemaVersion, env.DurationMins, env.TotalPoints)
+	}
+	if env.QuestionCounts[domain.QuestionTypeMultipleChoice] != 4 ||
+		env.QuestionCounts[domain.QuestionTypeCoding] != 4 ||
+		env.QuestionCounts[domain.QuestionTypeAudio] != 4 {
+		t.Fatalf("unexpected envelope question_counts: %+v", env.QuestionCounts)
+	}
+	if len(env.Questions) != 12 {
+		t.Fatalf("len(env.Questions) = %d, want 12", len(env.Questions))
+	}
+
+	// Verify 30-min profile scales down to 6 questions (2/2/2) with exact time budget.
+	shortProfile := profile
+	shortProfile.ExamDurationMins = 30
+	shortExam := buildDeterministicFallbackExam(shortProfile.UserID, "exam-30m", shortProfile)
+	if len(shortExam.Questions) != 6 || shortExam.DurationMins != 30 {
+		t.Fatalf("30-min exam got %d questions and %d mins, want 6 and 30", len(shortExam.Questions), shortExam.DurationMins)
+	}
+	shortBudget := 0
+	for _, q := range shortExam.Questions {
+		shortBudget += q.TimeBudgetMins
+	}
+	if shortBudget != 30 {
+		t.Errorf("30-min sum(TimeBudgetMins) = %d, want 30", shortBudget)
+	}
+}
+
+func TestRunnerGradeExamFallbackStructuredAnswers(t *testing.T) {
+	profile := testExamProfile()
+	profile.ExamDurationMins = 90
+	exam := buildDeterministicFallbackExam(profile.UserID, "exam-struct-90m", profile)
+
+	sub := domain.ExamSubmission{
+		ExamID: exam.ID,
+		Answers: []domain.ExamAnswer{
+			{
+				QuestionID:      "q1",
+				QuestionType:    domain.QuestionTypeMultipleChoice,
+				SelectedOptions: []string{"opt-1"},
+			},
+			{
+				QuestionID:   "q2",
+				QuestionType: domain.QuestionTypeCoding,
+				Code: "package exam\n\nimport \"errors\"\n\ntype MemoryStore struct { items map[string]string }\n" +
+					"func (m *MemoryStore) Upsert(key, value string) error { if key == \"\" { return errors.New(\"empty key\") }; m.items[key] = value; return nil }\n" +
+					"func (m *MemoryStore) Get(key string) (string, bool) { v, ok := m.items[key]; return v, ok }\n" +
+					"// Uses idiomatic interfaces, struct composition, defensive validation, and explicit error return paths.",
+			},
+			{
+				QuestionID:        "q3",
+				QuestionType:      domain.QuestionTypeAudio,
+				AudioDurationSecs: 95,
+				AudioMimeType:     "audio/webm",
+				AudioTranscript: "In Go, error handling differs from Python because functions return explicit errors as values instead of raising exceptions. " +
+					"We wrap errors with context using fmt.Errorf and %w so callers can inspect sentinel or typed errors with errors.Is and errors.As, " +
+					"preserving clear caller ownership and preventing silent error swallowing during partial failures.",
+			},
+			{
+				QuestionID:      "q4",
+				QuestionType:    domain.QuestionTypeMultipleChoice,
+				SelectedOptions: []string{"opt-2"},
+			},
+		},
+	}
+
+	res := buildDeterministicFallbackExamResult("job-grade-struct", profile, exam, sub)
+	if err := res.Validate(); err != nil {
+		t.Fatalf("structured fallback ExamResult.Validate() error: %v", err)
+	}
+
+	fbByQ := make(map[string]domain.QuestionFeedback, len(res.QuestionFeedback))
+	for _, fb := range res.QuestionFeedback {
+		fbByQ[fb.QuestionID] = fb
+	}
+
+	for _, passedID := range []string{"q1", "q2", "q3"} {
+		fb, ok := fbByQ[passedID]
+		if !ok {
+			t.Fatalf("missing feedback for %s", passedID)
+		}
+		if !fb.Passed || fb.Score < 75 {
+			t.Errorf("expected structured answer %s to pass with score >= 75, got passed=%v score=%d (%s)", passedID, fb.Passed, fb.Score, fb.Feedback)
+		}
+	}
+	if fb := fbByQ["q4"]; fb.Passed || fb.Score >= 45 {
+		t.Errorf("expected distractor selection q4 to fail with score < 45, got passed=%v score=%d", fb.Passed, fb.Score)
+	}
+	if len(res.KnownConcepts) < 3 {
+		t.Errorf("expected at least 3 KnownConcepts (q1, q2, q3), got %+v", res.KnownConcepts)
+	}
+	if len(res.MissingConcepts) < 1 {
+		t.Errorf("expected distractor/unanswered questions in MissingConcepts, got %+v", res.MissingConcepts)
 	}
 }
 

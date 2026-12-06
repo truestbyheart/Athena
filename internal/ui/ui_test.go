@@ -352,6 +352,12 @@ func TestOnboardingPageForUserAndExamStream(t *testing.T) {
 		`name="name"`,
 		`name="email"`,
 		`name="experience"`,
+		`name="experience_years"`,
+		`name="lang_exp_name"`,
+		`name="lang_exp_years"`,
+		`name="lang_exp_level"`,
+		`id="add-lang-exp-btn"`,
+		`name="exam_duration_mins"`,
 		`name="focus_field"`,
 		"Backend",
 		"Data / ML",
@@ -457,12 +463,12 @@ func TestExamPageAndExamResultPage(t *testing.T) {
 		"General",
 		"Coding",
 		"Algorithmic",
-		`name="answer_q1"`,
+		`name="choice_q1"`,
 		`name="notes_q1"`,
 		"Implicitly by implementing methods",
-		`name="answer_q2"`,
+		`name="code_q2"`,
 		"func run(ctx context.Context) error",
-		`name="answer_q3"`,
+		`name="code_q3"`,
 		"func mapOrdered(inputs []int, workers int) []int",
 		"Submit Exam for AI Evaluation",
 	)
@@ -508,5 +514,103 @@ func TestExamPageAndExamResultPage(t *testing.T) {
 		`hx-target="#plan-generation-area"`,
 		`hx-swap="innerHTML"`,
 		`id="plan-generation-area"`,
+	)
+}
+
+func TestExamPage90MinMultiModal(t *testing.T) {
+	user := &domain.User{
+		ID:    "usr-90",
+		Name:  "Margaret Hamilton",
+		Email: "margaret@athena.dev",
+	}
+	profile := domain.SkillProfile{
+		ID:               "prof-90",
+		UserID:           "usr-90",
+		TargetLanguage:   "Go",
+		Experience:       "Senior Engineer (5+ yrs)",
+		ExperienceYears:  7,
+		ExamDurationMins: 90,
+		FocusField:       "Backend",
+		CurrentStack:     []string{"Python", "TypeScript"},
+		TargetGoal:       "Distributed Go services",
+	}
+	exam := domain.DiagnosticExam{
+		ID:             "exam-90",
+		ProfileID:      "prof-90",
+		TargetLanguage: "Go",
+		DurationMins:   90,
+		Summary:        "90-minute proctored assessment spanning MCQ, coding, and spoken architecture review.",
+		Questions: []domain.ExamQuestion{
+			{
+				ID:             "q-mcq",
+				Category:       domain.ExamCategoryGeneral,
+				QuestionType:   domain.QuestionTypeMultipleChoice,
+				Concept:        "Channel Semantics",
+				Difficulty:     "intermediate",
+				Prompt:         "What happens when you send to a nil channel in Go?",
+				Points:         10,
+				TimeBudgetMins: 5,
+				Choices: []domain.ExamChoice{
+					{ID: "c1", Label: "A", Text: "Blocks forever"},
+					{ID: "c2", Label: "B", Text: "Panics immediately"},
+				},
+			},
+			{
+				ID:             "q-code",
+				Category:       domain.ExamCategoryCoding,
+				QuestionType:   domain.QuestionTypeCoding,
+				Concept:        "Worker Pool",
+				Difficulty:     "advanced",
+				Prompt:         "Implement a context-aware worker pool with bounded concurrency.",
+				StarterCode:    "func runPool(ctx context.Context, n int) error {\n\treturn nil\n}",
+				Points:         25,
+				TimeBudgetMins: 25,
+				RenderHints: &domain.QuestionRenderHints{
+					EditorLanguage: "go",
+					Constraints:    []string{"Zero goroutine leaks on cancellation", "Standard library only"},
+				},
+			},
+			{
+				ID:             "q-audio",
+				Category:       domain.ExamCategoryGeneral,
+				QuestionType:   domain.QuestionTypeAudio,
+				Concept:        "Scheduler & GMP Model",
+				Difficulty:     "advanced",
+				Prompt:         "Explain aloud how the Go runtime schedules goroutines across OS threads.",
+				Points:         20,
+				TimeBudgetMins: 10,
+				RenderHints: &domain.QuestionRenderHints{
+					MaxAudioSecs: 180,
+				},
+			},
+		},
+	}
+
+	html := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.ExamPage(user, profile, exam).Render(ctx, w)
+	})
+	assertContainsAll(t, html,
+		"90:00",
+		`id="exam-countdown-timer"`,
+		`data-duration-secs="5400"`,
+		`id="exam-timer-toggle"`,
+		`id="exam-answered-count"`,
+		`id="exam-question-navigator"`,
+		"Question Navigator",
+		`data-nav-qid="q-mcq"`,
+		`data-nav-qid="q-code"`,
+		`data-nav-qid="q-audio"`,
+		`name="choice_q-mcq"`,
+		"Blocks forever",
+		`name="code_q-code"`,
+		"Zero goroutine leaks on cancellation",
+		"func runPool(ctx context.Context, n int) error",
+		`data-audio-recorder="q-audio"`,
+		"Start Recording",
+		"Stop Recording",
+		`name="audio_transcript_q-audio"`,
+		`name="audio_duration_q-audio"`,
+		`name="audio_mime_q-audio"`,
+		"00:00 / 03:00",
 	)
 }

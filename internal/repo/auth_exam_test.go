@@ -335,3 +335,166 @@ func TestDiagnosticExamAndResultCRUD(t *testing.T) {
 		t.Fatalf("expected ErrNotFound for missing exam result, got %v", err)
 	}
 }
+
+func TestExamV3ProfileAndDiagnosticExamRoundtrip(t *testing.T) {
+	ctx := context.Background()
+	r := openTestRepo(t)
+
+	profile := domain.SkillProfile{
+		ID:             "prof-v3",
+		UserID:         "user-v3",
+		Name:           "Linus Dev",
+		Email:          "linus@example.com",
+		FocusField:     "Backend Systems",
+		Industry:       "Cloud",
+		TargetLanguage: "Rust",
+		CurrentStack:   []string{"Go", "Python"},
+		LanguageExperience: []domain.LanguageExperience{
+			{Language: "Go", YearsUsed: 4.5, Proficiency: "production"},
+			{Language: "Python", YearsUsed: 2.0, Proficiency: "working"},
+		},
+		SkillLevels:      map[string]string{"Go": "production", "Python": "working"},
+		Experience:       "6 years backend engineering",
+		ExperienceYears:  6,
+		ExamDurationMins: 45,
+		TargetGoal:       "Build async Rust services",
+	}
+
+	if err := r.SaveProfile(ctx, profile); err != nil {
+		t.Fatalf("SaveProfile v3: %v", err)
+	}
+
+	gotProfile, err := r.GetProfile(ctx, "prof-v3")
+	if err != nil {
+		t.Fatalf("GetProfile v3: %v", err)
+	}
+	if gotProfile.ExperienceYears != 6 {
+		t.Fatalf("expected ExperienceYears 6, got %d", gotProfile.ExperienceYears)
+	}
+	if gotProfile.ExamDurationMins != 45 {
+		t.Fatalf("expected ExamDurationMins 45, got %d", gotProfile.ExamDurationMins)
+	}
+	if len(gotProfile.LanguageExperience) != 2 ||
+		gotProfile.LanguageExperience[0].Language != "Go" ||
+		gotProfile.LanguageExperience[0].YearsUsed != 4.5 ||
+		gotProfile.LanguageExperience[0].Proficiency != "production" ||
+		gotProfile.LanguageExperience[1].Language != "Python" ||
+		gotProfile.LanguageExperience[1].YearsUsed != 2.0 {
+		t.Fatalf("unexpected LanguageExperience roundtrip: %+v", gotProfile.LanguageExperience)
+	}
+
+	// Verify backward compatibility when language_experience_json is empty.
+	if _, err := r.DB().ExecContext(ctx, `UPDATE profiles SET language_experience_json = '' WHERE id = ?;`, "prof-v3"); err != nil {
+		t.Fatalf("clear language_experience_json: %v", err)
+	}
+	emptyLangExpProfile, err := r.GetProfile(ctx, "prof-v3")
+	if err != nil {
+		t.Fatalf("GetProfile with empty language_experience_json: %v", err)
+	}
+	if len(emptyLangExpProfile.LanguageExperience) != 0 {
+		t.Fatalf("expected empty LanguageExperience, got %+v", emptyLangExpProfile.LanguageExperience)
+	}
+
+	exam := domain.DiagnosticExam{
+		SchemaVersion:  domain.ExamSchemaVersion,
+		ID:             "exam-v3",
+		ProfileID:      "prof-v3",
+		UserID:         "user-v3",
+		TargetLanguage: "Rust",
+		DurationMins:   45,
+		TotalPoints:    45,
+		Summary:        "Exam v3 covering ownership, borrowing, and async traits.",
+		Questions: []domain.ExamQuestion{
+			{
+				ID:             "q-mc",
+				Category:       domain.ExamCategoryGeneral,
+				QuestionType:   domain.QuestionTypeMultipleChoice,
+				Concept:        "Ownership",
+				Difficulty:     "foundational",
+				Prompt:         "What happens when a non-Copy value is assigned to another variable?",
+				Points:         10,
+				TimeBudgetMins: 5,
+				Choices: []domain.ExamChoice{
+					{ID: "opt-1", Label: "A", Text: "It is deep-cloned automatically"},
+					{ID: "opt-2", Label: "B", Text: "Ownership moves to the new binding"},
+				},
+				RenderHints: &domain.QuestionRenderHints{
+					AllowMultiple: false,
+					SuggestedMins: 5,
+				},
+				Rubric: "Ownership moves; previous binding is invalidated.",
+			},
+			{
+				ID:             "q-code",
+				Category:       domain.ExamCategoryCoding,
+				QuestionType:   domain.QuestionTypeCoding,
+				Concept:        "Borrowing",
+				Difficulty:     "intermediate",
+				Prompt:         "Write a function returning the longest string slice.",
+				StarterCode:    "fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {\n    todo!()\n}",
+				Points:         20,
+				TimeBudgetMins: 25,
+				RenderHints: &domain.QuestionRenderHints{
+					EditorLanguage: "rust",
+					SuggestedMins:  25,
+					Constraints:    []string{"no heap allocation"},
+				},
+				Rubric: "Uses lifetime parameter 'a correctly.",
+			},
+			{
+				ID:             "q-audio",
+				Category:       domain.ExamCategoryAlgorithmic,
+				QuestionType:   domain.QuestionTypeAudio,
+				Concept:        "Send and Sync",
+				Difficulty:     "advanced",
+				Prompt:         "Explain the difference between Send and Sync in Rust.",
+				Points:         15,
+				TimeBudgetMins: 15,
+				RenderHints: &domain.QuestionRenderHints{
+					MaxAudioSecs:  180,
+					SuggestedMins: 15,
+				},
+				Rubric: "Send transfers ownership across threads; Sync allows shared references across threads.",
+			},
+		},
+	}
+
+	if err := r.SaveExam(ctx, exam); err != nil {
+		t.Fatalf("SaveExam v3: %v", err)
+	}
+
+	gotExam, err := r.GetExam(ctx, "exam-v3")
+	if err != nil {
+		t.Fatalf("GetExam v3: %v", err)
+	}
+	if gotExam.SchemaVersion != domain.ExamSchemaVersion {
+		t.Fatalf("expected SchemaVersion %q, got %q", domain.ExamSchemaVersion, gotExam.SchemaVersion)
+	}
+	if gotExam.DurationMins != 45 {
+		t.Fatalf("expected DurationMins 45, got %d", gotExam.DurationMins)
+	}
+	if gotExam.TotalPoints != 45 {
+		t.Fatalf("expected TotalPoints 45, got %d", gotExam.TotalPoints)
+	}
+	if len(gotExam.Questions) != 3 {
+		t.Fatalf("expected 3 questions, got %d", len(gotExam.Questions))
+	}
+
+	qMC := gotExam.Questions[0]
+	if qMC.QuestionType != domain.QuestionTypeMultipleChoice || len(qMC.Choices) != 2 || qMC.Choices[1].ID != "opt-2" {
+		t.Fatalf("unexpected multiple_choice question roundtrip: %+v", qMC)
+	}
+	if qMC.RenderHints == nil || qMC.RenderHints.SuggestedMins != 5 {
+		t.Fatalf("unexpected multiple_choice render_hints: %+v", qMC.RenderHints)
+	}
+
+	qCode := gotExam.Questions[1]
+	if qCode.QuestionType != domain.QuestionTypeCoding || qCode.RenderHints == nil || qCode.RenderHints.EditorLanguage != "rust" || len(qCode.RenderHints.Constraints) != 1 {
+		t.Fatalf("unexpected coding question roundtrip: %+v", qCode)
+	}
+
+	qAudio := gotExam.Questions[2]
+	if qAudio.QuestionType != domain.QuestionTypeAudio || qAudio.RenderHints == nil || qAudio.RenderHints.MaxAudioSecs != 180 {
+		t.Fatalf("unexpected audio question roundtrip: %+v", qAudio)
+	}
+}

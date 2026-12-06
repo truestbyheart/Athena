@@ -46,7 +46,7 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 					>
 						<fieldset class="space-y-4 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5">
 							<legend class="px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
-								1. Developer Profile
+								1. Developer Profile &amp; Experience
 							</legend>
 							<div class="grid gap-4 sm:grid-cols-2">
 								<div>
@@ -76,10 +76,10 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 									/>
 								</div>
 							</div>
-							<div class="grid gap-4 sm:grid-cols-3">
+							<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 								<div>
 									<label for="experience" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-										Years Developing
+										Seniority Level
 									</label>
 									<select
 										id="experience"
@@ -92,6 +92,20 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 										<option value="Senior Engineer (5+ yrs)" selected>5+ yrs (Senior)</option>
 										<option value="Staff / Principal Engineer (8+ yrs)">8+ yrs (Staff / Principal)</option>
 									</select>
+								</div>
+								<div>
+									<label for="experience_years" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+										Total Experience (Years)
+									</label>
+									<input
+										id="experience_years"
+										type="number"
+										name="experience_years"
+										min="0"
+										max="50"
+										value="5"
+										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 font-mono text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+									/>
 								</div>
 								<div>
 									<label for="focus_field" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
@@ -129,6 +143,148 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 									</select>
 								</div>
 							</div>
+							<div class="space-y-2.5 pt-2 border-t border-slate-800/80">
+								<div class="flex flex-wrap items-center justify-between gap-2">
+									<div>
+										<span class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+											Programming Languages &amp; Time Used
+										</span>
+										<span class="block text-[11px] text-slate-500">
+											Record each language you have shipped with and how many years you used it.
+										</span>
+									</div>
+									<button
+										type="button"
+										id="add-lang-exp-btn"
+										class="inline-flex items-center gap-1 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 transition-colors"
+									>
+										<span>+ Add Language</span>
+									</button>
+								</div>
+								<div class="hidden sm:grid sm:grid-cols-12 gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+									<span class="sm:col-span-5">Language</span>
+									<span class="sm:col-span-3">Years Used</span>
+									<span class="sm:col-span-3">Proficiency</span>
+									<span class="sm:col-span-1 text-right"></span>
+								</div>
+								<div id="lang-exp-rows" class="space-y-2">
+									<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-slate-800/80 bg-slate-950/70 p-2 sm:border-0 sm:bg-transparent sm:p-0">
+										<input
+											type="text"
+											name="lang_exp_name"
+											value="Python"
+											placeholder="Language (e.g. Python, Go)"
+											class="sm:col-span-5 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										/>
+										<input
+											type="number"
+											name="lang_exp_years"
+											min="0"
+											max="50"
+											step="0.5"
+											value="3"
+											placeholder="Years"
+											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										/>
+										<select
+											name="lang_exp_level"
+											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										>
+											<option value="foundational">Foundational</option>
+											<option value="working">Working</option>
+											<option value="production" selected>Production</option>
+											<option value="expert">Expert</option>
+										</select>
+										<div class="sm:col-span-1 flex justify-end">
+											<button
+												type="button"
+												data-remove-lang-row="true"
+												aria-label="Remove language row"
+												class="rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition-colors"
+											>
+												&times;
+											</button>
+										</div>
+									</div>
+									<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-slate-800/80 bg-slate-950/70 p-2 sm:border-0 sm:bg-transparent sm:p-0">
+										<input
+											type="text"
+											name="lang_exp_name"
+											value="TypeScript"
+											placeholder="Language (e.g. Python, Go)"
+											class="sm:col-span-5 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										/>
+										<input
+											type="number"
+											name="lang_exp_years"
+											min="0"
+											max="50"
+											step="0.5"
+											value="2"
+											placeholder="Years"
+											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										/>
+										<select
+											name="lang_exp_level"
+											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										>
+											<option value="foundational">Foundational</option>
+											<option value="working" selected>Working</option>
+											<option value="production">Production</option>
+											<option value="expert">Expert</option>
+										</select>
+										<div class="sm:col-span-1 flex justify-end">
+											<button
+												type="button"
+												data-remove-lang-row="true"
+												aria-label="Remove language row"
+												class="rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition-colors"
+											>
+												&times;
+											</button>
+										</div>
+									</div>
+								</div>
+								<template id="lang-exp-row-template">
+									<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-slate-800/80 bg-slate-950/70 p-2 sm:border-0 sm:bg-transparent sm:p-0">
+										<input
+											type="text"
+											name="lang_exp_name"
+											placeholder="Language (e.g. Rust, Java, C++)"
+											class="sm:col-span-5 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										/>
+										<input
+											type="number"
+											name="lang_exp_years"
+											min="0"
+											max="50"
+											step="0.5"
+											value="1"
+											placeholder="Years"
+											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										/>
+										<select
+											name="lang_exp_level"
+											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+										>
+											<option value="foundational">Foundational</option>
+											<option value="working" selected>Working</option>
+											<option value="production">Production</option>
+											<option value="expert">Expert</option>
+										</select>
+										<div class="sm:col-span-1 flex justify-end">
+											<button
+												type="button"
+												data-remove-lang-row="true"
+												aria-label="Remove language row"
+												class="rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition-colors"
+											>
+												&times;
+											</button>
+										</div>
+									</div>
+								</template>
+							</div>
 						</fieldset>
 						<fieldset class="space-y-3 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5">
 							<legend class="px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
@@ -158,7 +314,7 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 						</fieldset>
 						<fieldset class="space-y-4 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5">
 							<legend class="px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
-								3. Target Language to Learn
+								3. Goal &amp; Exam Configuration
 							</legend>
 							<div class="grid gap-4 sm:grid-cols-2">
 								<div>
@@ -191,6 +347,62 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 										placeholder="e.g. Production Go concurrency & net/http services"
 										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
 									/>
+								</div>
+							</div>
+							<div class="space-y-2">
+								<span class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+									Exam Duration
+								</span>
+								<div class="grid gap-3 sm:grid-cols-3">
+									<label class="relative cursor-pointer">
+										<input
+											type="radio"
+											name="exam_duration_mins"
+											value="30"
+											class="peer sr-only"
+										/>
+										<div class="h-full rounded-lg border border-slate-800 bg-slate-950/80 p-3 hover:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors">
+											<div class="flex items-center justify-between gap-2">
+												<span class="font-mono text-sm font-semibold text-slate-100">30 min</span>
+												<span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-400">Fast</span>
+											</div>
+											<p class="mt-1 text-xs font-medium text-slate-200">Quick Check</p>
+											<p class="mt-0.5 text-[11px] text-slate-400">Focused conceptual &amp; syntax baseline.</p>
+										</div>
+									</label>
+									<label class="relative cursor-pointer">
+										<input
+											type="radio"
+											name="exam_duration_mins"
+											value="60"
+											checked
+											class="peer sr-only"
+										/>
+										<div class="h-full rounded-lg border border-slate-800 bg-slate-950/80 p-3 hover:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors">
+											<div class="flex items-center justify-between gap-2">
+												<span class="font-mono text-sm font-semibold text-slate-100">60 min</span>
+												<span class="rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] uppercase text-indigo-300">Default</span>
+											</div>
+											<p class="mt-1 text-xs font-medium text-slate-200">Standard — Default</p>
+											<p class="mt-0.5 text-[11px] text-slate-400">Balanced MCQ, coding &amp; explanation.</p>
+										</div>
+									</label>
+									<label class="relative cursor-pointer">
+										<input
+											type="radio"
+											name="exam_duration_mins"
+											value="90"
+											class="peer sr-only"
+										/>
+										<div class="h-full rounded-lg border border-slate-800 bg-slate-950/80 p-3 hover:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors">
+											<div class="flex items-center justify-between gap-2">
+												<span class="font-mono text-sm font-semibold text-slate-100">90 min</span>
+												<span class="rounded bg-fuchsia-500/20 px-1.5 py-0.5 font-mono text-[10px] uppercase text-fuchsia-300">Full</span>
+											</div>
+											<p class="mt-1 text-xs font-medium text-slate-200">Deep Comprehensive</p>
+											<p class="mt-0.5 text-[11px] text-slate-400">MCQ + Coding + Audio proctored exam.</p>
+										</div>
+									</label>
 								</div>
 							</div>
 							<div>
@@ -266,6 +478,35 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 				</div>
 			</aside>
 		</div>
+		<script>
+			(function () {
+				var addBtn = document.getElementById("add-lang-exp-btn");
+				var rows = document.getElementById("lang-exp-rows");
+				var tpl = document.getElementById("lang-exp-row-template");
+				if (!addBtn || !rows || !tpl) return;
+				addBtn.addEventListener("click", function () {
+					var frag = tpl.content.cloneNode(true);
+					rows.appendChild(frag);
+					var inputs = rows.querySelectorAll('input[name="lang_exp_name"]');
+					if (inputs.length > 0) {
+						inputs[inputs.length - 1].focus();
+					}
+				});
+				rows.addEventListener("click", function (ev) {
+					var btn = ev.target.closest('[data-remove-lang-row="true"]');
+					if (!btn) return;
+					var row = btn.closest(".lang-exp-row");
+					if (!row) return;
+					if (rows.querySelectorAll(".lang-exp-row").length > 1) {
+						row.remove();
+					} else {
+						row.querySelectorAll("input").forEach(function (inp) {
+							inp.value = inp.type === "number" ? "0" : "";
+						});
+					}
+				});
+			})();
+		</script>
 	}
 }
 

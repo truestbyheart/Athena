@@ -32,8 +32,11 @@ CREATE TABLE IF NOT EXISTS profiles (
 	industry TEXT NOT NULL DEFAULT '',
 	target_language TEXT NOT NULL DEFAULT '',
 	current_stack_json TEXT NOT NULL,
+	language_experience_json TEXT NOT NULL DEFAULT '[]',
 	skill_levels_json TEXT NOT NULL DEFAULT '{}',
 	experience TEXT NOT NULL,
+	experience_years INTEGER NOT NULL DEFAULT 0,
+	exam_duration_mins INTEGER NOT NULL DEFAULT 60,
 	target_goal TEXT NOT NULL,
 	target_docs TEXT NOT NULL DEFAULT '',
 	created_at TEXT NOT NULL,
@@ -94,9 +97,12 @@ CREATE INDEX IF NOT EXISTS idx_friction_logs_path_created
 
 CREATE TABLE IF NOT EXISTS diagnostic_exams (
 	id TEXT PRIMARY KEY,
+	schema_version TEXT NOT NULL DEFAULT '2.0',
 	profile_id TEXT NOT NULL DEFAULT '',
 	user_id TEXT NOT NULL DEFAULT '',
 	target_language TEXT NOT NULL,
+	duration_mins INTEGER NOT NULL DEFAULT 60,
+	total_points INTEGER NOT NULL DEFAULT 0,
 	summary TEXT NOT NULL DEFAULT '',
 	questions_json TEXT NOT NULL,
 	status TEXT NOT NULL DEFAULT 'pending',
@@ -198,6 +204,15 @@ var profileColumnMigrations = []string{
 	"focus_field TEXT NOT NULL DEFAULT ''",
 	"industry TEXT NOT NULL DEFAULT ''",
 	"target_language TEXT NOT NULL DEFAULT ''",
+	"language_experience_json TEXT NOT NULL DEFAULT '[]'",
+	"experience_years INTEGER NOT NULL DEFAULT 0",
+	"exam_duration_mins INTEGER NOT NULL DEFAULT 60",
+}
+
+var diagnosticExamColumnMigrations = []string{
+	"schema_version TEXT NOT NULL DEFAULT '2.0'",
+	"duration_mins INTEGER NOT NULL DEFAULT 60",
+	"total_points INTEGER NOT NULL DEFAULT 0",
 }
 
 // Open opens a pure-Go SQLite database at dsn, configures WAL mode and foreign
@@ -278,6 +293,11 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 	for _, colDef := range profileColumnMigrations {
 		if err := addColumnIfMissing(ctx, db, "profiles", colDef); err != nil {
 			return fmt.Errorf("migrate profiles column %q: %w", colDef, err)
+		}
+	}
+	for _, colDef := range diagnosticExamColumnMigrations {
+		if err := addColumnIfMissing(ctx, db, "diagnostic_exams", colDef); err != nil {
+			return fmt.Errorf("migrate diagnostic_exams column %q: %w", colDef, err)
 		}
 	}
 	if _, err := db.ExecContext(ctx, `CREATE INDEX IF NOT EXISTS idx_profiles_user_id ON profiles(user_id);`); err != nil {

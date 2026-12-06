@@ -60,9 +60,22 @@ func (r *Repo) SaveProfile(ctx context.Context, profile domain.SkillProfile) err
 		updatedAt = now
 	}
 
-	stackJSON, err := json.Marshal(profile.CurrentStack)
+	stack := profile.CurrentStack
+	if stack == nil {
+		stack = []string{}
+	}
+	stackJSON, err := json.Marshal(stack)
 	if err != nil {
 		return fmt.Errorf("marshal current_stack for profile %s: %w", profile.ID, err)
+	}
+
+	langExp := profile.LanguageExperience
+	if langExp == nil {
+		langExp = []domain.LanguageExperience{}
+	}
+	langExpJSON, err := json.Marshal(langExp)
+	if err != nil {
+		return fmt.Errorf("marshal language_experience for profile %s: %w", profile.ID, err)
 	}
 
 	levels := profile.SkillLevels
@@ -74,24 +87,30 @@ func (r *Repo) SaveProfile(ctx context.Context, profile domain.SkillProfile) err
 		return fmt.Errorf("marshal skill_levels for profile %s: %w", profile.ID, err)
 	}
 
+	examDurationMins := domain.NormalizeExamDuration(profile.ExamDurationMins)
+
 	const q = `
 INSERT INTO profiles (
 	id, user_id, name, email, focus_field, industry, target_language,
-	current_stack_json, skill_levels_json, experience, target_goal, target_docs, created_at, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	current_stack_json, language_experience_json, skill_levels_json,
+	experience, experience_years, exam_duration_mins, target_goal, target_docs, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET
-	user_id            = excluded.user_id,
-	name               = excluded.name,
-	email              = excluded.email,
-	focus_field        = excluded.focus_field,
-	industry           = excluded.industry,
-	target_language    = excluded.target_language,
-	current_stack_json = excluded.current_stack_json,
-	skill_levels_json  = excluded.skill_levels_json,
-	experience         = excluded.experience,
-	target_goal        = excluded.target_goal,
-	target_docs        = excluded.target_docs,
-	updated_at         = excluded.updated_at;
+	user_id                  = excluded.user_id,
+	name                     = excluded.name,
+	email                    = excluded.email,
+	focus_field              = excluded.focus_field,
+	industry                 = excluded.industry,
+	target_language          = excluded.target_language,
+	current_stack_json       = excluded.current_stack_json,
+	language_experience_json = excluded.language_experience_json,
+	skill_levels_json        = excluded.skill_levels_json,
+	experience               = excluded.experience,
+	experience_years         = excluded.experience_years,
+	exam_duration_mins       = excluded.exam_duration_mins,
+	target_goal              = excluded.target_goal,
+	target_docs              = excluded.target_docs,
+	updated_at               = excluded.updated_at;
 `
 	if _, err := r.db.ExecContext(
 		ctx, q,
@@ -103,8 +122,11 @@ ON CONFLICT(id) DO UPDATE SET
 		profile.Industry,
 		profile.TargetLanguage,
 		string(stackJSON),
+		string(langExpJSON),
 		string(levelsJSON),
 		profile.Experience,
+		profile.ExperienceYears,
+		examDurationMins,
 		profile.TargetGoal,
 		profile.TargetDocs,
 		formatTime(createdAt),
@@ -119,7 +141,8 @@ ON CONFLICT(id) DO UPDATE SET
 func (r *Repo) GetProfile(ctx context.Context, id string) (domain.SkillProfile, error) {
 	const q = `
 SELECT id, user_id, name, email, focus_field, industry, target_language,
-       current_stack_json, skill_levels_json, experience, target_goal, target_docs, created_at, updated_at
+       current_stack_json, language_experience_json, skill_levels_json,
+       experience, experience_years, exam_duration_mins, target_goal, target_docs, created_at, updated_at
 FROM profiles
 WHERE id = ?;
 `
@@ -138,7 +161,8 @@ WHERE id = ?;
 func (r *Repo) ListProfiles(ctx context.Context) (profiles []domain.SkillProfile, retErr error) {
 	const q = `
 SELECT id, user_id, name, email, focus_field, industry, target_language,
-       current_stack_json, skill_levels_json, experience, target_goal, target_docs, created_at, updated_at
+       current_stack_json, language_experience_json, skill_levels_json,
+       experience, experience_years, exam_duration_mins, target_goal, target_docs, created_at, updated_at
 FROM profiles
 ORDER BY updated_at DESC, id ASC;
 `
@@ -627,6 +651,7 @@ func scanProfile(s rowScanner) (domain.SkillProfile, error) {
 	var (
 		p            domain.SkillProfile
 		stackJSON    string
+		langExpJSON  string
 		levelsJSON   string
 		createdAtRaw string
 		updatedAtRaw string
@@ -640,8 +665,11 @@ func scanProfile(s rowScanner) (domain.SkillProfile, error) {
 		&p.Industry,
 		&p.TargetLanguage,
 		&stackJSON,
+		&langExpJSON,
 		&levelsJSON,
 		&p.Experience,
+		&p.ExperienceYears,
+		&p.ExamDurationMins,
 		&p.TargetGoal,
 		&p.TargetDocs,
 		&createdAtRaw,
@@ -651,6 +679,11 @@ func scanProfile(s rowScanner) (domain.SkillProfile, error) {
 	}
 	if err := json.Unmarshal([]byte(stackJSON), &p.CurrentStack); err != nil {
 		return domain.SkillProfile{}, fmt.Errorf("unmarshal current_stack: %w", err)
+	}
+	if trimmed := strings.TrimSpace(langExpJSON); trimmed != "" && trimmed != "[]" && trimmed != "null" {
+		if err := json.Unmarshal([]byte(trimmed), &p.LanguageExperience); err != nil {
+			return domain.SkillProfile{}, fmt.Errorf("unmarshal language_experience: %w", err)
+		}
 	}
 	if strings.TrimSpace(levelsJSON) != "" && levelsJSON != "{}" {
 		if err := json.Unmarshal([]byte(levelsJSON), &p.SkillLevels); err != nil {

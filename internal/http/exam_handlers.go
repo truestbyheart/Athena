@@ -2,10 +2,12 @@ package http
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	stdhttp "net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,15 +16,202 @@ import (
 	"athena/internal/ui"
 )
 
+type onboardingProfileRequest struct {
+	Name               string                      `json:"name"`
+	Email              string                      `json:"email"`
+	Experience         string                      `json:"experience"`
+	ExperienceYears    int                         `json:"experience_years"`
+	FocusField         string                      `json:"focus_field"`
+	Industry           string                      `json:"industry"`
+	CurrentStack       []string                    `json:"current_stack"`
+	LanguageExperience []domain.LanguageExperience `json:"language_experience"`
+	TargetLanguage     string                      `json:"target_language"`
+	TargetGoal         string                      `json:"target_goal"`
+	ExamDurationMins   int                         `json:"exam_duration_mins"`
+	TargetDocs         string                      `json:"target_docs"`
+}
+
+type examSubmitJSONRequest struct {
+	Answers []domain.ExamAnswer `json:"answers"`
+}
+
+func wantsJSON(r *stdhttp.Request) bool {
+	if strings.EqualFold(strings.TrimSpace(r.Header.Get("HX-Request")), "true") {
+		return false
+	}
+	if strings.Contains(strings.ToLower(r.Header.Get("Accept")), "application/json") {
+		return true
+	}
+	return isJSONContentType(r)
+}
+
+func isJSONContentType(r *stdhttp.Request) bool {
+	ct := strings.ToLower(strings.TrimSpace(r.Header.Get("Content-Type")))
+	return strings.HasPrefix(ct, "application/json")
+}
+
+func writeExamJSON(w stdhttp.ResponseWriter, statusCode int, payload any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(statusCode)
+	if err := json.NewEncoder(w).Encode(payload); err != nil {
+		slog.Error("encode exam json response", "status", statusCode, "err", err)
+	}
+}
+
+func writeExamJSONError(w stdhttp.ResponseWriter, statusCode int, message string) {
+	writeExamJSON(w, statusCode, map[string]string{
+		"error": message,
+	})
+}
+
+func synthesizeExperienceLabel(years int) string {
+	switch {
+	case years <= 0:
+		return ""
+	case years == 1:
+		return "Junior Engineer (1 yr)"
+	case years < 5:
+		return fmt.Sprintf("Mid-Level Engineer (%d yrs)", years)
+	case years < 10:
+		return fmt.Sprintf("Senior Engineer (%d yrs)", years)
+	default:
+		return fmt.Sprintf("Staff / Principal Engineer (%d yrs)", years)
+	}
+}
+
+func mergeStackWithLanguageExperience(stack []string, langExp []domain.LanguageExperience) []string {
+	merged := make([]string, 0, len(stack)+len(langExp))
+	merged = append(merged, stack...)
+	for _, le := range langExp {
+		if name := strings.TrimSpace(le.Language); name != "" {
+			merged = append(merged, name)
+		}
+	}
+	return collectStackSkills(merged, "")
+}
+
+func formValuesEither(r *stdhttp.Request, primary, fallback string) []string {
+	if vals := r.Form[primary]; len(vals) > 0 {
+		return vals
+	}
+	return r.Form[fallback]
+}
+
 func (s *Server) parseOnboardingProfile(w stdhttp.ResponseWriter, r *stdhttp.Request, user *domain.User) (domain.SkillProfile, error) {
 	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
-	if err := r.ParseForm(); err != nil {
-		return domain.SkillProfile{}, errors.New("Invalid form submission.")
+
+	var (
+		name             string
+		email            string
+		focusField       string
+		industry         string
+		targetLang       string
+		targetGoal       string
+		targetDocs       string
+		experience       string
+		experienceYears  int
+		examDurationMins int
+		stack            []string
+		langExp          []domain.LanguageExperience
+	)
+
+	if isJSONContentType(r) {
+		var req onboardingProfileRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			return domain.SkillProfile{}, errors.New("Invalid JSON onboarding payload.")
+		}
+		name = strings.TrimSpace(req.Name)
+		email = strings.TrimSpace(req.Email)
+		focusField = strings.TrimSpace(req.FocusField)
+		industry = strings.TrimSpace(req.Industry)
+		targetLang = strings.TrimSpace(req.TargetLanguage)
+		targetGoal = strings.TrimSpace(req.TargetGoal)
+		targetDocs = strings.TrimSpace(req.TargetDocs)
+		experience = strings.TrimSpace(req.Experience)
+		experienceYears = req.ExperienceYears
+		examDurationMins = domain.NormalizeExamDuration(req.ExamDurationMins)
+
+		for _, le := range req.LanguageExperience {
+			lang := strings.TrimSpace(le.Language)
+			if lang == "" {
+				continue
+			}
+			langExp = append(langExp, domain.LanguageExperience{
+				Language:    lang,
+				YearsUsed:   le.YearsUsed,
+				Proficiency: strings.TrimSpace(le.Proficiency),
+			})
+		}
+		stack = mergeStackWithLanguageExperience(req.CurrentStack, langExp)
+	} else {
+		if err := r.ParseForm(); err != nil {
+			return domain.SkillProfile{}, errors.New("Invalid form submission.")
+		}
+
+		langNames := formValuesEither(r, "lang_exp_name[]", "lang_exp_name")
+		langYears := formValuesEither(r, "lang_exp_years[]", "lang_exp_years")
+		langLevels := formValuesEither(r, "lang_exp_level[]", "lang_exp_level")
+
+		for i, rawName := range langNames {
+			lang := strings.TrimSpace(rawName)
+			if lang == "" {
+				continue
+			}
+			var yrs float64
+			if i < len(langYears) {
+				if rawYrs := strings.TrimSpace(langYears[i]); rawYrs != "" {
+					parsed, err := strconv.ParseFloat(rawYrs, 64)
+					if err != nil {
+						return domain.SkillProfile{}, fmt.Errorf("invalid years for language %q", lang)
+					}
+					yrs = parsed
+				}
+			}
+			var level string
+			if i < len(langLevels) {
+				level = strings.TrimSpace(langLevels[i])
+			}
+			langExp = append(langExp, domain.LanguageExperience{
+				Language:    lang,
+				YearsUsed:   yrs,
+				Proficiency: level,
+			})
+		}
+
+		baseStack := collectStackSkills(r.Form["current_stack"], r.FormValue("custom_stack"))
+		stack = mergeStackWithLanguageExperience(baseStack, langExp)
+
+		if rawYears := strings.TrimSpace(r.FormValue("experience_years")); rawYears != "" {
+			parsed, err := strconv.Atoi(rawYears)
+			if err != nil {
+				return domain.SkillProfile{}, errors.New("experience_years must be a whole number")
+			}
+			experienceYears = parsed
+		}
+
+		var rawDuration int
+		if rawDur := strings.TrimSpace(r.FormValue("exam_duration_mins")); rawDur != "" {
+			parsed, err := strconv.Atoi(rawDur)
+			if err != nil {
+				return domain.SkillProfile{}, errors.New("exam_duration_mins must be a whole number")
+			}
+			rawDuration = parsed
+		}
+		examDurationMins = domain.NormalizeExamDuration(rawDuration)
+
+		name = strings.TrimSpace(r.FormValue("name"))
+		email = strings.TrimSpace(r.FormValue("email"))
+		focusField = strings.TrimSpace(r.FormValue("focus_field"))
+		industry = strings.TrimSpace(r.FormValue("industry"))
+		targetLang = strings.TrimSpace(r.FormValue("target_language"))
+		targetGoal = strings.TrimSpace(r.FormValue("target_goal"))
+		targetDocs = strings.TrimSpace(r.FormValue("target_docs"))
+		experience = strings.TrimSpace(r.FormValue("experience"))
 	}
 
-	stack := collectStackSkills(r.Form["current_stack"], r.FormValue("custom_stack"))
-	targetLang := strings.TrimSpace(r.FormValue("target_language"))
-	targetGoal := strings.TrimSpace(r.FormValue("target_goal"))
+	if experience == "" && experienceYears > 0 {
+		experience = synthesizeExperienceLabel(experienceYears)
+	}
 	if targetGoal == "" && targetLang != "" {
 		targetGoal = fmt.Sprintf("Master %s for production engineering", targetLang)
 	}
@@ -30,8 +219,6 @@ func (s *Server) parseOnboardingProfile(w stdhttp.ResponseWriter, r *stdhttp.Req
 		targetLang = targetGoal
 	}
 
-	name := strings.TrimSpace(r.FormValue("name"))
-	email := strings.TrimSpace(r.FormValue("email"))
 	var userID string
 	if user != nil {
 		userID = user.ID
@@ -45,19 +232,22 @@ func (s *Server) parseOnboardingProfile(w stdhttp.ResponseWriter, r *stdhttp.Req
 
 	now := time.Now().UTC()
 	profile := domain.SkillProfile{
-		ID:             newID("prof"),
-		UserID:         userID,
-		Name:           name,
-		Email:          email,
-		FocusField:     strings.TrimSpace(r.FormValue("focus_field")),
-		Industry:       strings.TrimSpace(r.FormValue("industry")),
-		TargetLanguage: targetLang,
-		CurrentStack:   stack,
-		Experience:     strings.TrimSpace(r.FormValue("experience")),
-		TargetGoal:     targetGoal,
-		TargetDocs:     strings.TrimSpace(r.FormValue("target_docs")),
-		CreatedAt:      now,
-		UpdatedAt:      now,
+		ID:                 newID("prof"),
+		UserID:             userID,
+		Name:               name,
+		Email:              email,
+		FocusField:         focusField,
+		Industry:           industry,
+		TargetLanguage:     targetLang,
+		CurrentStack:       stack,
+		LanguageExperience: langExp,
+		Experience:         experience,
+		ExperienceYears:    experienceYears,
+		ExamDurationMins:   examDurationMins,
+		TargetGoal:         targetGoal,
+		TargetDocs:         targetDocs,
+		CreatedAt:          now,
+		UpdatedAt:          now,
 	}
 	if err := profile.Validate(); err != nil {
 		return domain.SkillProfile{}, err
@@ -66,21 +256,35 @@ func (s *Server) parseOnboardingProfile(w stdhttp.ResponseWriter, r *stdhttp.Req
 }
 
 func (s *Server) handleGenerateExam(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	jsonResp := wantsJSON(r)
 	user := s.currentUser(r)
 	profile, err := s.parseOnboardingProfile(w, r, user)
 	if err != nil {
+		if jsonResp {
+			writeExamJSONError(w, stdhttp.StatusBadRequest, err.Error())
+			return
+		}
 		renderComponent(r.Context(), w, stdhttp.StatusBadRequest, ui.ErrorBanner(err.Error(), false))
 		return
 	}
 
 	if !s.acquireJobSlot() {
-		renderComponent(r.Context(), w, stdhttp.StatusTooManyRequests, ui.ErrorBanner("Athena is currently busy processing other requests. Please retry in a moment.", false))
+		const busyMsg = "Athena is currently busy processing other requests. Please retry in a moment."
+		if jsonResp {
+			writeExamJSONError(w, stdhttp.StatusTooManyRequests, busyMsg)
+			return
+		}
+		renderComponent(r.Context(), w, stdhttp.StatusTooManyRequests, ui.ErrorBanner(busyMsg, false))
 		return
 	}
 
 	if err := s.repo.SaveProfile(r.Context(), profile); err != nil {
 		s.releaseJobSlot()
 		slog.Error("save profile for exam", "profile_id", profile.ID, "err", err)
+		if jsonResp {
+			writeExamJSONError(w, stdhttp.StatusInternalServerError, "Failed to save developer profile.")
+			return
+		}
 		renderComponent(r.Context(), w, stdhttp.StatusInternalServerError, ui.ErrorBanner("Failed to save developer profile.", false))
 		return
 	}
@@ -97,10 +301,24 @@ func (s *Server) handleGenerateExam(w stdhttp.ResponseWriter, r *stdhttp.Request
 		"target_language", profile.TargetLanguage,
 		"focus_field", profile.FocusField,
 		"industry", profile.Industry,
+		"duration_mins", profile.ExamDurationMins,
 	)
 
 	s.wg.Add(1)
 	go s.runExamGenerationJob(jobID, examID, profile)
+
+	if jsonResp {
+		writeExamJSON(w, stdhttp.StatusAccepted, map[string]any{
+			"schema_version": domain.ExamSchemaVersion,
+			"job_id":         jobID,
+			"exam_id":        examID,
+			"profile_id":     profile.ID,
+			"duration_mins":  domain.NormalizeExamDuration(profile.ExamDurationMins),
+			"exam_url":       "/api/exams/" + examID,
+			"stream_url":     "/api/jobs/" + jobID + "/stream",
+		})
+		return
+	}
 
 	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.ExamStreamPanel(jobID, examID))
 }
@@ -131,6 +349,12 @@ func (s *Server) runExamGenerationJob(jobID, examID string, profile domain.Skill
 	exam.ID = examID
 	exam.ProfileID = profile.ID
 	exam.UserID = profile.UserID
+	if strings.TrimSpace(exam.SchemaVersion) == "" {
+		exam.SchemaVersion = domain.ExamSchemaVersion
+	}
+	if exam.DurationMins <= 0 {
+		exam.DurationMins = domain.NormalizeExamDuration(profile.ExamDurationMins)
+	}
 	if exam.Status == "" {
 		exam.Status = domain.ExamStatusPending
 	}
@@ -172,20 +396,60 @@ func (s *Server) runExamGenerationJob(jobID, examID string, profile domain.Skill
 	s.completeJob(jobID, usedFallback, false, "")
 }
 
-func (s *Server) handleExamPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+func (s *Server) handleGetExamJSON(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	examID := strings.TrimSpace(r.PathValue("id"))
 	exam, err := s.repo.GetExam(r.Context(), examID)
 	if err != nil {
 		if errors.Is(err, repo.ErrNotFound) {
+			writeExamJSONError(w, stdhttp.StatusNotFound, "diagnostic exam not found")
+			return
+		}
+		slog.Error("get diagnostic exam json", "exam_id", examID, "err", err)
+		writeExamJSONError(w, stdhttp.StatusInternalServerError, "failed to load diagnostic exam")
+		return
+	}
+
+	if !s.requireOwner(w, r, exam.UserID) {
+		return
+	}
+	if !s.requireProfileOwner(w, r, exam.ProfileID) {
+		return
+	}
+
+	writeExamJSON(w, stdhttp.StatusOK, exam.ToPublicEnvelope())
+}
+
+func (s *Server) handleExamPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	jsonResp := wantsJSON(r)
+	examID := strings.TrimSpace(r.PathValue("id"))
+	exam, err := s.repo.GetExam(r.Context(), examID)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			if jsonResp {
+				writeExamJSONError(w, stdhttp.StatusNotFound, "diagnostic exam not found")
+				return
+			}
 			stdhttp.Error(w, "diagnostic exam not found", stdhttp.StatusNotFound)
 			return
 		}
 		slog.Error("get diagnostic exam", "exam_id", examID, "err", err)
+		if jsonResp {
+			writeExamJSONError(w, stdhttp.StatusInternalServerError, "failed to load diagnostic exam")
+			return
+		}
 		stdhttp.Error(w, "failed to load diagnostic exam", stdhttp.StatusInternalServerError)
 		return
 	}
 
 	if !s.requireOwner(w, r, exam.UserID) {
+		return
+	}
+	if !s.requireProfileOwner(w, r, exam.ProfileID) {
+		return
+	}
+
+	if jsonResp {
+		writeExamJSON(w, stdhttp.StatusOK, exam.ToPublicEnvelope())
 		return
 	}
 
@@ -197,35 +461,156 @@ func (s *Server) handleExamPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.ExamPage(s.currentUser(r), profile, exam))
 }
 
+func parseExamSubmissionAnswers(w stdhttp.ResponseWriter, r *stdhttp.Request, exam domain.DiagnosticExam) ([]domain.ExamAnswer, error) {
+	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
+
+	if isJSONContentType(r) {
+		var req examSubmitJSONRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			return nil, errors.New("invalid JSON exam submission")
+		}
+
+		byID := make(map[string]domain.ExamAnswer, len(req.Answers))
+		for _, a := range req.Answers {
+			qid := strings.TrimSpace(a.QuestionID)
+			if qid == "" {
+				continue
+			}
+			byID[qid] = a
+		}
+
+		answers := make([]domain.ExamAnswer, 0, len(exam.Questions))
+		for _, q := range exam.Questions {
+			ans, ok := byID[q.ID]
+			if !ok {
+				ans = domain.ExamAnswer{QuestionID: q.ID}
+			}
+			ans.QuestionID = q.ID
+			if ans.QuestionType == "" {
+				ans.QuestionType = q.EffectiveQuestionType()
+			}
+			if len(ans.SelectedOptions) > 0 {
+				cleaned := make([]string, 0, len(ans.SelectedOptions))
+				for _, opt := range ans.SelectedOptions {
+					if trimmed := strings.TrimSpace(opt); trimmed != "" {
+						cleaned = append(cleaned, trimmed)
+					}
+				}
+				ans.SelectedOptions = cleaned
+			}
+			ans.AudioTranscript = strings.TrimSpace(ans.AudioTranscript)
+			ans.AudioMimeType = strings.TrimSpace(ans.AudioMimeType)
+			ans.Answer = ans.EffectiveText()
+			answers = append(answers, ans)
+		}
+		return answers, nil
+	}
+
+	if err := r.ParseForm(); err != nil {
+		return nil, errors.New("invalid exam submission")
+	}
+
+	answers := make([]domain.ExamAnswer, 0, len(exam.Questions))
+	for _, q := range exam.Questions {
+		ansText := strings.TrimSpace(r.FormValue("answer_" + q.ID))
+		if note := strings.TrimSpace(r.FormValue("note_" + q.ID)); note != "" {
+			if ansText != "" {
+				ansText = ansText + "\n" + note
+			} else {
+				ansText = note
+			}
+		}
+
+		var selectedOptions []string
+		for _, rawOpt := range r.Form["choice_"+q.ID] {
+			if trimmed := strings.TrimSpace(rawOpt); trimmed != "" {
+				selectedOptions = append(selectedOptions, trimmed)
+			}
+		}
+
+		code := r.FormValue("code_" + q.ID)
+		if strings.TrimSpace(code) == "" {
+			code = ""
+		}
+
+		audioTranscript := strings.TrimSpace(r.FormValue("audio_transcript_" + q.ID))
+		var audioDuration int
+		if rawDur := strings.TrimSpace(r.FormValue("audio_duration_" + q.ID)); rawDur != "" {
+			if parsed, err := strconv.Atoi(rawDur); err == nil && parsed > 0 {
+				audioDuration = parsed
+			}
+		}
+		audioMime := strings.TrimSpace(r.FormValue("audio_mime_" + q.ID))
+
+		ans := domain.ExamAnswer{
+			QuestionID:        q.ID,
+			QuestionType:      q.EffectiveQuestionType(),
+			Answer:            ansText,
+			SelectedOptions:   selectedOptions,
+			Code:              code,
+			AudioTranscript:   audioTranscript,
+			AudioDurationSecs: audioDuration,
+			AudioMimeType:     audioMime,
+		}
+		ans.Answer = ans.EffectiveText()
+		answers = append(answers, ans)
+	}
+	return answers, nil
+}
+
 func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	jsonResp := wantsJSON(r)
 	examID := strings.TrimSpace(r.PathValue("id"))
 	exam, err := s.repo.GetExam(r.Context(), examID)
 	if err != nil {
 		if errors.Is(err, repo.ErrNotFound) {
+			if jsonResp {
+				writeExamJSONError(w, stdhttp.StatusNotFound, "diagnostic exam not found")
+				return
+			}
 			stdhttp.Error(w, "diagnostic exam not found", stdhttp.StatusNotFound)
 			return
 		}
 		slog.Error("get exam for submit", "exam_id", examID, "err", err)
+		if jsonResp {
+			writeExamJSONError(w, stdhttp.StatusInternalServerError, "failed to load diagnostic exam")
+			return
+		}
 		stdhttp.Error(w, "failed to load diagnostic exam", stdhttp.StatusInternalServerError)
 		return
 	}
 	if !s.requireOwner(w, r, exam.UserID) {
 		return
 	}
+	if !s.requireProfileOwner(w, r, exam.ProfileID) {
+		return
+	}
 
-	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
-	if err := r.ParseForm(); err != nil {
-		stdhttp.Error(w, "invalid exam submission", stdhttp.StatusBadRequest)
+	answers, err := parseExamSubmissionAnswers(w, r, exam)
+	if err != nil {
+		if jsonResp {
+			writeExamJSONError(w, stdhttp.StatusBadRequest, err.Error())
+			return
+		}
+		stdhttp.Error(w, err.Error(), stdhttp.StatusBadRequest)
 		return
 	}
 
 	claimed, err := s.repo.ClaimExamForGrading(r.Context(), exam.ID)
 	if err != nil {
 		slog.Error("claim exam for grading", "exam_id", exam.ID, "err", err)
+		if jsonResp {
+			writeExamJSONError(w, stdhttp.StatusInternalServerError, "failed to claim diagnostic exam")
+			return
+		}
 		stdhttp.Error(w, "failed to claim diagnostic exam", stdhttp.StatusInternalServerError)
 		return
 	}
 	if !claimed {
+		if jsonResp {
+			writeExamJSONError(w, stdhttp.StatusConflict, "diagnostic exam has already been submitted or graded")
+			return
+		}
 		stdhttp.Error(w, "diagnostic exam has already been submitted or graded", stdhttp.StatusConflict)
 		return
 	}
@@ -234,26 +619,14 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 		revertCtx, revertCancel := context.WithTimeout(context.Background(), persistTimeout)
 		_ = s.repo.RevertExamToPending(revertCtx, exam.ID)
 		revertCancel()
+		if jsonResp {
+			writeExamJSONError(w, stdhttp.StatusTooManyRequests, "server busy; please retry submitting shortly")
+			return
+		}
 		stdhttp.Error(w, "server busy; please retry submitting shortly", stdhttp.StatusTooManyRequests)
 		return
 	}
 	defer s.releaseJobSlot()
-
-	answers := make([]domain.ExamAnswer, 0, len(exam.Questions))
-	for _, q := range exam.Questions {
-		ans := strings.TrimSpace(r.FormValue("answer_" + q.ID))
-		if note := strings.TrimSpace(r.FormValue("note_" + q.ID)); note != "" {
-			if ans != "" {
-				ans = ans + "\n" + note
-			} else {
-				ans = note
-			}
-		}
-		answers = append(answers, domain.ExamAnswer{
-			QuestionID: q.ID,
-			Answer:     ans,
-		})
-	}
 
 	profile, _ := s.repo.GetProfile(r.Context(), exam.ProfileID)
 	submission := domain.ExamSubmission{
@@ -269,6 +642,10 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 		revertCtx, revertCancel := context.WithTimeout(context.Background(), persistTimeout)
 		_ = s.repo.RevertExamToPending(revertCtx, exam.ID)
 		revertCancel()
+		if jsonResp {
+			writeExamJSONError(w, stdhttp.StatusInternalServerError, "failed to grade diagnostic exam")
+			return
+		}
 		stdhttp.Error(w, "failed to grade diagnostic exam", stdhttp.StatusInternalServerError)
 		return
 	}
@@ -280,6 +657,10 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 	if err := s.repo.SaveExamResultAndMarkGraded(saveCtx, result); err != nil {
 		slog.Error("save exam result and mark graded", "exam_id", exam.ID, "err", err)
 		_ = s.repo.RevertExamToPending(saveCtx, exam.ID)
+		if jsonResp {
+			writeExamJSONError(w, stdhttp.StatusInternalServerError, "failed to save exam results")
+			return
+		}
 		stdhttp.Error(w, "failed to save exam results", stdhttp.StatusInternalServerError)
 		return
 	}
@@ -293,11 +674,58 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 		"used_fallback", usedFallback,
 	)
 
+	if jsonResp {
+		writeExamJSON(w, stdhttp.StatusOK, map[string]any{
+			"schema_version": domain.ExamSchemaVersion,
+			"exam_id":        exam.ID,
+			"result":         result,
+			"used_fallback":  usedFallback,
+		})
+		return
+	}
+
 	redirectURL := fmt.Sprintf("/exams/%s/results", exam.ID)
 	if usedFallback {
 		redirectURL += "?fallback=1"
 	}
 	stdhttp.Redirect(w, r, redirectURL, stdhttp.StatusSeeOther)
+}
+
+func (s *Server) handleGetExamResultsJSON(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	examID := strings.TrimSpace(r.PathValue("id"))
+	exam, err := s.repo.GetExam(r.Context(), examID)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			writeExamJSONError(w, stdhttp.StatusNotFound, "diagnostic exam not found")
+			return
+		}
+		slog.Error("get exam for results json", "exam_id", examID, "err", err)
+		writeExamJSONError(w, stdhttp.StatusInternalServerError, "failed to load diagnostic exam")
+		return
+	}
+	if !s.requireOwner(w, r, exam.UserID) {
+		return
+	}
+	if !s.requireProfileOwner(w, r, exam.ProfileID) {
+		return
+	}
+
+	result, err := s.repo.GetExamResult(r.Context(), examID)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			writeExamJSONError(w, stdhttp.StatusNotFound, "exam results not found")
+			return
+		}
+		slog.Error("get exam result json", "exam_id", examID, "err", err)
+		writeExamJSONError(w, stdhttp.StatusInternalServerError, "failed to load exam results")
+		return
+	}
+
+	writeExamJSON(w, stdhttp.StatusOK, map[string]any{
+		"schema_version": domain.ExamSchemaVersion,
+		"exam":           exam.ToPublicEnvelope(),
+		"result":         result,
+	})
 }
 
 func (s *Server) handleExamResultsPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {

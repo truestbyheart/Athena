@@ -389,6 +389,12 @@ func (r *Repo) SaveExam(ctx context.Context, exam domain.DiagnosticExam) error {
 		updatedAt = now
 	}
 
+	schemaVersion := strings.TrimSpace(exam.SchemaVersion)
+	if schemaVersion == "" {
+		schemaVersion = domain.ExamSchemaVersion
+	}
+	durationMins := domain.NormalizeExamDuration(exam.DurationMins)
+
 	questionsJSON, err := json.Marshal(exam.Questions)
 	if err != nil {
 		return fmt.Errorf("marshal questions for exam %s: %w", exam.ID, err)
@@ -396,12 +402,16 @@ func (r *Repo) SaveExam(ctx context.Context, exam domain.DiagnosticExam) error {
 
 	const q = `
 INSERT INTO diagnostic_exams (
-	id, profile_id, user_id, target_language, summary, questions_json, status, created_at, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+	id, schema_version, profile_id, user_id, target_language,
+	duration_mins, total_points, summary, questions_json, status, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET
+	schema_version  = excluded.schema_version,
 	profile_id      = excluded.profile_id,
 	user_id         = excluded.user_id,
 	target_language = excluded.target_language,
+	duration_mins   = excluded.duration_mins,
+	total_points    = excluded.total_points,
 	summary         = excluded.summary,
 	questions_json  = excluded.questions_json,
 	status          = excluded.status,
@@ -410,9 +420,12 @@ ON CONFLICT(id) DO UPDATE SET
 	if _, err := r.db.ExecContext(
 		ctx, q,
 		exam.ID,
+		schemaVersion,
 		exam.ProfileID,
 		exam.UserID,
 		exam.TargetLanguage,
+		durationMins,
+		exam.TotalPoints,
 		exam.Summary,
 		string(questionsJSON),
 		string(status),
@@ -427,7 +440,8 @@ ON CONFLICT(id) DO UPDATE SET
 // GetExam loads a DiagnosticExam by ID.
 func (r *Repo) GetExam(ctx context.Context, examID string) (domain.DiagnosticExam, error) {
 	const q = `
-SELECT id, profile_id, user_id, target_language, summary, questions_json, status, created_at, updated_at
+SELECT id, schema_version, profile_id, user_id, target_language,
+       duration_mins, total_points, summary, questions_json, status, created_at, updated_at
 FROM diagnostic_exams
 WHERE id = ?;
 `
@@ -440,9 +454,12 @@ WHERE id = ?;
 	)
 	if err := r.db.QueryRowContext(ctx, q, examID).Scan(
 		&exam.ID,
+		&exam.SchemaVersion,
 		&exam.ProfileID,
 		&exam.UserID,
 		&exam.TargetLanguage,
+		&exam.DurationMins,
+		&exam.TotalPoints,
 		&exam.Summary,
 		&questionsJSON,
 		&statusRaw,
