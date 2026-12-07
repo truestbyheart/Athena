@@ -45,7 +45,7 @@ func Load() (Config, error) {
 	cfg := Config{
 		Port:                     envOr("PORT", "8080"),
 		DBPath:                   envOr("DB_PATH", "./data/athena.db"),
-		WorkspaceRoot:            envOr("WORKSPACE_ROOT", "/tmp/workspaces"),
+		WorkspaceRoot:            envOr("WORKSPACE_ROOT", "/data/workspaces"),
 		SkillsGraphPath:          envOr("SKILLS_GRAPH_PATH", "./skills.json"),
 		RuntimeSkillsDir:         envOr("RUNTIME_SKILLS_DIR", "./runtime/skills"),
 		AGYBin:                   envOr("AGY_BIN", "agy"),

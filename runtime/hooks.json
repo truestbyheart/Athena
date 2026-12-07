@@ -1,5 +1,16 @@
 {
+  "runtime-session-start": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "./hooks/session-start-inject.sh",
+        "timeout": 5
+      }
+    ]
+  },
   "runtime-scope-guard": {
+    "enabled": true,
     "PreToolUse": [
       {
         "matcher": "write_file|edit_file",
@@ -13,7 +24,23 @@
       }
     ]
   },
+  "runtime-command-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/pre-command-guard.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
   "runtime-json-guard": {
+    "enabled": true,
     "PostToolUse": [
       {
         "matcher": "write_file|edit_file",
@@ -24,6 +51,16 @@
             "timeout": 10
           }
         ]
+      }
+    ]
+  },
+  "runtime-stop-artifact-gate": {
+    "enabled": true,
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./hooks/stop-artifact-gate.sh",
+        "timeout": 10
       }
     ]
   }

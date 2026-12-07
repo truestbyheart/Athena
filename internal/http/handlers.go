@@ -119,7 +119,7 @@ func (s *Server) runGenerationJobWithExam(jobID, pathID string, profile domain.S
 	bgCtx, cancel := s.newBackgroundContext()
 	defer cancel()
 
-	gaps, lp, usedFallback, err := s.runner.GeneratePathWithExam(bgCtx, profile.ID, jobID, profile, s.graph, examResult)
+	gaps, lp, usedFallback, err := s.runner.GeneratePathWithExam(bgCtx, siloOwnerID(profile), jobID, profile, s.graph, examResult)
 	if err != nil {
 		slog.Error("generate path failed", "job_id", jobID, "err", err)
 		if s.broker != nil {
@@ -668,10 +668,12 @@ func (s *Server) handleLogFriction(w stdhttp.ResponseWriter, r *stdhttp.Request)
 	}
 
 	targetLang := ""
+	siloUser := lp.ProfileID
 	if profile, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
 		targetLang = profile.TargetLanguage
+		siloUser = siloOwnerID(profile)
 	}
-	hint, _, err := s.runner.UnblockFrictionForLanguage(r.Context(), lp.ProfileID, targetLang, step, blocker)
+	hint, _, err := s.runner.UnblockFrictionForLanguage(r.Context(), siloUser, targetLang, step, blocker)
 	if err != nil {
 		slog.Error("unblock friction failed", "path_id", pathID, "step_id", stepID, "err", err)
 		stdhttp.Error(w, "failed to generate unblock hint", stdhttp.StatusInternalServerError)
@@ -861,4 +863,11 @@ func findStepByID(steps []domain.LearningStep, stepID string) (domain.LearningSt
 		}
 	}
 	return domain.LearningStep{}, false
+}
+
+func siloOwnerID(profile domain.SkillProfile) string {
+	if uid := strings.TrimSpace(profile.UserID); uid != "" {
+		return uid
+	}
+	return strings.TrimSpace(profile.ID)
 }

@@ -1,29 +1,76 @@
 #!/usr/bin/env bash
-# PreToolUse guard for Athena's isolated agy runtime workspace.
-# Blocks writes/edits targeting read-only directories (input/, .agents/, .gemini/)
-# or path traversal outside the session workspace.
+# PreToolUse guard for Athena's agy runtime workspace (write_file|edit_file).
+# Parses Antigravity's camelCase stdin payload (.toolCall.args.Path, .cwd) and
+# returns {"decision":"allow"|"deny","reason":"..."} on stdout.
 set -euo pipefail
 
-PAYLOAD="$(cat || true)"
-if [ -z "$PAYLOAD" ]; then
+allow() {
+  printf '{"decision":"allow"}\n'
   exit 0
+}
+
+deny() {
+  local reason="$1"
+  if command -v jq >/dev/null 2>&1; then
+    jq -nc --arg r "$reason" '{"decision":"deny","reason":$r}'
+  else
+    printf '{"decision":"deny","reason":"BLOCKED by runtime-scope-guard"}\n'
+  fi
+  exit 0
+}
+
+PAYLOAD="$(cat || true)"
+if [ -z "$PAYLOAD" ] || ! command -v jq >/dev/null 2>&1; then
+  allow
 fi
 
-TARGET_PATH=""
-if command -v jq >/dev/null 2>&1; then
-  TARGET_PATH="$(printf '%s' "$PAYLOAD" | jq -r '.tool_input.Path // .tool_input.path // .parameters.Path // .parameters.path // ""' 2>/dev/null || true)"
-fi
+TARGET_PATH="$(printf '%s' "$PAYLOAD" | jq -r '.toolCall.args.Path // .toolCall.args.path // .tool_input.Path // .tool_input.path // .parameters.Path // .parameters.path // ""' 2>/dev/null || true)"
+CWD="$(printf '%s' "$PAYLOAD" | jq -r '.cwd // ""' 2>/dev/null || true)"
 
 if [ -z "$TARGET_PATH" ]; then
-  exit 0
+  allow
 fi
 
-# Block parent-directory traversal or protected runtime directories
+# Block any parent-directory traversal immediately.
 case "$TARGET_PATH" in
-  *".."*|*"/.agents/"*|".agents/"*|*"/.gemini/"*|".gemini/"*|*"/input/"*|"input/"*|*"/AGENTS.md"|"AGENTS.md")
-    echo "BLOCKED by runtime-scope-guard: writes are only permitted under ./output/ (attempted: $TARGET_PATH)" >&2
-    exit 2
+  *".."*)
+    deny "BLOCKED by runtime-scope-guard: path traversal is forbidden (attempted: $TARGET_PATH)"
     ;;
 esac
 
-exit 0
+# Normalize absolute path inside CWD to a relative path; block absolute paths outside CWD.
+REL_PATH="$TARGET_PATH"
+if [[ "$TARGET_PATH" == /* ]]; then
+  if [ -n "$CWD" ]; then
+    CLEAN_CWD="${CWD%/}"
+    if [[ "$TARGET_PATH" == "$CLEAN_CWD"/* ]]; then
+      REL_PATH="${TARGET_PATH#"$CLEAN_CWD"/}"
+    else
+      deny "BLOCKED by runtime-scope-guard: writes outside the active language silo are forbidden (attempted: $TARGET_PATH)"
+    fi
+  else
+    deny "BLOCKED by runtime-scope-guard: absolute path outside workspace is forbidden (attempted: $TARGET_PATH)"
+  fi
+fi
+
+# Strip leading ./ if present.
+while [[ "$REL_PATH" == ./* ]]; do
+  REL_PATH="${REL_PATH#./}"
+done
+
+# Block protected runtime directories and constitution files.
+case "$REL_PATH" in
+  ".agents"|".agents/"*|*"/.agents/"*|".gemini"|".gemini/"*|*"/.gemini/"*|"input"|"input/"*|*"/input/"*|"exams"|"exams/"*|*"/exams/"*|"AGENTS.md"|*"/AGENTS.md"|"GEMINI.md"|*"/GEMINI.md")
+    deny "BLOCKED by runtime-scope-guard: protected path is read-only (attempted: $TARGET_PATH)"
+    ;;
+esac
+
+# Allow writes ONLY under output/ or reports/.
+case "$REL_PATH" in
+  "output/"*|"reports/"*)
+    allow
+    ;;
+  *)
+    deny "BLOCKED by runtime-scope-guard: writes are only permitted under ./output/ or ./reports/ (attempted: $TARGET_PATH)"
+    ;;
+esac

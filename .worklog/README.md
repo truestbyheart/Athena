@@ -166,22 +166,15 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** tagged `Decision: D11`
 
 ### D12. Official-docs Knowledge Base built on `agy` CLI + SQLite FTS5
-
-- **When:** day 2
-- **Area:** knowledge base / agent runtime
-- **Context:** Manual `target_docs` copy-paste cannot keep exams, learning paths, and blocker hints grounded in version-accurate official language documentation.
-- **Options considered:** (1) External vector DB + ad-hoc HTML scraper; (2) Hybrid Go fetcher (`github_md`/`llms_txt`/`sitemap_html`) + headless `agy` CLI `kb-distiller` skill emitting `kb_chunks.json` into pure-Go SQLite FTS5 with deterministic Markdown-chunker fallback.
-- **Choice:** Hybrid Go fetch + `agy` CLI distillation into SQLite FTS5 (`KBSource`, `KBChunk`, `KBChunkBatch`), staged as `@input/kb_context.md` for downstream skills.
-- **Why:** Zero extra infra, reuses `agy` workspace/hooks/SSE/repair loop, cites canonical official doc URLs, and degrades cleanly offline.
+- **When:** day 2 | **Area:** knowledge base / agent runtime
+- **Choice:** Hybrid Go fetcher (`github_md`/`llms_txt`/`sitemap_html`) + `agy` `kb-distiller` into SQLite FTS5 (`KBSource`, `KBChunk`), staged as `@input/kb_context.md`.
+- **Why:** Zero extra infra, reuses `agy` workspace/hooks/SSE/repair loop, cites official doc URLs, and degrades cleanly offline.
 - **Commits:** tagged `Decision: D12`
 
 ### D13. Exam-style v3 assessment (up to 90 min, MCQ/coding/audio) & frontend-agnostic JSON API
-
-- **When:** day 2
-- **Area:** assessment / UI / API contract
-- **Context:** Needed rich developer experience profiling (per-language duration + years), up-to-90-min exams with MCQ, coding, and audio responses, and a frontend-agnostic JSON contract from `agy` CLI.
-- **Choice:** Extended `SkillProfile` (`LanguageExperience`, `ExperienceYears`, `ExamDurationMins`) and `DiagnosticExam` (`QuestionType`, `ExamChoice`, `QuestionRenderHints`, `ExamPublicEnvelope` stripping rubrics) with browser `MediaRecorder` + editable transcript audio capture.
-- **Why:** Any frontend can render exams directly from JSON without HTML coupling, while Athena's `templ`+HTMX UI delivers a distraction-free timed exam experience.
+- **When:** day 2 | **Area:** assessment / UI / API contract
+- **Choice:** Extended `SkillProfile` (`LanguageExperience`, `ExperienceYears`, `ExamDurationMins`) and `DiagnosticExam` (`QuestionType`, `ExamChoice`, `QuestionRenderHints`, `ExamPublicEnvelope`) with browser `MediaRecorder` audio capture.
+- **Why:** Frontend-agnostic JSON contract while Athena's `templ`+HTMX UI delivers a distraction-free timed exam experience.
 - **Commits:** tagged `Decision: D13`
 
 ### D14. Crisp Slate Certification Runner UI (Stitch) & `/kb` Knowledge Ground
@@ -195,3 +188,9 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Replaced custom session token with stdlib RFC 7519 HS256 JWT (`internal/auth/jwt.go`) accepted via `HttpOnly` `athena_session` cookie or `Authorization: Bearer <jwt>`, guarded `/` and all page + `/api/*` routes with `requireAuth`/`guestOnly`, and added `hx-boost="true"` + 401 `HX-Redirect`/client guard.
 - **Why:** Zero third-party deps, prevents unauthenticated access to pages/APIs (redirecting `/` → `/login` with safe `next` return), and supports both browser sessions and Bearer-authenticated API clients.
 - **Commits:** tagged `Decision: D15`
+
+### D16. Persistent per-language silos, enforced Go harness & fixed mechanical runtime hooks
+- **When:** day 3 | **Area:** agent runtime / persistence / guardrails
+- **Choice:** Moved `WORKSPACE_ROOT` from ephemeral `/tmp/workspaces` (`tmpfs`) to persistent `/data/workspaces/<user>/<lang>/` (with `/home/athena/.gemini` volume), added `language_tracks`/`concept_mastery`/`memory_entries` (FTS5) in pure-Go SQLite, routed all `Runner` ops through a serialized `openTurn`/`execInSilo`/`commitTurn` harness with `--conversation` resume + rotation, fixed runtime hooks to Antigravity's camelCase JSON contract (`SessionStart`, `PreToolUse`, `PostToolUse`, `Stop`), and added `progress-tracker`, `path-recalibrator`, and `silo-compactor` skills.
+- **Why:** Eliminates per-request cold starts and token waste, mechanically enforces runtime guardrails, and tracks longitudinal developer ratings per target language without external vector DBs or CGO.
+- **Commits:** tagged `Decision: D16`

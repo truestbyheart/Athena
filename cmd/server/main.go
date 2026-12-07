@@ -58,6 +58,10 @@ func run() error {
 	runner.Effort = cfg.AGYEffort
 	runner.Mode = cfg.AGYMode
 	runner.KB = dbRepo
+	runner.Silo = dbRepo
+	if rootErr := agent.EnsureGlobalRuntimeRoot(cfg.WorkspaceRoot, cfg.RuntimeSkillsDir); rootErr != nil {
+		slog.Warn("ensure global runtime root failed", "workspace_root", cfg.WorkspaceRoot, "err", rootErr)
+	}
 	appServer := athenahttp.NewServer(dbRepo, graph, runner, broker, cfg.AGYBin)
 	authMgr := &auth.Manager{
 		ClientID:           cfg.GoogleClientID,

@@ -352,7 +352,7 @@ func (s *Server) runExamGenerationJob(jobID, examID string, profile domain.Skill
 	bgCtx, cancel := s.newBackgroundContext()
 	defer cancel()
 
-	exam, usedFallback, err := s.runner.GenerateExam(bgCtx, profile.ID, jobID, profile, s.graph)
+	exam, usedFallback, err := s.runner.GenerateExam(bgCtx, siloOwnerID(profile), jobID, profile, s.graph)
 	if err != nil {
 		slog.Error("generate diagnostic exam failed", "job_id", jobID, "exam_id", examID, "err", err)
 		if s.broker != nil {
@@ -734,7 +734,7 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 	}
 
 	jobID := newID("grade")
-	result, usedFallback, err := s.runner.GradeExam(r.Context(), exam.ProfileID, jobID, profile, exam, submission)
+	result, usedFallback, err := s.runner.GradeExam(r.Context(), siloOwnerID(profile), jobID, profile, exam, submission)
 	if err != nil {
 		slog.Error("grade exam failed", "exam_id", exam.ID, "err", err)
 		revertCtx, revertCancel := context.WithTimeout(context.Background(), persistTimeout)

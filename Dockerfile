@@ -32,14 +32,14 @@ RUN apt-get update \
 # Create non-root user and runtime directories
 RUN groupadd --gid 10001 athena \
     && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin athena \
-    && mkdir -p /app /data /tmp/workspaces \
-    && chown -R athena:athena /app /data /tmp/workspaces
+    && mkdir -p /app /data /data/workspaces /home/athena/.gemini \
+    && chown -R athena:athena /app /data /data/workspaces /home/athena/.gemini
 
 WORKDIR /app
 
 ENV PORT=8080 \
     DB_PATH=/data/athena.db \
-    WORKSPACE_ROOT=/tmp/workspaces \
+    WORKSPACE_ROOT=/data/workspaces \
     SKILLS_GRAPH_PATH=/app/skills.json \
     RUNTIME_SKILLS_DIR=/app/runtime/skills \
     AGY_BIN=agy \

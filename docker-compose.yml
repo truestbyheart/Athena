@@ -23,9 +23,9 @@ services:
       LOG_FORMAT: "${LOG_FORMAT:-text}"
     volumes:
       - athena_data:/data
-    tmpfs:
-      - /tmp/workspaces:rw,nosuid,size=512m
+      - athena_agy_state:/home/athena/.gemini
     restart: unless-stopped
 
 volumes:
   athena_data:
+  athena_agy_state:

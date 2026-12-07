@@ -195,6 +195,78 @@ CREATE TRIGGER IF NOT EXISTS kb_chunks_au AFTER UPDATE ON kb_chunks BEGIN
 	INSERT INTO kb_chunks_fts(rowid, heading_path, concept_slug, summary_md, core_apis_json, idioms_json, gotchas_json, kata_hook)
 	VALUES (new.seq, new.heading_path, new.concept_slug, new.summary_md, new.core_apis_json, new.idioms_json, new.gotchas_json, new.kata_hook);
 END;
+
+CREATE TABLE IF NOT EXISTS language_tracks (
+	user_id TEXT NOT NULL,
+	target_language TEXT NOT NULL,
+	workspace_dir TEXT NOT NULL DEFAULT '',
+	conversation_id TEXT NOT NULL DEFAULT '',
+	turn_count INTEGER NOT NULL DEFAULT 0,
+	overall_rating INTEGER NOT NULL DEFAULT 0,
+	silo_digest TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL,
+	PRIMARY KEY (user_id, target_language)
+);
+
+CREATE TABLE IF NOT EXISTS concept_mastery (
+	user_id TEXT NOT NULL,
+	target_language TEXT NOT NULL,
+	concept_slug TEXT NOT NULL,
+	rating INTEGER NOT NULL DEFAULT 0,
+	status TEXT NOT NULL DEFAULT 'learn',
+	attempts INTEGER NOT NULL DEFAULT 0,
+	friction_count INTEGER NOT NULL DEFAULT 0,
+	last_seen_at TEXT NOT NULL,
+	PRIMARY KEY (user_id, target_language, concept_slug)
+);
+
+CREATE INDEX IF NOT EXISTS idx_concept_mastery_track
+	ON concept_mastery(user_id, target_language, rating);
+
+CREATE TABLE IF NOT EXISTS memory_entries (
+	seq INTEGER PRIMARY KEY AUTOINCREMENT,
+	id TEXT NOT NULL UNIQUE,
+	user_id TEXT NOT NULL,
+	target_language TEXT NOT NULL,
+	kind TEXT NOT NULL,
+	concept_slug TEXT NOT NULL DEFAULT '',
+	title TEXT NOT NULL DEFAULT '',
+	summary TEXT NOT NULL,
+	rating_delta INTEGER NOT NULL DEFAULT 0,
+	embedding BLOB,
+	created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_memory_entries_track
+	ON memory_entries(user_id, target_language, created_at);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS memory_entries_fts USING fts5(
+	concept_slug,
+	title,
+	summary,
+	kind,
+	content='memory_entries',
+	content_rowid='seq',
+	tokenize='unicode61'
+);
+
+CREATE TRIGGER IF NOT EXISTS memory_entries_ai AFTER INSERT ON memory_entries BEGIN
+	INSERT INTO memory_entries_fts(rowid, concept_slug, title, summary, kind)
+	VALUES (new.seq, new.concept_slug, new.title, new.summary, new.kind);
+END;
+
+CREATE TRIGGER IF NOT EXISTS memory_entries_ad AFTER DELETE ON memory_entries BEGIN
+	INSERT INTO memory_entries_fts(memory_entries_fts, rowid, concept_slug, title, summary, kind)
+	VALUES ('delete', old.seq, old.concept_slug, old.title, old.summary, old.kind);
+END;
+
+CREATE TRIGGER IF NOT EXISTS memory_entries_au AFTER UPDATE ON memory_entries BEGIN
+	INSERT INTO memory_entries_fts(memory_entries_fts, rowid, concept_slug, title, summary, kind)
+	VALUES ('delete', old.seq, old.concept_slug, old.title, old.summary, old.kind);
+	INSERT INTO memory_entries_fts(rowid, concept_slug, title, summary, kind)
+	VALUES (new.seq, new.concept_slug, new.title, new.summary, new.kind);
+END;
 `
 
 var profileColumnMigrations = []string{

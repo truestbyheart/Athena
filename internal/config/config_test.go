@@ -24,8 +24,8 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.DBPath != "./data/athena.db" {
 		t.Errorf("DBPath = %q, want ./data/athena.db", cfg.DBPath)
 	}
-	if cfg.WorkspaceRoot != "/tmp/workspaces" {
-		t.Errorf("WorkspaceRoot = %q, want /tmp/workspaces", cfg.WorkspaceRoot)
+	if cfg.WorkspaceRoot != "/data/workspaces" {
+		t.Errorf("WorkspaceRoot = %q, want /data/workspaces", cfg.WorkspaceRoot)
 	}
 	if cfg.RuntimeSkillsDir != "./runtime/skills" {
 		t.Errorf("RuntimeSkillsDir = %q, want ./runtime/skills", cfg.RuntimeSkillsDir)
