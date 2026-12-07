@@ -1,6 +1,7 @@
 package http_test
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	stdhttp "net/http"
@@ -8,6 +9,9 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
+
+	"athena/internal/domain"
 )
 
 func TestJWTRouteGuardsAndFrontendRedirects(t *testing.T) {
@@ -156,5 +160,120 @@ func TestJWTRouteGuardsAndFrontendRedirects(t *testing.T) {
 	_ = nextFormResp.Body.Close()
 	if nextFormResp.StatusCode != stdhttp.StatusSeeOther || nextFormResp.Header.Get("Location") != "/kb" {
 		t.Fatalf("POST /auth/demo next=/kb: status=%d location=%q, want 303 /kb", nextFormResp.StatusCode, nextFormResp.Header.Get("Location"))
+	}
+}
+
+func TestDashboardHubAndSixtyPctTimeoutRetakeRules(t *testing.T) {
+	env := newTestEnv(t, "nonexistent-agy-binary-xyz")
+	ctx := context.Background()
+	now := time.Now().UTC()
+
+	profile := domain.SkillProfile{
+		ID:               "prof-php-1",
+		UserID:           env.userID,
+		CurrentStack:     []string{"Python"},
+		Experience:       "Mid-Level Engineer (2-5 yrs)",
+		TargetLanguage:   "PHP",
+		TargetGoal:       "Build Laravel APIs",
+		ExamDurationMins: 60,
+		CreatedAt:        now,
+		UpdatedAt:        now,
+	}
+	if err := env.repo.SaveProfile(ctx, profile); err != nil {
+		t.Fatalf("SaveProfile: %v", err)
+	}
+
+	opts := []domain.ExamChoice{
+		{ID: "a", Text: "Option A"},
+		{ID: "b", Text: "Option B"},
+	}
+	makeExam := func(id string) domain.DiagnosticExam {
+		return domain.DiagnosticExam{
+			ID:             id,
+			SchemaVersion:  domain.ExamSchemaVersion,
+			ProfileID:      profile.ID,
+			UserID:         env.userID,
+			TargetLanguage: "PHP",
+			DurationMins:   60,
+			Status:         domain.ExamStatusPending,
+			CreatedAt:      now,
+			UpdatedAt:      now,
+			Questions: []domain.ExamQuestion{
+				{ID: "q1", Category: domain.ExamCategoryGeneral, QuestionType: domain.QuestionTypeMultipleChoice, Concept: "Composer", Prompt: "Q1", Choices: opts, Rubric: "composer"},
+				{ID: "q2", Category: domain.ExamCategoryGeneral, QuestionType: domain.QuestionTypeMultipleChoice, Concept: "Traits", Prompt: "Q2", Choices: opts, Rubric: "traits"},
+				{ID: "q3", Category: domain.ExamCategoryGeneral, QuestionType: domain.QuestionTypeMultipleChoice, Concept: "Namespaces", Prompt: "Q3", Choices: opts, Rubric: "namespaces"},
+				{ID: "q4", Category: domain.ExamCategoryGeneral, QuestionType: domain.QuestionTypeMultipleChoice, Concept: "PDO", Prompt: "Q4", Choices: opts, Rubric: "pdo"},
+				{ID: "q5", Category: domain.ExamCategoryGeneral, QuestionType: domain.QuestionTypeMultipleChoice, Concept: "Typed Props", Prompt: "Q5", Choices: opts, Rubric: "typed"},
+			},
+		}
+	}
+
+	// 1. Pending PHP exam shows up as "Learn PHP" card on Dashboard Hub (GET /).
+	examLow := makeExam("exam-php-low")
+	if err := env.repo.SaveExam(ctx, examLow); err != nil {
+		t.Fatalf("SaveExam(low): %v", err)
+	}
+	hubRec := httptest.NewRecorder()
+	env.doAuth(hubRec, httptest.NewRequest(stdhttp.MethodGet, "/", nil))
+	if hubRec.Code != stdhttp.StatusOK {
+		t.Fatalf("GET / Dashboard Hub status=%d, want 200", hubRec.Code)
+	}
+	hubBody := hubRec.Body.String()
+	for _, want := range []string{"Learn PHP", "/exams/exam-php-low", "60 min"} {
+		if !strings.Contains(hubBody, want) {
+			t.Errorf("Dashboard Hub missing %q", want)
+		}
+	}
+
+	// 2. Answering only 2/5 (40% <= 60%) marks exam as failed and requires retake.
+	lowForm := url.Values{"choice_q1": {"a"}, "choice_q2": {"b"}}
+	lowReq := httptest.NewRequest(stdhttp.MethodPost, "/api/exams/exam-php-low/submit", strings.NewReader(lowForm.Encode()))
+	lowReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	lowRec := httptest.NewRecorder()
+	env.doAuth(lowRec, lowReq)
+	if lowRec.Code != stdhttp.StatusSeeOther {
+		t.Fatalf("submit low answered: status=%d, want 303", lowRec.Code)
+	}
+	reloadedLow, err := env.repo.GetExam(ctx, "exam-php-low")
+	if err != nil {
+		t.Fatalf("GetExam(low): %v", err)
+	}
+	if reloadedLow.Status != domain.ExamStatusFailed {
+		t.Fatalf("expected status=failed for 40%% answered, got %q", reloadedLow.Status)
+	}
+
+	// Results page must display Retake 60-Min Exam CTA.
+	resRec := httptest.NewRecorder()
+	env.doAuth(resRec, httptest.NewRequest(stdhttp.MethodGet, "/exams/exam-php-low/results", nil))
+	if resRec.Code != stdhttp.StatusOK || !strings.Contains(resRec.Body.String(), "Retake 60-Min Exam") {
+		t.Fatalf("expected Retake 60-Min Exam on failed results page, status=%d", resRec.Code)
+	}
+
+	// 3. POST /api/exams/{id}/retake clones a fresh pending 60-min exam and redirects to /exams/{newID}.
+	retakeRec := httptest.NewRecorder()
+	env.doAuth(retakeRec, httptest.NewRequest(stdhttp.MethodPost, "/api/exams/exam-php-low/retake", nil))
+	if retakeRec.Code != stdhttp.StatusSeeOther || !strings.HasPrefix(retakeRec.Header().Get("Location"), "/exams/exam-") {
+		t.Fatalf("retake: status=%d location=%q", retakeRec.Code, retakeRec.Header().Get("Location"))
+	}
+	retakeID := strings.TrimPrefix(retakeRec.Header().Get("Location"), "/exams/")
+
+	// 4. Submitting with timed_out=true marks exam as incomplete even if all questions answered.
+	toForm := url.Values{
+		"timed_out": {"true"},
+		"choice_q1": {"a"}, "choice_q2": {"a"}, "choice_q3": {"a"}, "choice_q4": {"a"}, "choice_q5": {"a"},
+	}
+	toReq := httptest.NewRequest(stdhttp.MethodPost, "/api/exams/"+retakeID+"/submit", strings.NewReader(toForm.Encode()))
+	toReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	toRec := httptest.NewRecorder()
+	env.doAuth(toRec, toReq)
+	if toRec.Code != stdhttp.StatusSeeOther {
+		t.Fatalf("submit timed_out: status=%d, want 303", toRec.Code)
+	}
+	reloadedTO, err := env.repo.GetExam(ctx, retakeID)
+	if err != nil {
+		t.Fatalf("GetExam(retake): %v", err)
+	}
+	if reloadedTO.Status != domain.ExamStatusIncomplete {
+		t.Fatalf("expected status=incomplete on timed_out=true, got %q", reloadedTO.Status)
 	}
 }

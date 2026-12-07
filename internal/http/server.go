@@ -143,6 +143,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /api/exams/generate", s.requireAuth(s.handleGenerateExam))
 	s.mux.HandleFunc("GET /api/exams/{id}", s.requireAuth(s.handleGetExamJSON))
 	s.mux.HandleFunc("POST /api/exams/{id}/submit", s.requireAuth(s.handleSubmitExam))
+	s.mux.HandleFunc("POST /api/exams/{id}/retake", s.requireAuth(s.handleRetakeExam))
 	s.mux.HandleFunc("GET /api/exams/{id}/results", s.requireAuth(s.handleGetExamResultsJSON))
 	s.mux.HandleFunc("POST /api/exams/{id}/plan", s.requireAuth(s.handleGeneratePlanFromExam))
 	s.mux.HandleFunc("POST /api/paths/generate", s.requireAuth(s.handleGeneratePath))

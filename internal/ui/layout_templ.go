@@ -157,85 +157,96 @@ func StitchTopNav(user *domain.User, activeTab string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if activeTab == "onboarding" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<a href=\"/?new=1\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">quiz</span> <span>New Path</span></a> ")
+			if activeTab == "dashboard" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<a href=\"/\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">dashboard</span> <span>Dashboard</span></a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<a href=\"/?new=1\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">quiz</span> <span>New Path</span></a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<a href=\"/\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">dashboard</span> <span>Dashboard</span></a> ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			if activeTab == "onboarding" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<a href=\"/?new=1\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">quiz</span> <span>New Path</span></a> ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			} else {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<a href=\"/?new=1\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">quiz</span> <span>New Path</span></a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
 			if activeTab == "kb" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<a href=\"/kb\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">menu_book</span> <span>Knowledge Base</span></a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<a href=\"/kb\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">menu_book</span> <span>Knowledge Base</span></a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<a href=\"/kb\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">menu_book</span> <span>Knowledge Base</span></a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<a href=\"/kb\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">menu_book</span> <span>Knowledge Base</span></a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</nav>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</nav>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</div><div class=\"flex items-center gap-3\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</div><div class=\"flex items-center gap-3\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if user != nil {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<div class=\"flex items-center gap-2 rounded-full border border-outline-variant/70 bg-surface-container-low/70 px-3 py-1\"><span class=\"h-2 w-2 rounded-full bg-secondary\"></span> <span class=\"text-xs font-semibold text-on-surface\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<div class=\"flex items-center gap-2 rounded-full border border-outline-variant/70 bg-surface-container-low/70 px-3 py-1\"><span class=\"h-2 w-2 rounded-full bg-secondary\"></span> <span class=\"text-xs font-semibold text-on-surface\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var7 string
 			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(user.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 180, Col: 69}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 191, Col: 69}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</span> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if user.Email != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<span class=\"hidden sm:inline font-mono text-[11px] text-on-surface-variant\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<span class=\"hidden sm:inline font-mono text-[11px] text-on-surface-variant\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var8 string
 				templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(user.Email)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 182, Col: 96}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 193, Col: 96}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</span>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</span>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "</div><form method=\"POST\" action=\"/auth/logout\" hx-boost=\"false\" class=\"inline\"><button type=\"submit\" class=\"rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors\">Sign Out</button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</div><form method=\"POST\" action=\"/auth/logout\" hx-boost=\"false\" class=\"inline\"><button type=\"submit\" class=\"rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors\">Sign Out</button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<a href=\"/login\" class=\"rounded-lg bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary hover:bg-primary transition-colors\">Sign In</a>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<a href=\"/login\" class=\"rounded-lg bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary hover:bg-primary transition-colors\">Sign In</a>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</div></div></header>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</div></div></header>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -260,7 +271,7 @@ func AthenaCrestSVG() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<span class=\"material-symbols-outlined text-on-primary text-[20px]\" aria-hidden=\"true\">school</span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<span class=\"material-symbols-outlined text-on-primary text-[20px]\" aria-hidden=\"true\">school</span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -347,7 +358,7 @@ func LayoutWithUser(title string, user *domain.User) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<main class=\"flex-1 w-full max-w-7xl mx-auto px-6 py-8\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<main class=\"flex-1 w-full max-w-7xl mx-auto px-6 py-8\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -355,7 +366,7 @@ func LayoutWithUser(title string, user *domain.User) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</main>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</main>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

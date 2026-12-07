@@ -921,20 +921,25 @@ templ ExamReadyBanner(examID string) {
 				<p class="mt-0.5 text-xs text-on-surface-variant">Answer a focused set of conceptual, coding, and algorithmic questions so Athena skips what you already know.</p>
 			</div>
 		</div>
-		<a
-			id="auto-redirect-exam-link"
-			href={ templ.SafeURL(fmt.Sprintf("/exams/%s", examID)) }
-			class="inline-flex items-center gap-1.5 rounded-lg bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary shadow-sm hover:bg-primary transition-colors"
-		>
-			<span>Start Diagnostic Exam</span>
-			<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
-		</a>
+		<div class="flex flex-wrap items-center gap-2">
+			<a
+				id="auto-redirect-hub-link"
+				href="/"
+				class="inline-flex items-center gap-1.5 rounded-lg bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary shadow-sm hover:bg-primary transition-colors"
+			>
+				<span>Go to Dashboard</span>
+				<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+			</a>
+			<a
+				href={ templ.SafeURL(fmt.Sprintf("/exams/%s", examID)) }
+				class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-low transition-colors"
+			>
+				<span>Start Diagnostic Exam</span>
+			</a>
+		</div>
 		<script>
 			(function () {
-				var link = document.getElementById("auto-redirect-exam-link");
-				if (link && link.getAttribute("href")) {
-					window.location.assign(link.getAttribute("href"));
-				}
+				window.location.assign("/");
 			})();
 		</script>
 	</div>

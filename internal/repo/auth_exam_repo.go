@@ -287,9 +287,18 @@ WHERE id = ? AND status = ?;
 
 // SaveExamResultAndMarkGraded persists the ExamResult and marks the exam graded
 // atomically within a single SQLite transaction.
-func (r *Repo) SaveExamResultAndMarkGraded(ctx context.Context, result domain.ExamResult) (retErr error) {
+func (r *Repo) SaveExamResultAndMarkGraded(ctx context.Context, result domain.ExamResult) error {
+	return r.SaveExamResultAndSetStatus(ctx, result, domain.ExamStatusGraded)
+}
+
+// SaveExamResultAndSetStatus persists the ExamResult and sets diagnostic_exams.status
+// (graded, incomplete, or failed) atomically within a single SQLite transaction.
+func (r *Repo) SaveExamResultAndSetStatus(ctx context.Context, result domain.ExamResult, finalStatus domain.ExamStatus) (retErr error) {
 	if strings.TrimSpace(result.ExamID) == "" {
 		return fmt.Errorf("save exam result: exam_id is required")
+	}
+	if finalStatus == "" {
+		finalStatus = domain.ExamStatusGraded
 	}
 	if err := result.Validate(); err != nil {
 		return fmt.Errorf("save exam result %s: %w", result.ExamID, err)
@@ -377,8 +386,8 @@ ON CONFLICT(exam_id) DO UPDATE SET
 	}
 
 	const statusQ = `UPDATE diagnostic_exams SET status = ?, updated_at = ? WHERE id = ?;`
-	if _, err := tx.ExecContext(ctx, statusQ, string(domain.ExamStatusGraded), formatTime(gradedAt), result.ExamID); err != nil {
-		return fmt.Errorf("mark exam %s graded: %w", result.ExamID, err)
+	if _, err := tx.ExecContext(ctx, statusQ, string(finalStatus), formatTime(gradedAt), result.ExamID); err != nil {
+		return fmt.Errorf("mark exam %s %s: %w", result.ExamID, finalStatus, err)
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -733,9 +742,199 @@ func scanUser(s rowScanner) (domain.User, error) {
 	return u, nil
 }
 
+// ListTracksByUser builds a deduplicated list of TargetLanguageTracks for userID
+// (one per target language, e.g. "PHP", "Go", ordered most recently updated first)
+// combining each profile with its latest diagnostic exam, exam score, and learning path.
+func (r *Repo) ListTracksByUser(ctx context.Context, userID string) (tracks []domain.TargetLanguageTrack, retErr error) {
+	const profQ = `
+SELECT id, target_language, target_goal, updated_at
+FROM profiles
+WHERE user_id = ?
+ORDER BY updated_at DESC, id ASC;
+`
+	rows, err := r.db.QueryContext(ctx, profQ, userID)
+	if err != nil {
+		return nil, fmt.Errorf("list profiles for tracks %s: %w", userID, err)
+	}
+	defer func() {
+		if closeErr := rows.Close(); closeErr != nil && retErr == nil {
+			retErr = fmt.Errorf("close track profiles rows: %w", closeErr)
+		}
+	}()
+
+	type profRow struct {
+		id             string
+		targetLanguage string
+		targetGoal     string
+		updatedAt      time.Time
+	}
+	var profs []profRow
+	for rows.Next() {
+		var (
+			p          profRow
+			updatedRaw string
+		)
+		if err := rows.Scan(&p.id, &p.targetLanguage, &p.targetGoal, &updatedRaw); err != nil {
+			return nil, fmt.Errorf("scan profile track: %w", err)
+		}
+		if t, err := parseTime(updatedRaw); err == nil {
+			p.updatedAt = t
+		}
+		profs = append(profs, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate profile tracks: %w", err)
+	}
+
+	paths, err := r.ListPathsByUser(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("list paths for tracks %s: %w", userID, err)
+	}
+	pathByProfile := make(map[string]domain.LearningPath, len(paths))
+	for _, lp := range paths {
+		if _, exists := pathByProfile[lp.ProfileID]; !exists {
+			pathByProfile[lp.ProfileID] = lp
+		}
+	}
+
+	const examQ = `
+SELECT e.id, e.profile_id, e.target_language, e.status, e.duration_mins, e.updated_at,
+       COALESCE(er.overall_score, -1)
+FROM diagnostic_exams e
+LEFT JOIN exam_results er ON er.exam_id = e.id
+WHERE e.user_id = ?
+ORDER BY e.updated_at DESC, e.id ASC;
+`
+	examRows, err := r.db.QueryContext(ctx, examQ, userID)
+	if err != nil {
+		return nil, fmt.Errorf("list exams for tracks %s: %w", userID, err)
+	}
+	defer func() {
+		if closeErr := examRows.Close(); closeErr != nil && retErr == nil {
+			retErr = fmt.Errorf("close track exams rows: %w", closeErr)
+		}
+	}()
+
+	type examRow struct {
+		id             string
+		profileID      string
+		targetLanguage string
+		status         domain.ExamStatus
+		durationMins   int
+		updatedAt      time.Time
+		score          int
+	}
+	examByProfile := make(map[string]examRow)
+	var orphanExams []examRow
+	for examRows.Next() {
+		var (
+			e          examRow
+			statusRaw  string
+			updatedRaw string
+		)
+		if err := examRows.Scan(&e.id, &e.profileID, &e.targetLanguage, &statusRaw, &e.durationMins, &updatedRaw, &e.score); err != nil {
+			return nil, fmt.Errorf("scan exam track: %w", err)
+		}
+		e.status = domain.ExamStatus(statusRaw)
+		if t, err := parseTime(updatedRaw); err == nil {
+			e.updatedAt = t
+		}
+		if e.profileID != "" {
+			if _, exists := examByProfile[e.profileID]; !exists {
+				examByProfile[e.profileID] = e
+			}
+		} else {
+			orphanExams = append(orphanExams, e)
+		}
+	}
+	if err := examRows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate exam tracks: %w", err)
+	}
+
+	seenLang := make(map[string]bool)
+	for _, p := range profs {
+		lang := strings.TrimSpace(p.targetLanguage)
+		ex, hasExam := examByProfile[p.id]
+		if lang == "" && hasExam {
+			lang = strings.TrimSpace(ex.targetLanguage)
+		}
+		if lang == "" {
+			lang = strings.TrimSpace(p.targetGoal)
+		}
+		if lang == "" {
+			lang = "Target Stack"
+		}
+		key := strings.ToLower(lang)
+		if seenLang[key] {
+			continue
+		}
+		seenLang[key] = true
+
+		tr := domain.TargetLanguageTrack{
+			TargetLanguage: lang,
+			TargetGoal:     strings.TrimSpace(p.targetGoal),
+			ProfileID:      p.id,
+			UpdatedAt:      p.updatedAt,
+		}
+		if hasExam {
+			tr.ExamID = ex.id
+			tr.ExamStatus = ex.status
+			tr.ExamDurationMins = domain.NormalizeExamDuration(ex.durationMins)
+			if ex.score >= 0 {
+				tr.ExamScore = ex.score
+				tr.HasExamResult = true
+			}
+			if ex.updatedAt.After(tr.UpdatedAt) {
+				tr.UpdatedAt = ex.updatedAt
+			}
+		}
+		if lp, hasPath := pathByProfile[p.id]; hasPath {
+			tr.PathID = lp.ID
+			tr.CapstoneTitle = lp.CapstoneProject
+			tr.TotalSteps = len(lp.Steps)
+			tr.TotalMins = lp.TotalMins
+			for _, st := range lp.Steps {
+				if st.Status == domain.StepCompleted || st.Status == domain.StepSkipped {
+					tr.CompletedSteps++
+				}
+			}
+			if lp.UpdatedAt.After(tr.UpdatedAt) {
+				tr.UpdatedAt = lp.UpdatedAt
+			}
+		}
+		tracks = append(tracks, tr)
+	}
+
+	for _, ex := range orphanExams {
+		lang := strings.TrimSpace(ex.targetLanguage)
+		if lang == "" {
+			lang = "Target Stack"
+		}
+		key := strings.ToLower(lang)
+		if seenLang[key] {
+			continue
+		}
+		seenLang[key] = true
+		tracks = append(tracks, domain.TargetLanguageTrack{
+			TargetLanguage:   lang,
+			ExamID:           ex.id,
+			ExamStatus:       ex.status,
+			ExamDurationMins: domain.NormalizeExamDuration(ex.durationMins),
+			ExamScore:        max(ex.score, 0),
+			HasExamResult:    ex.score >= 0,
+			UpdatedAt:        ex.updatedAt,
+		})
+	}
+	return tracks, nil
+}
+
 func validateExamStatus(status domain.ExamStatus) error {
 	switch status {
-	case domain.ExamStatusPending, domain.ExamStatusSubmitted, domain.ExamStatusGraded:
+	case domain.ExamStatusPending,
+		domain.ExamStatusSubmitted,
+		domain.ExamStatusGraded,
+		domain.ExamStatusIncomplete,
+		domain.ExamStatusFailed:
 		return nil
 	default:
 		return fmt.Errorf("invalid exam status %q", status)

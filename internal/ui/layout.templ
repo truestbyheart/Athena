@@ -148,6 +148,17 @@ templ StitchTopNav(user *domain.User, activeTab string) {
 				</a>
 				if user != nil {
 					<nav class="hidden md:flex items-center gap-1 h-full">
+						if activeTab == "dashboard" {
+							<a href="/" class="inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary">
+								<span class="material-symbols-outlined text-[16px]" aria-hidden="true">dashboard</span>
+								<span>Dashboard</span>
+							</a>
+						} else {
+							<a href="/" class="inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors">
+								<span class="material-symbols-outlined text-[16px]" aria-hidden="true">dashboard</span>
+								<span>Dashboard</span>
+							</a>
+						}
 						if activeTab == "onboarding" {
 							<a href="/?new=1" class="inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary">
 								<span class="material-symbols-outlined text-[16px]" aria-hidden="true">quiz</span>

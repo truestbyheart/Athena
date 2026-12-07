@@ -57,25 +57,15 @@ func (s *Server) handleOnboarding(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 	wantsNew := r.URL.Query().Get("new") == "1" || strings.EqualFold(r.URL.Query().Get("new"), "true")
 
 	if user != nil && !wantsNew {
-		paths, err := s.repo.ListPathsByUser(r.Context(), user.ID)
+		tracks, err := s.repo.ListTracksByUser(r.Context(), user.ID)
 		if err != nil {
-			slog.Error("list paths for onboarding", "err", err)
-			stdhttp.Error(w, "failed to load learning paths", stdhttp.StatusInternalServerError)
+			slog.Error("list target language tracks for dashboard hub", "user_id", user.ID, "err", err)
+			stdhttp.Error(w, "failed to load learning tracks", stdhttp.StatusInternalServerError)
 			return
 		}
-		if len(paths) > 0 {
-			stdhttp.Redirect(w, r, "/dashboard/"+paths[0].ID, stdhttp.StatusSeeOther)
+		if len(tracks) > 0 {
+			renderComponent(r.Context(), w, stdhttp.StatusOK, ui.DashboardHubPage(user, tracks))
 			return
-		}
-		if latestExam, err := s.repo.LatestExamByUser(r.Context(), user.ID); err == nil && latestExam.ID != "" {
-			if latestExam.Status == domain.ExamStatusGraded {
-				stdhttp.Redirect(w, r, "/exams/"+latestExam.ID+"/results", stdhttp.StatusSeeOther)
-				return
-			}
-			stdhttp.Redirect(w, r, "/exams/"+latestExam.ID, stdhttp.StatusSeeOther)
-			return
-		} else if err != nil && !errors.Is(err, repo.ErrNotFound) {
-			slog.Warn("check latest exam for onboarding redirect", "user_id", user.ID, "err", err)
 		}
 	}
 

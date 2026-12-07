@@ -225,11 +225,17 @@ func TestOnboardingPageAndNotFound(t *testing.T) {
 	env := newTestEnv(t, "nonexistent-agy-binary-xyz")
 	_, _, lp := seedFixture(t, env)
 
-	// Once the user has a saved path, GET / redirects straight to the dashboard.
+	// Once the user has a saved profile/path, GET / renders the Dashboard Hub listing their target language tracks.
 	rec := httptest.NewRecorder()
 	env.doAuth(rec, httptest.NewRequest(stdhttp.MethodGet, "/", nil))
-	if rec.Code != stdhttp.StatusSeeOther || rec.Header().Get("Location") != "/dashboard/"+lp.ID {
-		t.Fatalf("GET / with existing path: expected 303 -> /dashboard/%s, got %d %q", lp.ID, rec.Code, rec.Header().Get("Location"))
+	if rec.Code != stdhttp.StatusOK {
+		t.Fatalf("GET / with existing track: expected 200 Dashboard Hub, got %d", rec.Code)
+	}
+	hubHTML := rec.Body.String()
+	for _, want := range []string{"Your Target Languages", "Learn ", "/dashboard/" + lp.ID, lp.CapstoneProject} {
+		if !strings.Contains(hubHTML, want) {
+			t.Errorf("GET / Dashboard Hub missing %q", want)
+		}
 	}
 
 	// Explicit /?new=1 opens the clean onboarding wizard without showing saved paths.

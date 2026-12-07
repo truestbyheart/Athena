@@ -39,7 +39,8 @@ type onboardingProfileRequest struct {
 }
 
 type examSubmitJSONRequest struct {
-	Answers []domain.ExamAnswer `json:"answers"`
+	Answers  []domain.ExamAnswer `json:"answers"`
+	TimedOut bool                `json:"timed_out,omitempty"`
 }
 
 func wantsJSON(r *stdhttp.Request) bool {
@@ -473,7 +474,7 @@ func (s *Server) handleExamPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		return
 	}
 
-	if exam.Status == domain.ExamStatusGraded {
+	if exam.Status == domain.ExamStatusGraded || exam.Status == domain.ExamStatusIncomplete || exam.Status == domain.ExamStatusFailed {
 		stdhttp.Redirect(w, r, "/exams/"+exam.ID+"/results", stdhttp.StatusSeeOther)
 		return
 	}
@@ -522,13 +523,31 @@ func validateAnswerFieldLengths(qID string, ans domain.ExamAnswer) error {
 	return nil
 }
 
-func parseExamSubmissionAnswers(w stdhttp.ResponseWriter, r *stdhttp.Request, exam domain.DiagnosticExam) ([]domain.ExamAnswer, error) {
+func isExamAnswerProvided(ans domain.ExamAnswer) bool {
+	return len(ans.SelectedOptions) > 0 ||
+		strings.TrimSpace(ans.Code) != "" ||
+		strings.TrimSpace(ans.AudioTranscript) != "" ||
+		ans.AudioDurationSecs > 0 ||
+		strings.TrimSpace(ans.Answer) != ""
+}
+
+func countAnsweredExamQuestions(answers []domain.ExamAnswer) int {
+	count := 0
+	for _, a := range answers {
+		if isExamAnswerProvided(a) {
+			count++
+		}
+	}
+	return count
+}
+
+func parseExamSubmissionAnswers(w stdhttp.ResponseWriter, r *stdhttp.Request, exam domain.DiagnosticExam) ([]domain.ExamAnswer, bool, error) {
 	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
 
 	if isJSONContentType(r) {
 		var req examSubmitJSONRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			return nil, errors.New("invalid JSON exam submission")
+			return nil, false, errors.New("invalid JSON exam submission")
 		}
 
 		byID := make(map[string]domain.ExamAnswer, len(req.Answers))
@@ -569,17 +588,18 @@ func parseExamSubmissionAnswers(w stdhttp.ResponseWriter, r *stdhttp.Request, ex
 			ans.AudioDurationSecs = clampAudioDuration(ans.AudioDurationSecs)
 			ans.AudioMimeType = strings.TrimSpace(ans.AudioMimeType)
 			if err := validateAnswerFieldLengths(q.ID, ans); err != nil {
-				return nil, err
+				return nil, false, err
 			}
 			ans.Answer = ans.EffectiveText()
 			answers = append(answers, ans)
 		}
-		return answers, nil
+		return answers, req.TimedOut, nil
 	}
 
 	if err := r.ParseForm(); err != nil {
-		return nil, errors.New("invalid exam submission")
+		return nil, false, errors.New("invalid exam submission")
 	}
+	timedOut := strings.EqualFold(strings.TrimSpace(r.FormValue("timed_out")), "true") || strings.TrimSpace(r.FormValue("timed_out")) == "1"
 
 	answers := make([]domain.ExamAnswer, 0, len(exam.Questions))
 	for _, q := range exam.Questions {
@@ -628,12 +648,12 @@ func parseExamSubmissionAnswers(w stdhttp.ResponseWriter, r *stdhttp.Request, ex
 			AudioMimeType:     audioMime,
 		}
 		if err := validateAnswerFieldLengths(q.ID, ans); err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		ans.Answer = ans.EffectiveText()
 		answers = append(answers, ans)
 	}
-	return answers, nil
+	return answers, timedOut, nil
 }
 
 func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) {
@@ -664,7 +684,7 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 		return
 	}
 
-	answers, err := parseExamSubmissionAnswers(w, r, exam)
+	answers, timedOut, err := parseExamSubmissionAnswers(w, r, exam)
 	if err != nil {
 		if jsonResp {
 			writeExamJSONError(w, stdhttp.StatusBadRequest, err.Error())
@@ -730,10 +750,33 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 
 	result.ExamID = exam.ID
 	result.ProfileID = exam.ProfileID
+
+	// Enforce 60-minute completion & >60% answered rule:
+	// - Timed out before completion => incomplete (retake required)
+	// - <= 60% of questions answered => failed (retake required)
+	totalQ := len(exam.Questions)
+	answeredQ := countAnsweredExamQuestions(answers)
+	answeredPct := 100
+	if totalQ > 0 {
+		answeredPct = (answeredQ * 100) / totalQ
+	}
+	finalStatus := domain.ExamStatusGraded
+	if timedOut {
+		finalStatus = domain.ExamStatusIncomplete
+		result.ReadinessSummary = fmt.Sprintf("Incomplete — the %d-minute time limit expired before completion (%d/%d answered). Retake required. %s",
+			domain.NormalizeExamDuration(exam.DurationMins), answeredQ, totalQ, result.ReadinessSummary)
+		result.RecommendedFocus = fmt.Sprintf("Retake Required — Time Limit Exceeded (%d min)", domain.NormalizeExamDuration(exam.DurationMins))
+	} else if totalQ > 0 && ((totalQ == 1 && answeredQ == 0) || (totalQ > 1 && answeredQ*100 <= 60*totalQ)) {
+		finalStatus = domain.ExamStatusFailed
+		result.ReadinessSummary = fmt.Sprintf("Failed — Retake Required: only %d of %d questions (%d%%) were answered; more than 60%% must be answered. %s",
+			answeredQ, totalQ, answeredPct, result.ReadinessSummary)
+		result.RecommendedFocus = fmt.Sprintf("Retake Required — Only %d%% Answered (>60%% required)", answeredPct)
+	}
+
 	saveCtx, saveCancel := context.WithTimeout(context.Background(), persistTimeout)
 	defer saveCancel()
-	if err := s.repo.SaveExamResultAndMarkGraded(saveCtx, result); err != nil {
-		slog.Error("save exam result and mark graded", "exam_id", exam.ID, "err", err)
+	if err := s.repo.SaveExamResultAndSetStatus(saveCtx, result, finalStatus); err != nil {
+		slog.Error("save exam result and mark status", "exam_id", exam.ID, "status", finalStatus, "err", err)
 		_ = s.repo.RevertExamToPending(saveCtx, exam.ID)
 		if jsonResp {
 			writeExamJSONError(w, stdhttp.StatusInternalServerError, "failed to save exam results")
@@ -746,6 +789,10 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 	slog.Info("diagnostic_exam_graded",
 		"req_id", RequestIDFromContext(r.Context()),
 		"exam_id", exam.ID,
+		"status", finalStatus,
+		"answered_count", answeredQ,
+		"total_questions", totalQ,
+		"timed_out", timedOut,
 		"overall_score", result.OverallScore,
 		"known_count", len(result.KnownConcepts),
 		"missing_count", len(result.MissingConcepts),
@@ -754,10 +801,15 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 
 	if jsonResp {
 		writeExamJSON(w, stdhttp.StatusOK, map[string]any{
-			"schema_version": domain.ExamSchemaVersion,
-			"exam_id":        exam.ID,
-			"result":         result,
-			"used_fallback":  usedFallback,
+			"schema_version":  domain.ExamSchemaVersion,
+			"exam_id":         exam.ID,
+			"status":          finalStatus,
+			"answered_count":  answeredQ,
+			"total_questions": totalQ,
+			"timed_out":       timedOut,
+			"retake_required": finalStatus == domain.ExamStatusIncomplete || finalStatus == domain.ExamStatusFailed,
+			"result":          result,
+			"used_fallback":   usedFallback,
 		})
 		return
 	}
@@ -767,6 +819,61 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 		redirectURL += "?fallback=1"
 	}
 	stdhttp.Redirect(w, r, redirectURL, stdhttp.StatusSeeOther)
+}
+
+func (s *Server) handleRetakeExam(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	examID := strings.TrimSpace(r.PathValue("id"))
+	oldExam, err := s.repo.GetExam(r.Context(), examID)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			stdhttp.Error(w, "diagnostic exam not found", stdhttp.StatusNotFound)
+			return
+		}
+		slog.Error("get exam for retake", "exam_id", examID, "err", err)
+		stdhttp.Error(w, "failed to load diagnostic exam", stdhttp.StatusInternalServerError)
+		return
+	}
+	if !s.requireOwner(w, r, oldExam.UserID) {
+		return
+	}
+	if !s.requireProfileOwner(w, r, oldExam.ProfileID) {
+		return
+	}
+
+	now := time.Now().UTC()
+	duration := oldExam.DurationMins
+	if duration <= 0 {
+		duration = 60
+	}
+	newExam := oldExam
+	newExam.ID = newID("exam")
+	newExam.DurationMins = duration
+	newExam.Status = domain.ExamStatusPending
+	newExam.CreatedAt = now
+	newExam.UpdatedAt = now
+
+	if err := s.repo.SaveExam(r.Context(), newExam); err != nil {
+		slog.Error("save retake exam", "old_exam_id", examID, "new_exam_id", newExam.ID, "err", err)
+		stdhttp.Error(w, "failed to create retake exam", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	slog.Info("diagnostic_exam_retake_created",
+		"req_id", RequestIDFromContext(r.Context()),
+		"old_exam_id", examID,
+		"new_exam_id", newExam.ID,
+		"target_language", newExam.TargetLanguage,
+		"duration_mins", newExam.DurationMins,
+	)
+
+	if wantsJSON(r) {
+		writeExamJSON(w, stdhttp.StatusCreated, map[string]any{
+			"exam_id":  newExam.ID,
+			"exam_url": "/exams/" + newExam.ID,
+		})
+		return
+	}
+	stdhttp.Redirect(w, r, "/exams/"+newExam.ID, stdhttp.StatusSeeOther)
 }
 
 func (s *Server) handleGetExamResultsJSON(w stdhttp.ResponseWriter, r *stdhttp.Request) {

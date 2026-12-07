@@ -49,10 +49,31 @@ type QuestionRenderHints struct {
 type ExamStatus string
 
 const (
-	ExamStatusPending   ExamStatus = "pending"
-	ExamStatusSubmitted ExamStatus = "submitted"
-	ExamStatusGraded    ExamStatus = "graded"
+	ExamStatusPending    ExamStatus = "pending"
+	ExamStatusSubmitted  ExamStatus = "submitted"
+	ExamStatusGraded     ExamStatus = "graded"
+	ExamStatusIncomplete ExamStatus = "incomplete"
+	ExamStatusFailed     ExamStatus = "failed"
 )
+
+// TargetLanguageTrack summarizes a learner's target language ("Learn PHP", "Learn Go")
+// along with its latest diagnostic exam and/or active learning path for the Dashboard Hub.
+type TargetLanguageTrack struct {
+	TargetLanguage   string
+	TargetGoal       string
+	ProfileID        string
+	ExamID           string
+	ExamStatus       ExamStatus
+	ExamDurationMins int
+	ExamScore        int
+	HasExamResult    bool
+	PathID           string
+	CapstoneTitle    string
+	CompletedSteps   int
+	TotalSteps       int
+	TotalMins        int
+	UpdatedAt        time.Time
+}
 
 // MasteryLevel classifies a developer's evaluated understanding of a concept.
 type MasteryLevel string

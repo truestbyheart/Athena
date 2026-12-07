@@ -328,20 +328,20 @@ func ExamReadyBanner(examID string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<div class=\"flex flex-wrap items-center justify-between gap-4 rounded-xl border border-secondary/30 bg-secondary-fixed/25 px-4 py-3.5\"><div class=\"flex items-start gap-2.5\"><span class=\"material-symbols-outlined text-secondary text-[20px] mt-0.5 shrink-0\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span><div><p class=\"text-sm font-bold text-on-secondary-fixed-variant\">Diagnostic exam ready</p><p class=\"mt-0.5 text-xs text-on-surface-variant\">Answer a focused set of conceptual, coding, and algorithmic questions so Athena skips what you already know.</p></div></div><a id=\"auto-redirect-exam-link\" href=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<div class=\"flex flex-wrap items-center justify-between gap-4 rounded-xl border border-secondary/30 bg-secondary-fixed/25 px-4 py-3.5\"><div class=\"flex items-start gap-2.5\"><span class=\"material-symbols-outlined text-secondary text-[20px] mt-0.5 shrink-0\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span><div><p class=\"text-sm font-bold text-on-secondary-fixed-variant\">Diagnostic exam ready</p><p class=\"mt-0.5 text-xs text-on-surface-variant\">Answer a focused set of conceptual, coding, and algorithmic questions so Athena skips what you already know.</p></div></div><div class=\"flex flex-wrap items-center gap-2\"><a id=\"auto-redirect-hub-link\" href=\"/\" class=\"inline-flex items-center gap-1.5 rounded-lg bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary shadow-sm hover:bg-primary transition-colors\"><span>Go to Dashboard</span> <span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">arrow_forward</span></a> <a href=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var16 string
 		templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/exams/%s", examID))).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 926, Col: 57}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 934, Col: 58}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\" class=\"inline-flex items-center gap-1.5 rounded-lg bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary shadow-sm hover:bg-primary transition-colors\"><span>Start Diagnostic Exam</span> <span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">arrow_forward</span></a><script>\n\t\t\t(function () {\n\t\t\t\tvar link = document.getElementById(\"auto-redirect-exam-link\");\n\t\t\t\tif (link && link.getAttribute(\"href\")) {\n\t\t\t\t\twindow.location.assign(link.getAttribute(\"href\"));\n\t\t\t\t}\n\t\t\t})();\n\t\t</script></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\" class=\"inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-low transition-colors\"><span>Start Diagnostic Exam</span></a></div><script>\n\t\t\t(function () {\n\t\t\t\twindow.location.assign(\"/\");\n\t\t\t})();\n\t\t</script></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -373,7 +373,7 @@ func LiveStreamPanel(jobID, pathID string) templ.Component {
 		var templ_7745c5c3_Var18 string
 		templ_7745c5c3_Var18, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/jobs/%s/stream", jobID)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 947, Col: 57}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 952, Col: 57}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var18)
 		if templ_7745c5c3_Err != nil {
@@ -386,7 +386,7 @@ func LiveStreamPanel(jobID, pathID string) templ.Component {
 		var templ_7745c5c3_Var19 string
 		templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(jobID)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 956, Col: 159}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 961, Col: 159}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
 		if templ_7745c5c3_Err != nil {
@@ -404,7 +404,7 @@ func LiveStreamPanel(jobID, pathID string) templ.Component {
 			var templ_7745c5c3_Var20 string
 			templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(pathID)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 992, Col: 87}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 997, Col: 87}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
 			if templ_7745c5c3_Err != nil {
@@ -447,7 +447,7 @@ func ThoughtLine(text string) templ.Component {
 		var templ_7745c5c3_Var22 string
 		templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(text)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 1002, Col: 46}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 1007, Col: 46}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
 		if templ_7745c5c3_Err != nil {
@@ -486,7 +486,7 @@ func ErrorBanner(message string, fallback bool) templ.Component {
 			var templ_7745c5c3_Var24 string
 			templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(message)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 1012, Col: 67}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 1017, Col: 67}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
 			if templ_7745c5c3_Err != nil {
@@ -504,7 +504,7 @@ func ErrorBanner(message string, fallback bool) templ.Component {
 			var templ_7745c5c3_Var25 string
 			templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(message)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 1019, Col: 60}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 1024, Col: 60}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
 			if templ_7745c5c3_Err != nil {
@@ -543,7 +543,7 @@ func StreamDoneBanner(pathID string) templ.Component {
 		var templ_7745c5c3_Var27 string
 		templ_7745c5c3_Var27, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/dashboard/%s", pathID))).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 1035, Col: 61}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/onboarding.templ`, Line: 1040, Col: 61}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var27)
 		if templ_7745c5c3_Err != nil {

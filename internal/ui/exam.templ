@@ -610,6 +610,7 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					action={ templ.SafeURL(fmt.Sprintf("/api/exams/%s/submit", exam.ID)) }
 					class="w-full"
 				>
+					<input type="hidden" name="timed_out" id="exam-timed-out-input" value="false"/>
 					for idx, q := range exam.Questions {
 						<article
 							id={ fmt.Sprintf("question-%s", q.ID) }
@@ -1238,6 +1239,15 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 						}
 						if (timerToggleIcon) timerToggleIcon.textContent = "warning";
 						timerToggle.disabled = true;
+						var timedOutInput = document.getElementById("exam-timed-out-input");
+						if (timedOutInput) timedOutInput.value = "true";
+						if (examForm && !formSubmitting) {
+							if (typeof examForm.requestSubmit === "function") {
+								examForm.requestSubmit();
+							} else {
+								examForm.submit();
+							}
+						}
 					}
 				}, 1000);
 
@@ -2142,30 +2152,69 @@ templ examResultBody(user *domain.User, exam domain.DiagnosticExam, result domai
 				</div>
 			</div>
 		</section>
-		<!-- 3. Balanced Full-Width Action Banner (HTMX) -->
-		<section class="bg-surface-container-lowest rounded-xl border border-outline-variant border-l-4 border-l-primary-container p-5 shadow-sm flex flex-col gap-4">
-			<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-				<div class="flex items-center gap-3">
-					<div class="w-9 h-9 rounded-lg bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0">
-						<span class="material-symbols-outlined text-[20px]" aria-hidden="true">route</span>
+		<!-- 3. Balanced Full-Width Action Banner (Retake Required vs Generate Learning Path) -->
+		if exam.Status == domain.ExamStatusIncomplete || exam.Status == domain.ExamStatusFailed {
+			<section class="bg-surface-container-lowest rounded-xl border border-error/40 border-l-4 border-l-error p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+				<div class="flex items-start gap-3">
+					<div class="w-9 h-9 rounded-lg bg-error-container text-error flex items-center justify-center shrink-0">
+						<span class="material-symbols-outlined text-[20px]" aria-hidden="true">replay</span>
 					</div>
-					<p class="text-sm text-on-surface font-medium">
-						Your Delta Learning Path is Ready &mdash; targeted &le;25-minute micro-sprints skipping { strconv.Itoa(len(mastered)) } mastered concepts.
-					</p>
+					<div>
+						<p class="text-sm font-bold text-on-error-container">
+							if exam.Status == domain.ExamStatusIncomplete {
+								Exam Incomplete &mdash; 60-Minute Time Limit Exceeded
+							} else {
+								Exam Failed &mdash; Retake Required (&le;60% Questions Answered)
+							}
+						</p>
+						<p class="mt-0.5 text-xs text-on-surface-variant">
+							Complete more than 60% of the questions within 60 minutes to unlock your tailored { exam.TargetLanguage } learning plan.
+						</p>
+					</div>
 				</div>
-				<button
-					type="button"
-					hx-post={ fmt.Sprintf("/api/exams/%s/plan", exam.ID) }
-					hx-target="#plan-generation-area"
-					hx-swap="innerHTML"
-					class="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold transition-all active:scale-95 shadow-sm"
-				>
-					<span>Generate My Tailored Learning Path</span>
-					<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
-				</button>
-			</div>
-			<div id="plan-generation-area" class="space-y-4"></div>
-		</section>
+				<div class="flex items-center gap-2.5 shrink-0">
+					<a
+						href="/"
+						class="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-xs font-semibold transition-colors"
+					>
+						Dashboard
+					</a>
+					<form method="POST" action={ templ.SafeURL(fmt.Sprintf("/api/exams/%s/retake", exam.ID)) }>
+						<button
+							type="submit"
+							class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-error hover:opacity-90 text-on-error text-sm font-semibold transition-opacity shadow-sm"
+						>
+							<span class="material-symbols-outlined text-[18px]" aria-hidden="true">replay</span>
+							<span>Retake 60-Min Exam</span>
+						</button>
+					</form>
+				</div>
+			</section>
+		} else {
+			<section class="bg-surface-container-lowest rounded-xl border border-outline-variant border-l-4 border-l-primary-container p-5 shadow-sm flex flex-col gap-4">
+				<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+					<div class="flex items-center gap-3">
+						<div class="w-9 h-9 rounded-lg bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0">
+							<span class="material-symbols-outlined text-[20px]" aria-hidden="true">route</span>
+						</div>
+						<p class="text-sm text-on-surface font-medium">
+							Your Delta Learning Path is Ready &mdash; targeted &le;25-minute micro-sprints skipping { strconv.Itoa(len(mastered)) } mastered concepts.
+						</p>
+					</div>
+					<button
+						type="button"
+						hx-post={ fmt.Sprintf("/api/exams/%s/plan", exam.ID) }
+						hx-target="#plan-generation-area"
+						hx-swap="innerHTML"
+						class="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold transition-all active:scale-95 shadow-sm"
+					>
+						<span>Generate My Tailored Learning Path</span>
+						<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+					</button>
+				</div>
+				<div id="plan-generation-area" class="space-y-4"></div>
+			</section>
+		}
 		<!-- 4. Question-by-Question Evaluation Card -->
 		if len(result.QuestionFeedback) > 0 {
 			<section class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden shadow-sm">
