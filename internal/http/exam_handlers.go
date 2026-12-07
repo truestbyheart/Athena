@@ -734,7 +734,8 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 	}
 
 	jobID := newID("grade")
-	result, usedFallback, err := s.runner.GradeExam(r.Context(), siloOwnerID(profile), jobID, profile, exam, submission)
+	siloUser := s.resolveSiloOwner(r, profile, exam.UserID)
+	result, usedFallback, err := s.runner.GradeExam(r.Context(), siloUser, jobID, profile, exam, submission)
 	if err != nil {
 		slog.Error("grade exam failed", "exam_id", exam.ID, "err", err)
 		revertCtx, revertCancel := context.WithTimeout(context.Background(), persistTimeout)

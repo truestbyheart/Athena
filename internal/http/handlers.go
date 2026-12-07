@@ -520,7 +520,12 @@ func (s *Server) handleReorderSteps(w stdhttp.ResponseWriter, r *stdhttp.Request
 
 	if !force {
 		justification := strings.TrimSpace(r.FormValue("justification"))
-		result, _, err := s.runner.DebateReorder(r.Context(), lp.ProfileID, lp, proposedOrder, justification)
+		var profile domain.SkillProfile
+		if p, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
+			profile = p
+		}
+		siloUser := s.resolveSiloOwner(r, profile, lp.ProfileID)
+		result, _, err := s.runner.DebateReorderForLanguage(r.Context(), siloUser, profile.TargetLanguage, lp, proposedOrder, justification)
 		if err != nil {
 			slog.Error("debate reorder failed", "path_id", pathID, "err", err)
 			stdhttp.Error(w, "failed to evaluate reorder", stdhttp.StatusInternalServerError)
@@ -584,7 +589,12 @@ func (s *Server) handleVerifyStep(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 	}
 
 	answer := r.FormValue("answer")
-	result, _, err := s.runner.TestSkill(r.Context(), lp.ProfileID, step, answer)
+	var profile domain.SkillProfile
+	if p, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
+		profile = p
+	}
+	siloUser := s.resolveSiloOwner(r, profile, lp.ProfileID)
+	result, _, err := s.runner.TestSkillForLanguage(r.Context(), siloUser, profile.TargetLanguage, step, answer)
 	if err != nil {
 		slog.Error("test skill failed", "path_id", pathID, "step_id", stepID, "err", err)
 		stdhttp.Error(w, "failed to evaluate answer", stdhttp.StatusInternalServerError)
@@ -668,11 +678,12 @@ func (s *Server) handleLogFriction(w stdhttp.ResponseWriter, r *stdhttp.Request)
 	}
 
 	targetLang := ""
-	siloUser := lp.ProfileID
-	if profile, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
-		targetLang = profile.TargetLanguage
-		siloUser = siloOwnerID(profile)
+	var profile domain.SkillProfile
+	if p, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
+		profile = p
+		targetLang = p.TargetLanguage
 	}
+	siloUser := s.resolveSiloOwner(r, profile, lp.ProfileID)
 	hint, _, err := s.runner.UnblockFrictionForLanguage(r.Context(), siloUser, targetLang, step, blocker)
 	if err != nil {
 		slog.Error("unblock friction failed", "path_id", pathID, "step_id", stepID, "err", err)
@@ -868,6 +879,21 @@ func findStepByID(steps []domain.LearningStep, stepID string) (domain.LearningSt
 func siloOwnerID(profile domain.SkillProfile) string {
 	if uid := strings.TrimSpace(profile.UserID); uid != "" {
 		return uid
+	}
+	return strings.TrimSpace(profile.ID)
+}
+
+func (s *Server) resolveSiloOwner(r *stdhttp.Request, profile domain.SkillProfile, fallbackID string) string {
+	if uid := strings.TrimSpace(profile.UserID); uid != "" {
+		return uid
+	}
+	if r != nil {
+		if u := s.currentUser(r); u != nil && strings.TrimSpace(u.ID) != "" {
+			return strings.TrimSpace(u.ID)
+		}
+	}
+	if fb := strings.TrimSpace(fallbackID); fb != "" {
+		return fb
 	}
 	return strings.TrimSpace(profile.ID)
 }

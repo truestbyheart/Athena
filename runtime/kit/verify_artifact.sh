@@ -20,8 +20,8 @@ fi
 
 case "$TARGET" in
   *.json)
-    if grep -q '```' "$TARGET"; then
-      echo "contains markdown code fences" >&2
+    if head -c 64 "$TARGET" | grep -Eq '^[[:space:]]*```'; then
+      echo "starts with markdown code fence" >&2
       exit 1
     fi
     if command -v jq >/dev/null 2>&1; then

@@ -147,4 +147,55 @@ func TestSiloRepoTrackMasteryAndFTS5Memory(t *testing.T) {
 	if len(recent) != 2 || recent[0].ID != "mem-2" {
 		t.Fatalf("expected 2 recent PHP entries with mem-2 first, got %+v", recent)
 	}
+
+	// 4. Regression (Audit #6): additive attempts/friction counters & mastery preservation.
+	if err := r.UpsertConceptMastery(ctx, domain.ConceptMasteryRecord{
+		UserID:         "user-1",
+		TargetLanguage: "php",
+		ConceptSlug:    "composer-psr4",
+		Rating:         45,
+		Status:         "learn",
+		Attempts:       0,
+		FrictionCount:  1,
+	}); err != nil {
+		t.Fatalf("UpsertConceptMastery friction on mastered: %v", err)
+	}
+	if err := r.UpsertConceptMastery(ctx, domain.ConceptMasteryRecord{
+		UserID:         "user-1",
+		TargetLanguage: "php",
+		ConceptSlug:    "composer-psr4",
+		Rating:         45,
+		Status:         "learn",
+		Attempts:       0,
+		FrictionCount:  1,
+	}); err != nil {
+		t.Fatalf("UpsertConceptMastery second friction: %v", err)
+	}
+	after, err := r.ListConceptMastery(ctx, "user-1", "php")
+	if err != nil {
+		t.Fatalf("ListConceptMastery after friction: %v", err)
+	}
+	var psr4 domain.ConceptMasteryRecord
+	for _, c := range after {
+		if c.ConceptSlug == "composer-psr4" {
+			psr4 = c
+		}
+	}
+	if psr4.Rating != 88 || psr4.Status != "mastered" {
+		t.Errorf("friction downgraded verified mastery: got rating=%d status=%q, want 88/mastered", psr4.Rating, psr4.Status)
+	}
+	if psr4.FrictionCount != 2 || psr4.Attempts != 1 {
+		t.Errorf("counters not additive: got attempts=%d friction=%d, want 1/2", psr4.Attempts, psr4.FrictionCount)
+	}
+
+	// 5. Regression (Audit #10): AddMemoryEntry rejects cross-silo ID overwrite.
+	if err := r.AddMemoryEntry(ctx, domain.MemoryEntry{
+		ID:             "mem-1",
+		UserID:         "user-2",
+		TargetLanguage: "php",
+		Kind:           "friction",
+		Summary:        "Attempted cross-tenant overwrite",
+	}); err == nil {
+		t.Fatal("expected error when colliding memory entry ID belongs to another silo")
+	}
 }

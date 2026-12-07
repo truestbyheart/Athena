@@ -9,6 +9,14 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+
+	"athena/internal/domain"
+)
+
+var (
+	globalRootMu      sync.Mutex
+	syncedGlobalRoots = make(map[string]struct{})
 )
 
 type workspaceSettings struct {
@@ -180,23 +188,35 @@ func (w *Workspace) WriteInputText(relPath, content string) error {
 
 // EnsureGlobalRuntimeRoot provisions the global runtime root directory (<root>/)
 // with Athena's global GEMINI.md, AGENTS.md, .agents/{rules,hooks,hooks.json,skills,kit}
-// so hierarchical discovery and global guardrails are always present.
+// at most once per (root, runtimeSkillsDir) per process, using atomic renames to
+// prevent ETXTBSY or partial reads under concurrent user turns.
 func EnsureGlobalRuntimeRoot(root, runtimeSkillsDir string) error {
 	if strings.TrimSpace(root) == "" {
 		return errors.New("workspace root is required")
 	}
+	key := filepath.Clean(root) + "::" + filepath.Clean(runtimeSkillsDir)
+
+	globalRootMu.Lock()
+	defer globalRootMu.Unlock()
+
+	if _, ok := syncedGlobalRoots[key]; ok {
+		if _, err := os.Stat(filepath.Join(root, "AGENTS.md")); err == nil || strings.TrimSpace(runtimeSkillsDir) == "" {
+			return nil
+		}
+	}
+
 	if err := os.MkdirAll(filepath.Join(root, ".agents", "skills"), 0o755); err != nil {
 		return fmt.Errorf("create global runtime root %q: %w", root, err)
 	}
-	if strings.TrimSpace(runtimeSkillsDir) == "" {
-		return nil
+	if strings.TrimSpace(runtimeSkillsDir) != "" {
+		if err := copyDir(runtimeSkillsDir, filepath.Join(root, ".agents", "skills")); err != nil {
+			return fmt.Errorf("copy global runtime skills: %w", err)
+		}
+		if err := copyRuntimeGuardrails(runtimeSkillsDir, root); err != nil {
+			return fmt.Errorf("copy global runtime guardrails: %w", err)
+		}
 	}
-	if err := copyDir(runtimeSkillsDir, filepath.Join(root, ".agents", "skills")); err != nil {
-		return fmt.Errorf("copy global runtime skills: %w", err)
-	}
-	if err := copyRuntimeGuardrails(runtimeSkillsDir, root); err != nil {
-		return fmt.Errorf("copy global runtime guardrails: %w", err)
-	}
+	syncedGlobalRoots[key] = struct{}{}
 	return nil
 }
 
@@ -210,7 +230,7 @@ func EnsureLanguageWorkspace(root, userID, targetLanguage, runtimeSkillsDir stri
 	if err := validatePathSegment("userID", userID); err != nil {
 		return nil, err
 	}
-	langSlug := sanitizeLangSlug(targetLanguage)
+	langSlug := domain.SanitizeLanguageSlug(targetLanguage)
 	if err := validatePathSegment("targetLanguage", langSlug); err != nil {
 		return nil, err
 	}
@@ -270,30 +290,19 @@ func EnsureLanguageWorkspace(root, userID, targetLanguage, runtimeSkillsDir stri
 	return ws, nil
 }
 
-func sanitizeLangSlug(lang string) string {
-	trimmed := strings.ToLower(strings.TrimSpace(lang))
-	if trimmed == "" {
-		return "general"
+// CleanInputFiles removes stale turn-scoped files from ws.InputDir before
+// staging a new turn inside a persistent workspace.
+func (w *Workspace) CleanInputFiles(filenames ...string) {
+	if w == nil || strings.TrimSpace(w.InputDir) == "" {
+		return
 	}
-	var b strings.Builder
-	lastDash := false
-	for _, r := range trimmed {
-		switch {
-		case (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9'):
-			b.WriteRune(r)
-			lastDash = false
-		case r == '-' || r == '_' || r == ' ' || r == '.' || r == '+':
-			if !lastDash && b.Len() > 0 {
-				b.WriteByte('-')
-				lastDash = true
-			}
+	for _, f := range filenames {
+		name := filepath.Base(strings.TrimSpace(f))
+		if name == "" || name == "." || name == ".." {
+			continue
 		}
+		_ = os.Remove(filepath.Join(w.InputDir, name))
 	}
-	slug := strings.Trim(b.String(), "-")
-	if slug == "" || slug == "." || slug == ".." {
-		return "general"
-	}
-	return slug
 }
 
 func writeLanguageSiloSpecialization(ws *Workspace, langSlug, displayLang string) error {
@@ -456,11 +465,46 @@ func copyDir(src, dst string) error {
 		if info, statErr := d.Info(); statErr == nil && info.Mode().Perm()&0o111 != 0 {
 			mode = 0o755
 		}
-		if err := os.WriteFile(target, data, mode); err != nil {
+		if err := writeFileAtomic(target, data, mode); err != nil {
 			return fmt.Errorf("write %q: %w", target, err)
 		}
 		return nil
 	})
+}
+
+// writeFileAtomic writes data to a temporary file in target's directory, sets
+// mode, and atomically renames it over target so concurrent readers/executors
+// never observe truncated files or ETXTBSY on Linux.
+func writeFileAtomic(target string, data []byte, mode fs.FileMode) error {
+	dir := filepath.Dir(target)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, ".athena-tmp-*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	cleanup := func() { _ = os.Remove(tmpName) }
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		cleanup()
+		return err
+	}
+	if err := tmp.Chmod(mode); err != nil {
+		_ = tmp.Close()
+		cleanup()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		cleanup()
+		return err
+	}
+	if err := os.Rename(tmpName, target); err != nil {
+		cleanup()
+		return err
+	}
+	return nil
 }
 
 // copyRuntimeGuardrails copies optional sibling runtime AGENTS.md, GEMINI.md,
@@ -476,7 +520,7 @@ func copyRuntimeGuardrails(runtimeSkillsDir, wsDir string) error {
 			if err != nil {
 				return fmt.Errorf("read runtime %s: %w", rootDoc, err)
 			}
-			if err := os.WriteFile(filepath.Join(wsDir, rootDoc), data, 0o644); err != nil {
+			if err := writeFileAtomic(filepath.Join(wsDir, rootDoc), data, 0o644); err != nil {
 				return fmt.Errorf("write workspace %s: %w", rootDoc, err)
 			}
 		}
@@ -489,7 +533,7 @@ func copyRuntimeGuardrails(runtimeSkillsDir, wsDir string) error {
 			return fmt.Errorf("read runtime hooks.json: %w", err)
 		}
 		dst := filepath.Join(wsDir, ".agents", "hooks.json")
-		if err := os.WriteFile(dst, data, 0o644); err != nil {
+		if err := writeFileAtomic(dst, data, 0o644); err != nil {
 			return fmt.Errorf("write workspace hooks.json: %w", err)
 		}
 	}

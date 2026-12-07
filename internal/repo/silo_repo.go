@@ -181,10 +181,17 @@ INSERT INTO concept_mastery (
 	attempts, friction_count, last_seen_at
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(user_id, target_language, concept_slug) DO UPDATE SET
-	rating         = excluded.rating,
-	status         = excluded.status,
-	attempts       = MAX(concept_mastery.attempts, excluded.attempts),
-	friction_count = MAX(concept_mastery.friction_count, excluded.friction_count),
+	rating = CASE
+		WHEN excluded.attempts > 0 THEN excluded.rating
+		ELSE MAX(concept_mastery.rating, excluded.rating)
+	END,
+	status = CASE
+		WHEN excluded.attempts > 0 THEN excluded.status
+		WHEN concept_mastery.status IN ('mastered', 'skip') THEN concept_mastery.status
+		ELSE excluded.status
+	END,
+	attempts       = concept_mastery.attempts + excluded.attempts,
+	friction_count = concept_mastery.friction_count + excluded.friction_count,
 	last_seen_at   = excluded.last_seen_at;
 `
 	if _, err := r.db.ExecContext(
@@ -278,9 +285,11 @@ ON CONFLICT(id) DO UPDATE SET
 	concept_slug = excluded.concept_slug,
 	title        = excluded.title,
 	summary      = excluded.summary,
-	rating_delta = excluded.rating_delta;
+	rating_delta = excluded.rating_delta
+WHERE memory_entries.user_id = excluded.user_id
+  AND memory_entries.target_language = excluded.target_language;
 `
-	if _, err := r.db.ExecContext(
+	res, err := r.db.ExecContext(
 		ctx, q,
 		entry.ID,
 		entry.UserID,
@@ -291,8 +300,12 @@ ON CONFLICT(id) DO UPDATE SET
 		entry.Summary,
 		entry.RatingDelta,
 		formatTime(createdAt),
-	); err != nil {
+	)
+	if err != nil {
 		return fmt.Errorf("add memory entry %s: %w", entry.ID, err)
+	}
+	if affected, affErr := res.RowsAffected(); affErr == nil && affected == 0 {
+		return fmt.Errorf("add memory entry %s: id already belongs to another silo", entry.ID)
 	}
 	return nil
 }

@@ -53,16 +53,29 @@ func (r *Runner) DebateReorder(
 	proposedOrder []string,
 	justification string,
 ) (domain.MentorDebateResult, bool, error) {
+	return r.DebateReorderForLanguage(ctx, userID, "", path, proposedOrder, justification)
+}
+
+// DebateReorderForLanguage evaluates a learner's proposed learning path reorder
+// inside their persistent target-language silo.
+func (r *Runner) DebateReorderForLanguage(
+	ctx context.Context,
+	userID, targetLanguage string,
+	path domain.LearningPath,
+	proposedOrder []string,
+	justification string,
+) (domain.MentorDebateResult, bool, error) {
 	runCtx, cancel := r.withTimeout(ctx)
 	defer cancel()
 
 	sessionID := nextInteractionSessionID("debate")
 	sess, err := r.openTurn(runCtx, turnConfig{
-		UserID:        userID,
-		JobID:         sessionID,
-		Operation:     "debate",
-		MemoryQuery:   justification,
-		ExpectedFiles: []string{ArtifactMentorDebate},
+		UserID:         userID,
+		TargetLanguage: targetLanguage,
+		JobID:          sessionID,
+		Operation:      "debate",
+		MemoryQuery:    justification,
+		ExpectedFiles:  []string{ArtifactMentorDebate},
 	})
 	if err != nil {
 		return fallbackDebateReorder(path, proposedOrder, justification), true, nil
@@ -119,16 +132,28 @@ func (r *Runner) TestSkill(
 	step domain.LearningStep,
 	submission string,
 ) (domain.SkillTestResult, bool, error) {
+	return r.TestSkillForLanguage(ctx, userID, "", step, submission)
+}
+
+// TestSkillForLanguage evaluates a learner's kata code or 2-sentence Feynman
+// submission inside their persistent target-language silo.
+func (r *Runner) TestSkillForLanguage(
+	ctx context.Context,
+	userID, targetLanguage string,
+	step domain.LearningStep,
+	submission string,
+) (domain.SkillTestResult, bool, error) {
 	runCtx, cancel := r.withTimeout(ctx)
 	defer cancel()
 
 	sessionID := nextInteractionSessionID("skilltest")
 	sess, err := r.openTurn(runCtx, turnConfig{
-		UserID:        userID,
-		JobID:         sessionID,
-		Operation:     "skill_test",
-		MemoryQuery:   step.Title,
-		ExpectedFiles: []string{ArtifactSkillTest},
+		UserID:         userID,
+		TargetLanguage: targetLanguage,
+		JobID:          sessionID,
+		Operation:      "skill_test",
+		MemoryQuery:    step.Title,
+		ExpectedFiles:  []string{ArtifactSkillTest},
 	})
 	if err != nil {
 		return fallbackTestSkill(step, submission), true, nil
@@ -312,6 +337,7 @@ func (r *Runner) execAgyCapture(ctx context.Context, ws *Workspace, prompt strin
 func (r *Runner) execAgyCaptureWithConv(ctx context.Context, ws *Workspace, prompt, conversationID string) (string, error) {
 	args := r.buildAgyArgs(ws, prompt, conversationID, false)
 	cmd := exec.CommandContext(ctx, r.AgyBin, args...)
+	cmd.Env = scrubbedAgyEnv()
 	if ws != nil {
 		cmd.Dir = ws.Dir
 	}

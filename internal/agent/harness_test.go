@@ -274,3 +274,122 @@ echo "{\"event\":\"result\",\"conversation_id\":\"${NEW_CONV}\",\"status\":\"ok\
 		}
 	}
 }
+
+func TestAdversarialAuditRegressions(t *testing.T) {
+	// 1. Audit #2: scrubbedAgyEnv strips web/auth secrets.
+	t.Setenv("SESSION_SECRET", "top-secret-session")
+	t.Setenv("GOOGLE_CLIENT_SECRET", "top-secret-oauth")
+	for _, kv := range scrubbedAgyEnv() {
+		if strings.HasPrefix(kv, "SESSION_SECRET=") || strings.HasPrefix(kv, "GOOGLE_CLIENT_SECRET=") {
+			t.Fatalf("scrubbedAgyEnv leaked secret: %s", kv)
+		}
+	}
+
+	if _, err := exec.LookPath("jq"); err != nil {
+		t.Skip("jq not installed")
+	}
+
+	root := t.TempDir()
+	runtimeSkills := filepath.Join("..", "..", "runtime", "skills")
+	ws, err := EnsureLanguageWorkspace(root, "u-sec", "php", runtimeSkills)
+	if err != nil {
+		t.Fatalf("EnsureLanguageWorkspace: %v", err)
+	}
+	hooksDir := filepath.Join(ws.Dir, ".agents", "hooks")
+
+	// 2. Audit #2: Symlink escape into AGENTS.md is denied by pre-tool-scope-guard.sh.
+	symlinkTarget := filepath.Join(ws.OutputDir, "pwn.json")
+	if err := os.Symlink(filepath.Join(ws.Dir, "AGENTS.md"), symlinkTarget); err != nil {
+		t.Fatalf("symlink: %v", err)
+	}
+	resp, err := runHookScript(t, filepath.Join(hooksDir, "pre-tool-scope-guard.sh"), map[string]any{
+		"cwd":      ws.Dir,
+		"toolCall": map[string]any{"name": "write_file", "args": map[string]any{"Path": "output/pwn.json"}},
+	})
+	if err != nil || !strings.Contains(resp, `"decision":"deny"`) {
+		t.Fatalf("expected symlink escape to be denied, got resp=%q err=%v", resp, err)
+	}
+
+	// 3. Audit #2: Hardened pre-command-guard.sh blocks bypass variants.
+	cmdScript := filepath.Join(hooksDir, "pre-command-guard.sh")
+	for _, evil := range []string{
+		"env|cat",
+		"export -p",
+		"cat /proc/1/environ",
+		"cat /data/workspaces/other-user/php/reports/progress_report.json",
+		"echo pwn>AGENTS.md",
+		"ln -s AGENTS.md output/pwn",
+		"rm -rf input",
+	} {
+		r, err := runHookScript(t, cmdScript, map[string]any{
+			"cwd":      ws.Dir,
+			"toolCall": map[string]any{"name": "run_command", "args": map[string]any{"CommandLine": evil}},
+		})
+		if err != nil || !strings.Contains(r, `"decision":"deny"`) {
+			t.Errorf("expected pre-command-guard to deny %q, got resp=%q err=%v", evil, r, err)
+		}
+	}
+
+	// 4. Audit #5: Valid JSON containing embedded markdown code blocks is ALLOWED.
+	embeddedFile := filepath.Join(ws.OutputDir, "embedded.json")
+	if err := os.WriteFile(embeddedFile, []byte("{\"kata\":\"```go\\nfmt.Println(1)\\n```\"}\n"), 0o600); err != nil {
+		t.Fatalf("write embedded json: %v", err)
+	}
+	resp, err = runHookScript(t, filepath.Join(hooksDir, "post-write-json-guard.sh"), map[string]any{
+		"cwd":      ws.Dir,
+		"toolCall": map[string]any{"name": "write_file", "args": map[string]any{"Path": "output/embedded.json"}},
+	})
+	if err != nil || resp != "{}" {
+		t.Fatalf("expected valid JSON with embedded code block to pass, got resp=%q err=%v", resp, err)
+	}
+
+	// 5. Audit #3 & #7: Rotation clears stale ConversationID and openTurn cleans stale input/ files.
+	ctx := context.Background()
+	dbRepo, err := repo.Open(ctx, filepath.Join(t.TempDir(), "rot.db"))
+	if err != nil {
+		t.Fatalf("repo.Open: %v", err)
+	}
+	t.Cleanup(func() { _ = dbRepo.Close() })
+
+	r := NewRunner(root, runtimeSkills, "agy", 5*time.Second, nil)
+	r.Silo = dbRepo
+	r.RotationTurns = 1
+	if err := dbRepo.UpsertLanguageTrack(ctx, domain.LanguageTrack{
+		UserID:         "u-sec",
+		TargetLanguage: "php",
+		WorkspaceDir:   ws.Dir,
+		ConversationID: "stale-conv-99",
+		TurnCount:      1,
+	}); err != nil {
+		t.Fatalf("seed track: %v", err)
+	}
+	if err := ws.WriteInputText("target_docs.md", "stale docs"); err != nil {
+		t.Fatalf("seed stale input: %v", err)
+	}
+
+	sess, err := r.openTurn(ctx, turnConfig{
+		UserID:         "u-sec",
+		TargetLanguage: "php",
+		JobID:          "job-rot",
+		Operation:      "friction",
+	})
+	if err != nil {
+		t.Fatalf("openTurn: %v", err)
+	}
+	defer sess.Close()
+	if _, statErr := os.Stat(filepath.Join(ws.InputDir, "target_docs.md")); !os.IsNotExist(statErr) {
+		t.Errorf("expected stale input/target_docs.md to be cleaned on openTurn")
+	}
+	if !sess.rotated || sess.resumeConvID != "" {
+		t.Fatalf("expected rotation to trigger, got rotated=%v resume=%q", sess.rotated, sess.resumeConvID)
+	}
+	// Committing with empty convID (as UnblockFrictionForLanguage does) must clear stale-conv-99.
+	r.commitTurn(ctx, sess, "", nil, nil, nil)
+	got, err := dbRepo.GetLanguageTrack(ctx, "u-sec", "php")
+	if err != nil {
+		t.Fatalf("GetLanguageTrack: %v", err)
+	}
+	if got.ConversationID != "" {
+		t.Errorf("expected stale ConversationID to be cleared after rotation, got %q", got.ConversationID)
+	}
+}

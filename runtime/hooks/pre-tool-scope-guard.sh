@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # PreToolUse guard for Athena's agy runtime workspace (write_file|edit_file).
-# Parses Antigravity's camelCase stdin payload (.toolCall.args.Path, .cwd) and
-# returns {"decision":"allow"|"deny","reason":"..."} on stdout.
+# Parses Antigravity's camelCase stdin payload (.toolCall.args.Path, .cwd),
+# resolves symlinks/traversal via realpath, fails closed on missing jq or
+# unparseable payloads, and returns {"decision":"allow"|"deny","reason":"..."}.
 set -euo pipefail
 
 allow() {
@@ -20,43 +21,68 @@ deny() {
 }
 
 PAYLOAD="$(cat || true)"
-if [ -z "$PAYLOAD" ] || ! command -v jq >/dev/null 2>&1; then
+if [ -z "$PAYLOAD" ]; then
   allow
 fi
+if ! command -v jq >/dev/null 2>&1; then
+  deny "BLOCKED by runtime-scope-guard: jq is required to validate write targets."
+fi
 
-TARGET_PATH="$(printf '%s' "$PAYLOAD" | jq -r '.toolCall.args.Path // .toolCall.args.path // .tool_input.Path // .tool_input.path // .parameters.Path // .parameters.path // ""' 2>/dev/null || true)"
-CWD="$(printf '%s' "$PAYLOAD" | jq -r '.cwd // ""' 2>/dev/null || true)"
+if ! printf '%s' "$PAYLOAD" | jq empty >/dev/null 2>&1; then
+  deny "BLOCKED by runtime-scope-guard: malformed hook payload."
+fi
+
+TARGET_PATH="$(printf '%s' "$PAYLOAD" | jq -r '.toolCall.args.Path // .toolCall.args.path // .toolCall.args.TargetFile // .toolCall.args.file_path // .tool_input.Path // .tool_input.path // .parameters.Path // .parameters.path // ""')"
+CWD="$(printf '%s' "$PAYLOAD" | jq -r '.cwd // ""')"
 
 if [ -z "$TARGET_PATH" ]; then
-  allow
+  deny "BLOCKED by runtime-scope-guard: missing target path in write/edit tool call."
 fi
 
-# Block any parent-directory traversal immediately.
+# Block any explicit parent-directory traversal immediately.
 case "$TARGET_PATH" in
   *".."*)
     deny "BLOCKED by runtime-scope-guard: path traversal is forbidden (attempted: $TARGET_PATH)"
     ;;
 esac
 
-# Normalize absolute path inside CWD to a relative path; block absolute paths outside CWD.
-REL_PATH="$TARGET_PATH"
-if [[ "$TARGET_PATH" == /* ]]; then
-  if [ -n "$CWD" ]; then
-    CLEAN_CWD="${CWD%/}"
-    if [[ "$TARGET_PATH" == "$CLEAN_CWD"/* ]]; then
-      REL_PATH="${TARGET_PATH#"$CLEAN_CWD"/}"
-    else
-      deny "BLOCKED by runtime-scope-guard: writes outside the active language silo are forbidden (attempted: $TARGET_PATH)"
-    fi
+if [ -z "$CWD" ]; then
+  deny "BLOCKED by runtime-scope-guard: missing workspace cwd."
+fi
+
+# Canonicalize CWD and target path to defeat symlink escapes (e.g. ln -s AGENTS.md output/pwn).
+CANON_CWD="${CWD%/}"
+if command -v realpath >/dev/null 2>&1; then
+  CANON_CWD="$(realpath "$CANON_CWD" 2>/dev/null || printf '%s' "$CANON_CWD")"
+fi
+
+CANDIDATE="$TARGET_PATH"
+if [[ "$TARGET_PATH" != /* ]]; then
+  CANDIDATE="${CANON_CWD}/${TARGET_PATH#./}"
+fi
+
+RESOLVED="$CANDIDATE"
+if command -v realpath >/dev/null 2>&1; then
+  if realpath -m "$CANDIDATE" >/dev/null 2>&1; then
+    RESOLVED="$(realpath -m "$CANDIDATE")"
   else
-    deny "BLOCKED by runtime-scope-guard: absolute path outside workspace is forbidden (attempted: $TARGET_PATH)"
+    # macOS BSD realpath lacks -m; resolve existing parent dir + basename.
+    PARENT_DIR="$(dirname "$CANDIDATE")"
+    BASE_NAME="$(basename "$CANDIDATE")"
+    if [ -e "$CANDIDATE" ] || [ -L "$CANDIDATE" ]; then
+      RESOLVED="$(realpath "$CANDIDATE" 2>/dev/null || printf '%s' "$CANDIDATE")"
+    elif [ -d "$PARENT_DIR" ]; then
+      RESOLVED="$(realpath "$PARENT_DIR" 2>/dev/null || printf '%s' "$PARENT_DIR")/${BASE_NAME}"
+    fi
   fi
 fi
 
-# Strip leading ./ if present.
-while [[ "$REL_PATH" == ./* ]]; do
-  REL_PATH="${REL_PATH#./}"
-done
+# Ensure resolved path is strictly inside CANON_CWD.
+if [[ "$RESOLVED" != "$CANON_CWD"/* ]]; then
+  deny "BLOCKED by runtime-scope-guard: writes outside the active language silo are forbidden (attempted: $TARGET_PATH)"
+fi
+
+REL_PATH="${RESOLVED#"$CANON_CWD"/}"
 
 # Block protected runtime directories and constitution files.
 case "$REL_PATH" in

@@ -89,8 +89,12 @@ func (r *Runner) GenerateExam(
 			"err", examErr,
 		)
 		repairPrompt := fmt.Sprintf("Fix the JSON schema validation error in @output/%s: %v", ArtifactExam, examErr)
-		if _, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID); err != nil {
+		nextConvID, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID)
+		if err != nil {
 			return r.fallbackGenerateExam(userID, jobID, profile, fmt.Errorf("repair %s failed: %w", ArtifactExam, err))
+		}
+		if nextConvID != "" {
+			convID = nextConvID
 		}
 		exam, _, examErr = loadAndValidateExam(ws.OutputPath(ArtifactExam))
 		if examErr != nil {
@@ -826,8 +830,12 @@ func (r *Runner) GradeExam(
 			"err", resErr,
 		)
 		repairPrompt := fmt.Sprintf("Fix the JSON schema validation error in @output/%s: %v", ArtifactExamResult, resErr)
-		if _, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID); err != nil {
+		nextConvID, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID)
+		if err != nil {
 			return r.fallbackGradeExam(jobID, profile, exam, submission, fmt.Errorf("repair %s failed: %w", ArtifactExamResult, err))
+		}
+		if nextConvID != "" {
+			convID = nextConvID
 		}
 		res, resRaw, resErr = loadAndValidateExamResult(ws.OutputPath(ArtifactExamResult))
 		if resErr != nil {

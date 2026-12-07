@@ -6,7 +6,6 @@ import (
 	"sort"
 	"strings"
 	"time"
-	"unicode"
 )
 
 const (
@@ -161,7 +160,7 @@ func BuildProgressReport(track LanguageTrack, concepts []ConceptMasteryRecord) P
 	}
 }
 
-// SanitizeLanguageSlug normalizes a target language into a safe directory slug.
+// SanitizeLanguageSlug normalizes a target language into a safe ASCII directory slug.
 func SanitizeLanguageSlug(lang string) string {
 	norm := NormalizeLanguage(lang)
 	if norm == "" {
@@ -171,7 +170,7 @@ func SanitizeLanguageSlug(lang string) string {
 	lastDash := false
 	for _, r := range strings.ToLower(norm) {
 		switch {
-		case unicode.IsLetter(r) || unicode.IsDigit(r):
+		case (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9'):
 			b.WriteRune(r)
 			lastDash = false
 		case r == '-' || r == '_' || r == ' ' || r == '.' || r == '+':

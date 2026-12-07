@@ -107,6 +107,16 @@ func (r *Runner) openTurn(ctx context.Context, cfg turnConfig) (*turnSession, er
 	}
 
 	ws.CleanOutputFiles(cfg.ExpectedFiles...)
+	ws.CleanInputFiles(
+		"exam_result.json",
+		"target_docs.md",
+		"kb_context.md",
+		"exam.json",
+		"exam_submission.json",
+		"friction.json",
+		"submission.json",
+		"reorder_request.json",
+	)
 
 	sess := &turnSession{
 		ws:        ws,
@@ -214,13 +224,14 @@ func (r *Runner) commitTurn(
 	track.UserID = sess.userID
 	track.TargetLanguage = sess.langSlug
 	track.WorkspaceDir = sess.ws.Dir
-	if strings.TrimSpace(convID) != "" {
-		track.ConversationID = strings.TrimSpace(convID)
-	}
 	if sess.rotated {
+		track.ConversationID = ""
 		track.TurnCount = 1
 	} else {
 		track.TurnCount++
+	}
+	if strings.TrimSpace(convID) != "" {
+		track.ConversationID = strings.TrimSpace(convID)
 	}
 	if overallRating != nil {
 		rVal := *overallRating

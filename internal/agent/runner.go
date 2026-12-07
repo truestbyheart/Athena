@@ -201,8 +201,12 @@ func (r *Runner) GeneratePathWithExam(
 			"err", lpErr,
 		)
 		repairPrompt := fmt.Sprintf("Fix the JSON schema validation error in @output/%s: %v", ArtifactLearningPath, lpErr)
-		if _, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID); err != nil {
+		nextConvID, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID)
+		if err != nil {
 			return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("repair %s failed: %w", ArtifactLearningPath, err))
+		}
+		if nextConvID != "" {
+			convID = nextConvID
 		}
 		lp, lpRaw, lpErr = loadAndValidateLearningPath(ws.OutputPath(ArtifactLearningPath))
 		if lpErr != nil {
@@ -329,6 +333,7 @@ func (r *Runner) execAgy(ctx context.Context, ws *Workspace, jobID, prompt, conv
 	start := time.Now()
 	args := r.buildAgyArgs(ws, prompt, conversationID, true)
 	cmd := exec.CommandContext(ctx, r.AgyBin, args...)
+	cmd.Env = scrubbedAgyEnv()
 	if ws != nil {
 		cmd.Dir = ws.Dir
 	}
@@ -541,6 +546,31 @@ func normalizeUserID(userID string) string {
 		return "anonymous"
 	}
 	return userID
+}
+
+// scrubbedAgyEnv returns the current process environment with Athena web/auth
+// secrets stripped so an agy subprocess can never read server signing keys or
+// OAuth client secrets.
+func scrubbedAgyEnv() []string {
+	blocked := map[string]struct{}{
+		"SESSION_SECRET":       {},
+		"GOOGLE_CLIENT_SECRET": {},
+		"GOOGLE_CLIENT_ID":     {},
+		"COOKIE_SECRET":        {},
+	}
+	raw := os.Environ()
+	out := make([]string, 0, len(raw))
+	for _, entry := range raw {
+		k, _, ok := strings.Cut(entry, "=")
+		if !ok {
+			continue
+		}
+		if _, drop := blocked[strings.ToUpper(strings.TrimSpace(k))]; drop {
+			continue
+		}
+		out = append(out, entry)
+	}
+	return out
 }
 
 func (r *Runner) stageKBContext(ctx context.Context, ws *Workspace, q domain.KBSearchQuery) ([]domain.KBChunk, bool) {

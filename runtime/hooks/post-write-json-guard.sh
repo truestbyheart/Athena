@@ -43,8 +43,8 @@ fi
 
 case "$RESOLVED_PATH" in
   *.json)
-    if grep -q '```' "$RESOLVED_PATH"; then
-      flag_error "BLOCKED by runtime-json-guard: $TARGET_PATH contains markdown code fences. Rewrite it as raw JSON starting with { and ending with }."
+    if head -c 64 "$RESOLVED_PATH" | grep -Eq '^[[:space:]]*```'; then
+      flag_error "BLOCKED by runtime-json-guard: $TARGET_PATH starts with a markdown code fence. Rewrite it as raw JSON starting with { and ending with }."
     fi
     if ! jq empty "$RESOLVED_PATH" >/dev/null 2>&1; then
       ERR_MSG="$(jq empty "$RESOLVED_PATH" 2>&1 || true)"
