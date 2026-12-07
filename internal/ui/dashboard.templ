@@ -343,86 +343,125 @@ templ LearningTimeline(lp domain.LearningPath) {
 						</button>
 					</div>
 				</div>
-				if step.MentalModelNote != "" {
-					<div class="bg-surface-container-low border border-primary-fixed-dim rounded-lg p-3.5 flex items-start gap-3">
-						<span class="material-symbols-outlined text-primary-container text-[20px] shrink-0 mt-0.5" aria-hidden="true">compare_arrows</span>
-						<div>
-							<p class="text-[11px] font-semibold uppercase tracking-wider text-primary mb-0.5">Mental Model Diff</p>
-							<p class="text-sm leading-relaxed text-on-surface">{ step.MentalModelNote }</p>
-						</div>
-					</div>
-				}
-				<div class="bg-inverse-surface text-inverse-on-surface rounded-lg border border-outline-variant/30 overflow-hidden">
-					<div class="flex items-center justify-between px-4 py-2 border-b border-outline/30 bg-inverse-surface">
-						<span class="font-mono text-[13px] text-inverse-primary">Hands-On Kata</span>
-						<span class="text-[11px] font-semibold uppercase tracking-wider text-surface-variant">
-							{ string(step.Type) } &middot; { strconv.Itoa(step.DurationMins) }m
+				<!-- Focused Chapter Launch Strip (Full-Screen 20-Min Study & Timed Mastery Test) -->
+				<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-low/70 px-4 py-3">
+					<div class="flex flex-wrap items-center gap-3 text-xs text-on-surface-variant">
+						<span class="inline-flex items-center gap-1 font-mono font-semibold text-on-surface">
+							<span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">menu_book</span>
+							<span>{ strconv.Itoa(step.EffectiveStudyMins()) } min Full-Screen Study</span>
+						</span>
+						<span aria-hidden="true">&middot;</span>
+						<span class="inline-flex items-center gap-1 font-mono">
+							<span class="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">timer</span>
+							<span>Timed Test (30s/MCQ &amp; Adaptive Coding)</span>
 						</span>
 					</div>
-					<pre class="p-4 overflow-x-auto font-mono text-[13px] leading-relaxed whitespace-pre-wrap"><code>{ step.KataPrompt }</code></pre>
+					<div class="flex flex-wrap items-center gap-2 shrink-0">
+						<a
+							href={ templ.SafeURL(chapterURL(lp.ID, step.ID, "")) }
+							class="inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary px-4 py-2 text-xs font-semibold shadow-sm transition-all active:scale-95"
+						>
+							<span class="material-symbols-outlined text-[16px]" aria-hidden="true">play_arrow</span>
+							<span>Start { strconv.Itoa(step.EffectiveStudyMins()) }-Min Chapter</span>
+						</a>
+						<a
+							href={ templ.SafeURL(chapterURL(lp.ID, step.ID, "/test")) }
+							class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface px-3.5 py-2 text-xs font-semibold transition-colors"
+						>
+							<span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">quiz</span>
+							<span>Timed Test</span>
+						</a>
+					</div>
 				</div>
-				<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-					<form
-						hx-post={ fmt.Sprintf("/api/paths/%s/steps/%s/verify", lp.ID, step.ID) }
-						hx-target={ fmt.Sprintf("#verify-result-%s", step.ID) }
-						hx-swap="innerHTML"
-						class="flex flex-col gap-2.5"
-					>
-						<div class="space-y-1">
-							<label class="block text-sm font-medium text-on-surface">
-								Feynman Check &amp; Kata Explanation
-							</label>
-							<p class="text-xs leading-relaxed text-on-surface-variant">{ step.FeynmanQuestion }</p>
+				<!-- Collapsible Quick Preview & Inline Practice Tools -->
+				<details class="group rounded-lg border border-outline-variant/70 bg-surface-bright">
+					<summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors">
+						<span>Quick Preview, Inline Kata Check &amp; Blocker Log</span>
+						<span class="material-symbols-outlined text-[18px] transition-transform duration-150 group-open:rotate-180" aria-hidden="true">expand_more</span>
+					</summary>
+					<div class="p-4 pt-2 flex flex-col gap-4 border-t border-outline-variant/60">
+						if step.MentalModelNote != "" {
+							<div class="bg-surface-container-low border border-primary-fixed-dim rounded-lg p-3.5 flex items-start gap-3">
+								<span class="material-symbols-outlined text-primary-container text-[20px] shrink-0 mt-0.5" aria-hidden="true">compare_arrows</span>
+								<div>
+									<p class="text-[11px] font-semibold uppercase tracking-wider text-primary mb-0.5">Mental Model Diff</p>
+									<p class="text-sm leading-relaxed text-on-surface">{ step.MentalModelNote }</p>
+								</div>
+							</div>
+						}
+						<div class="bg-inverse-surface text-inverse-on-surface rounded-lg border border-outline-variant/30 overflow-hidden">
+							<div class="flex items-center justify-between px-4 py-2 border-b border-outline/30 bg-inverse-surface">
+								<span class="font-mono text-[13px] text-inverse-primary">Hands-On Kata</span>
+								<span class="text-[11px] font-semibold uppercase tracking-wider text-surface-variant">
+									{ string(step.Type) } &middot; { strconv.Itoa(step.DurationMins) }m
+								</span>
+							</div>
+							<pre class="p-4 overflow-x-auto font-mono text-[13px] leading-relaxed whitespace-pre-wrap"><code>{ step.KataPrompt }</code></pre>
 						</div>
-						<textarea
-							name="answer"
-							rows="3"
-							required
-							placeholder="Paste your kata snippet or 2-sentence Feynman explanation..."
-							class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-1 focus:ring-primary-container focus:outline-none"
-						></textarea>
-						<div class="pt-1">
-							<button
-								type="submit"
-								class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary text-sm font-medium hover:bg-primary transition-colors"
+						<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+							<form
+								hx-post={ fmt.Sprintf("/api/paths/%s/steps/%s/verify", lp.ID, step.ID) }
+								hx-target={ fmt.Sprintf("#verify-result-%s", step.ID) }
+								hx-swap="innerHTML"
+								class="flex flex-col gap-2.5"
 							>
-								<span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
-								<span>Verify Kata / Feynman Check</span>
-							</button>
-						</div>
-						<div id={ fmt.Sprintf("verify-result-%s", step.ID) }></div>
-					</form>
-					<form
-						hx-post={ fmt.Sprintf("/api/paths/%s/steps/%s/friction", lp.ID, step.ID) }
-						hx-target="#friction-list"
-						hx-swap="outerHTML"
-						class="flex flex-col gap-2.5"
-					>
-						<div class="space-y-1">
-							<label class="inline-flex items-center gap-1.5 text-sm font-medium text-on-surface">
-								<span class="material-symbols-outlined text-[18px] text-error" aria-hidden="true">report</span>
-								<span>Log Friction Blocker</span>
-							</label>
-							<p class="text-xs leading-relaxed text-on-surface-variant">Hit a snag? Record your blocker to get an official-docs-grounded unblock hint.</p>
-						</div>
-						<textarea
-							name="blocker"
-							rows="3"
-							required
-							placeholder="Describe what blocked or confused you on this step..."
-							class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-error focus:ring-1 focus:ring-error focus:outline-none"
-						></textarea>
-						<div class="pt-1">
-							<button
-								type="submit"
-								class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface text-sm font-medium hover:bg-surface-container-low transition-colors"
+								<div class="space-y-1">
+									<label class="block text-sm font-medium text-on-surface">
+										Feynman Check &amp; Kata Explanation
+									</label>
+									<p class="text-xs leading-relaxed text-on-surface-variant">{ step.FeynmanQuestion }</p>
+								</div>
+								<textarea
+									name="answer"
+									rows="3"
+									required
+									placeholder="Paste your kata snippet or 2-sentence Feynman explanation..."
+									class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-1 focus:ring-primary-container focus:outline-none"
+								></textarea>
+								<div class="pt-1">
+									<button
+										type="submit"
+										class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary text-sm font-medium hover:bg-primary transition-colors"
+									>
+										<span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+										<span>Verify Kata / Feynman Check</span>
+									</button>
+								</div>
+								<div id={ fmt.Sprintf("verify-result-%s", step.ID) }></div>
+							</form>
+							<form
+								hx-post={ fmt.Sprintf("/api/paths/%s/steps/%s/friction", lp.ID, step.ID) }
+								hx-target="#friction-list"
+								hx-swap="outerHTML"
+								class="flex flex-col gap-2.5"
 							>
-								<span class="material-symbols-outlined text-[18px] text-error" aria-hidden="true">report</span>
-								<span>Get Unblock Hint</span>
-							</button>
+								<div class="space-y-1">
+									<label class="inline-flex items-center gap-1.5 text-sm font-medium text-on-surface">
+										<span class="material-symbols-outlined text-[18px] text-error" aria-hidden="true">report</span>
+										<span>Log Friction Blocker</span>
+									</label>
+									<p class="text-xs leading-relaxed text-on-surface-variant">Hit a snag? Record your blocker to get an official-docs-grounded unblock hint.</p>
+								</div>
+								<textarea
+									name="blocker"
+									rows="3"
+									required
+									placeholder="Describe what blocked or confused you on this step..."
+									class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-error focus:ring-1 focus:ring-error focus:outline-none"
+								></textarea>
+								<div class="pt-1">
+									<button
+										type="submit"
+										class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface text-sm font-medium hover:bg-surface-container-low transition-colors"
+									>
+										<span class="material-symbols-outlined text-[18px] text-error" aria-hidden="true">report</span>
+										<span>Get Unblock Hint</span>
+									</button>
+								</div>
+							</form>
 						</div>
-					</form>
-				</div>
+					</div>
+				</details>
 			</article>
 		}
 	</div>

@@ -1,0 +1,936 @@
+package ui
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+
+	"athena/internal/domain"
+)
+
+func chapterTestSummaryLabel(questions []domain.ChapterQuestion) string {
+	mcqCount := 0
+	codeCount := 0
+	for _, q := range questions {
+		if q.EffectiveType() == domain.ChapterQuestionCoding {
+			codeCount++
+		} else {
+			mcqCount++
+		}
+	}
+	parts := make([]string, 0, 2)
+	if mcqCount > 0 {
+		parts = append(parts, fmt.Sprintf("%d Rapid MCQ (30s max)", mcqCount))
+	}
+	if codeCount > 0 {
+		parts = append(parts, fmt.Sprintf("%d Adaptive Coding", codeCount))
+	}
+	if len(parts) == 0 {
+		return "Timed Mastery Check"
+	}
+	return strings.Join(parts, " · ")
+}
+
+func chapterQuestionTypeLabel(q domain.ChapterQuestion) string {
+	if q.EffectiveType() == domain.ChapterQuestionCoding {
+		return fmt.Sprintf("Coding · %s Adaptive", formatSecsMMSS(q.EffectiveTimeLimitSecs()))
+	}
+	return fmt.Sprintf("MCQ · %ds Max", q.EffectiveTimeLimitSecs())
+}
+
+// ChapterStudyPage renders the full-screen, distraction-free 20-Minute Chapter Study Workspace.
+templ ChapterStudyPage(user *domain.User, profile domain.SkillProfile, lp domain.LearningPath, step domain.LearningStep, chapterIdx int, totalChapters int) {
+	{{ targetLang := strings.TrimSpace(profile.TargetLanguage) }}
+	{{ if targetLang == "" { targetLang = "Target Stack" } }}
+	{{ sections := step.EffectiveStudySections(targetLang) }}
+	{{ questions := step.EffectiveMasteryQuestions(targetLang) }}
+	{{ studyMins := step.EffectiveStudyMins() }}
+	@StitchDocument(
+		fmt.Sprintf("Chapter %d: %s — Athena", chapterIdx+1, step.Title),
+		"bg-background text-on-surface font-body-md antialiased h-screen overflow-hidden flex flex-col",
+	) {
+		<!-- Pinned Full-Screen 64px Top Study Header -->
+		<header class="shrink-0 h-16 w-full bg-surface-container-lowest border-b border-outline-variant shadow-sm z-30">
+			<div class="w-full max-w-[1600px] mx-auto px-5 h-full flex items-center justify-between gap-4">
+				<!-- Left: Back to Roadmap + Chapter Title -->
+				<div class="flex items-center gap-3 min-w-0">
+					<a
+						href={ templ.SafeURL(fmt.Sprintf("/dashboard/%s", lp.ID)) }
+						class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low px-2.5 py-1.5 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors shrink-0"
+					>
+						<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+						<span class="hidden sm:inline">Roadmap</span>
+					</a>
+					<span aria-hidden="true" class="h-4 w-px bg-outline-variant hidden sm:inline-block"></span>
+					<div class="min-w-0">
+						<div class="flex items-center gap-2">
+							<span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary bg-primary-fixed px-2 py-0.5 rounded shrink-0">
+								Chapter { strconv.Itoa(chapterIdx + 1) } of { strconv.Itoa(totalChapters) }
+							</span>
+							<h1 class="text-sm sm:text-base font-semibold text-on-surface truncate">
+								{ step.Title }
+							</h1>
+						</div>
+					</div>
+				</div>
+				<!-- Center: Live 20-Minute Study Timer Pill -->
+				<div class="hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-lg bg-surface-container-low border border-outline-variant">
+					<span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">timer</span>
+					<span
+						id="chapter-study-timer"
+						data-study-secs={ strconv.Itoa(studyMins * 60) }
+						class="font-mono text-sm font-bold text-on-surface tabular-nums"
+					>
+						{ formatSecsMMSS(studyMins * 60) }
+					</span>
+					<span class="text-[11px] font-medium text-on-surface-variant">/ { strconv.Itoa(studyMins) }:00 Study</span>
+					<button
+						type="button"
+						id="chapter-timer-toggle"
+						aria-label="Pause or resume study timer"
+						class="ml-1 inline-flex items-center justify-center w-6 h-6 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-high text-on-surface-variant transition-colors"
+					>
+						<span id="chapter-timer-icon" class="material-symbols-outlined text-[15px]" aria-hidden="true">pause</span>
+					</button>
+				</div>
+				<!-- Right: Start Timed Mastery Test Primary CTA -->
+				<div class="flex items-center gap-2.5 shrink-0">
+					<a
+						href={ templ.SafeURL(chapterURL(lp.ID, step.ID, "/test")) }
+						id="chapter-start-test-btn"
+						class="inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary px-4 py-2 text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-95"
+					>
+						<span class="material-symbols-outlined text-[18px]" aria-hidden="true">quiz</span>
+						<span>Start Timed Test</span>
+						<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+					</a>
+				</div>
+			</div>
+		</header>
+		<!-- Study Progress Strip -->
+		<div class="shrink-0 w-full h-1 bg-surface-container-high overflow-hidden">
+			<div id="chapter-study-progress-bar" class="h-full bg-primary-container transition-all duration-300" style={ fmt.Sprintf("width: %d%%;", chapterInitialProgressPct(len(sections))) }></div>
+		</div>
+		<!-- Main 2-Column Focus Layout -->
+		<main class="flex-1 min-h-0 overflow-hidden flex w-full max-w-[1600px] mx-auto">
+			<!-- Left Outline Sidebar (280px) -->
+			<aside class="hidden lg:flex w-72 shrink-0 border-r border-outline-variant bg-surface-container-lowest p-5 flex-col justify-between gap-5 overflow-y-auto">
+				<div class="space-y-5">
+					<div class="rounded-xl border border-primary-fixed bg-primary-fixed/35 p-3.5 space-y-1">
+						<p class="text-[10px] font-semibold uppercase tracking-wider text-primary">{ strconv.Itoa(studyMins) }-Minute Study Module</p>
+						<p class="text-xs font-medium text-on-surface leading-relaxed">
+							Master the core mental model and syntax deltas below, then prove proficiency in the full-screen timed test.
+						</p>
+					</div>
+					<div class="space-y-2">
+						<h2 class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+							Knowledge Sections ({ strconv.Itoa(len(sections)) })
+						</h2>
+						<nav aria-label="Chapter sections" class="flex flex-col gap-1.5">
+							for idx, sec := range sections {
+								<button
+									type="button"
+									data-sec-nav={ strconv.Itoa(idx) }
+									class="w-full text-left flex items-start gap-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low px-3 py-2.5 transition-colors"
+								>
+									<span
+										data-sec-badge={ strconv.Itoa(idx) }
+										class="shrink-0 w-5 h-5 rounded-md bg-surface-container-low border border-outline-variant font-mono text-[11px] font-semibold text-on-surface-variant flex items-center justify-center mt-0.5"
+									>
+										{ strconv.Itoa(idx + 1) }
+									</span>
+									<div class="min-w-0 flex-1">
+										<p class="text-xs font-semibold text-on-surface leading-snug">{ sec.Title }</p>
+										<p class="text-[10px] font-mono text-on-surface-variant mt-0.5">~{ strconv.Itoa(sec.EstimatedMins) } min</p>
+									</div>
+								</button>
+							}
+						</nav>
+					</div>
+				</div>
+				<!-- End-of-Chapter Test Preview -->
+				<div class="rounded-xl border border-outline-variant bg-surface-container-low p-4 space-y-2">
+					<div class="flex items-center gap-1.5 text-xs font-semibold text-on-surface">
+						<span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">timer</span>
+						<span>End-of-Chapter Test</span>
+					</div>
+					<p class="text-[11px] text-on-surface-variant leading-relaxed">
+						{ chapterTestSummaryLabel(questions) }
+					</p>
+					<p class="text-[11px] text-on-surface-variant">
+						Full-screen exam format &middot; Pass &ge;{ strconv.Itoa(domain.ChapterPassThresholdPct) }% to unlock next chapter.
+					</p>
+				</div>
+			</aside>
+			<!-- Right Focused Reading Stage -->
+			<div id="chapter-study-scroll-pane" class="flex-1 min-w-0 overflow-y-auto px-5 sm:px-10 py-8">
+				<div class="max-w-3xl mx-auto">
+					for idx, sec := range sections {
+						<article
+							data-study-section={ strconv.Itoa(idx) }
+							class={ chapterSectionVisibilityClass(idx) }
+						>
+							<div class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 sm:p-8 shadow-sm space-y-6">
+								<div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-outline-variant">
+									<span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary bg-primary-fixed px-2.5 py-1 rounded-md">
+										Section { strconv.Itoa(idx + 1) } of { strconv.Itoa(len(sections)) } &middot; ~{ strconv.Itoa(sec.EstimatedMins) } min
+									</span>
+									<span class="text-xs font-medium text-on-surface-variant">
+										{ targetLang }
+									</span>
+								</div>
+								<h2 class="text-2xl font-bold tracking-tight text-on-surface leading-snug">
+									{ sec.Title }
+								</h2>
+								<div class="space-y-4 text-[15px] leading-relaxed text-on-surface">
+									@RichPrompt(sec.Body, false)
+								</div>
+								if strings.TrimSpace(sec.SourceCode) != "" || strings.TrimSpace(sec.TargetCode) != "" {
+									<div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+										if strings.TrimSpace(sec.SourceCode) != "" {
+											<div class="space-y-1.5">
+												<p class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+													if strings.TrimSpace(sec.SourceLang) != "" {
+														Previous Stack ({ sec.SourceLang })
+													} else {
+														Previous Stack
+													}
+												</p>
+												@PromptCodeBlock(sec.SourceLang, sec.SourceCode)
+											</div>
+										}
+										if strings.TrimSpace(sec.TargetCode) != "" {
+											<div class="space-y-1.5">
+												<p class="text-[11px] font-semibold uppercase tracking-wider text-primary">
+													Idiomatic { sec.TargetLang }
+												</p>
+												@PromptCodeBlock(sec.TargetLang, sec.TargetCode)
+											</div>
+										}
+									</div>
+								}
+								if strings.TrimSpace(sec.Pitfall) != "" {
+									<div class="rounded-xl border border-tertiary-fixed-dim bg-tertiary-fixed/40 p-4 flex items-start gap-3">
+										<span class="material-symbols-outlined text-[20px] text-tertiary shrink-0 mt-0.5" aria-hidden="true">warning</span>
+										<div class="space-y-1">
+											<p class="text-xs font-bold uppercase tracking-wider text-tertiary">Key Pitfall to Watch</p>
+											<p class="text-sm text-on-tertiary-fixed leading-relaxed">@RichInline(sec.Pitfall)</p>
+										</div>
+									</div>
+								}
+							</div>
+						</article>
+					}
+				</div>
+			</div>
+		</main>
+		<!-- Pinned 64px Bottom Stepper Bar -->
+		<footer class="shrink-0 h-16 bg-surface-container-lowest border-t border-outline-variant z-30">
+			<div class="w-full max-w-[1600px] mx-auto px-6 h-full flex items-center justify-between gap-4">
+				<button
+					type="button"
+					id="chapter-prev-sec-btn"
+					disabled
+					class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+				>
+					<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+					<span>Previous Section</span>
+				</button>
+				<span id="chapter-sec-indicator" class="font-mono text-xs font-semibold text-on-surface-variant tabular-nums">
+					Section 1 of { strconv.Itoa(len(sections)) }
+				</span>
+				<div class="flex items-center gap-2.5">
+					<button
+						type="button"
+						id="chapter-next-sec-btn"
+						class="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold shadow-sm transition-all active:scale-95"
+					>
+						<span>Next Section</span>
+						<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+					</button>
+					<a
+						href={ templ.SafeURL(chapterURL(lp.ID, step.ID, "/test")) }
+						id="chapter-finish-study-link"
+						class="hidden inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-secondary hover:opacity-90 text-on-secondary text-sm font-semibold shadow-sm transition-all active:scale-95"
+					>
+						<span class="material-symbols-outlined text-[18px]" aria-hidden="true">quiz</span>
+						<span>Finish Studying &amp; Take Timed Test</span>
+					</a>
+				</div>
+			</div>
+		</footer>
+		<script>
+			(function () {
+				var sections = Array.prototype.slice.call(document.querySelectorAll("[data-study-section]"));
+				var navBtns = Array.prototype.slice.call(document.querySelectorAll("[data-sec-nav]"));
+				var prevBtn = document.getElementById("chapter-prev-sec-btn");
+				var nextBtn = document.getElementById("chapter-next-sec-btn");
+				var finishLink = document.getElementById("chapter-finish-study-link");
+				var indicator = document.getElementById("chapter-sec-indicator");
+				var progressBar = document.getElementById("chapter-study-progress-bar");
+				var studyScrollPane = document.getElementById("chapter-study-scroll-pane");
+				var visited = { 0: true };
+				var curIdx = 0;
+
+				function showSection(idx) {
+					if (idx < 0 || idx >= sections.length) return;
+					curIdx = idx;
+					visited[idx] = true;
+					sections.forEach(function (el, i) {
+						el.classList.toggle("hidden", i !== idx);
+					});
+					if (studyScrollPane) studyScrollPane.scrollTop = 0;
+					navBtns.forEach(function (btn, i) {
+						var active = i === idx;
+						var done = !!visited[i] && !active;
+						btn.className = active
+							? "w-full text-left flex items-start gap-2.5 rounded-lg border-2 border-primary-container bg-primary-fixed/40 px-3 py-2.5 transition-colors"
+							: "w-full text-left flex items-start gap-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low px-3 py-2.5 transition-colors";
+						var badge = btn.querySelector("[data-sec-badge]");
+						if (badge) {
+							if (active) {
+								badge.className = "shrink-0 w-5 h-5 rounded-md bg-primary-container text-on-primary font-mono text-[11px] font-semibold flex items-center justify-center mt-0.5";
+							} else if (done) {
+								badge.className = "shrink-0 w-5 h-5 rounded-md bg-secondary-container text-on-secondary-container font-mono text-[11px] font-semibold flex items-center justify-center mt-0.5";
+							} else {
+								badge.className = "shrink-0 w-5 h-5 rounded-md bg-surface-container-low border border-outline-variant font-mono text-[11px] font-semibold text-on-surface-variant flex items-center justify-center mt-0.5";
+							}
+						}
+					});
+					if (prevBtn) prevBtn.disabled = idx === 0;
+					var isLast = idx >= sections.length - 1;
+					if (nextBtn) nextBtn.classList.toggle("hidden", isLast);
+					if (finishLink) finishLink.classList.toggle("hidden", !isLast);
+					if (indicator) indicator.textContent = "Section " + (idx + 1) + " of " + sections.length;
+					if (progressBar && sections.length > 0) {
+						progressBar.style.width = Math.round(((idx + 1) / sections.length) * 100) + "%";
+					}
+				}
+
+				navBtns.forEach(function (btn) {
+					btn.addEventListener("click", function () {
+						var idx = parseInt(btn.getAttribute("data-sec-nav") || "0", 10);
+						showSection(idx);
+					});
+				});
+				if (prevBtn) prevBtn.addEventListener("click", function () { showSection(curIdx - 1); });
+				if (nextBtn) nextBtn.addEventListener("click", function () { showSection(curIdx + 1); });
+				showSection(0);
+
+				// Study Countdown Timer (Date.now() deadline with pause compensation)
+				var timerEl = document.getElementById("chapter-study-timer");
+				var toggleBtn = document.getElementById("chapter-timer-toggle");
+				var toggleIcon = document.getElementById("chapter-timer-icon");
+				if (timerEl) {
+					var remaining = parseInt(timerEl.getAttribute("data-study-secs") || "1200", 10);
+					var deadlineMs = Date.now() + remaining * 1000;
+					var paused = false;
+					function syncStudyTimer() {
+						if (!paused) {
+							remaining = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
+						}
+						var m = Math.floor(remaining / 60);
+						var s = remaining % 60;
+						timerEl.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+					}
+					if (toggleBtn) {
+						toggleBtn.addEventListener("click", function () {
+							if (!paused) {
+								remaining = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
+								paused = true;
+							} else {
+								deadlineMs = Date.now() + remaining * 1000;
+								paused = false;
+							}
+							if (toggleIcon) toggleIcon.textContent = paused ? "play_arrow" : "pause";
+							syncStudyTimer();
+						});
+					}
+					document.addEventListener("visibilitychange", syncStudyTimer);
+					window.setInterval(syncStudyTimer, 1000);
+					syncStudyTimer();
+				}
+			})();
+		</script>
+	}
+}
+
+func chapterSectionVisibilityClass(idx int) string {
+	if idx == 0 {
+		return "block"
+	}
+	return "hidden"
+}
+
+// ChapterTestPage renders the full-screen Timed Chapter Mastery Test with strict
+// per-question countdowns (30s max for MCQ, adaptive timer for Coding).
+templ ChapterTestPage(user *domain.User, profile domain.SkillProfile, lp domain.LearningPath, step domain.LearningStep, chapterIdx int, totalChapters int) {
+	{{ targetLang := strings.TrimSpace(profile.TargetLanguage) }}
+	{{ if targetLang == "" { targetLang = "Go" } }}
+	{{ questions := step.EffectiveMasteryQuestions(targetLang) }}
+	@StitchDocument(
+		fmt.Sprintf("Chapter %d Mastery Test — Athena", chapterIdx+1),
+		"bg-background text-on-surface font-body-md antialiased h-screen overflow-hidden flex flex-col",
+	) {
+		<!-- Pinned Full-Screen Exam Header (64px) -->
+		<header class="shrink-0 h-16 w-full bg-surface-container-lowest border-b border-outline-variant shadow-sm z-30">
+			<div class="w-full max-w-[1600px] mx-auto px-5 h-full flex items-center justify-between gap-4">
+				<!-- Left: Logo + Chapter Test Title -->
+				<div class="flex items-center gap-3 min-w-0">
+					<div class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-sm shrink-0">
+						<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">school</span>
+					</div>
+					<div class="min-w-0">
+						<p class="text-[11px] font-semibold uppercase tracking-wider text-primary">
+							Chapter { strconv.Itoa(chapterIdx + 1) } Mastery Test &middot; Full-Screen Mode
+						</p>
+						<h1 class="text-sm font-semibold text-on-surface truncate">{ step.Title }</h1>
+					</div>
+				</div>
+				<!-- Center: Per-Question Countdown Timer Pill -->
+				<div
+					id="chapter-q-timer-pill"
+					class="flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-primary-fixed bg-primary-fixed/50 transition-colors"
+				>
+					<span class="material-symbols-outlined text-[18px] text-primary" id="chapter-q-timer-icon" aria-hidden="true">timer</span>
+					<span id="chapter-q-timer-value" class="font-mono text-base font-bold text-on-surface tabular-nums">
+						if len(questions) > 0 {
+							{ formatSecsMMSS(questions[0].EffectiveTimeLimitSecs()) }
+						} else {
+							00:30
+						}
+					</span>
+					<span id="chapter-q-timer-meta" class="hidden sm:inline font-mono text-[11px] font-semibold text-primary uppercase">
+						if len(questions) > 0 {
+							{ chapterQuestionTypeLabel(questions[0]) }
+						}
+					</span>
+				</div>
+				<!-- Right: Progress + Exit to Study -->
+				<div class="flex items-center gap-2.5 shrink-0">
+					<span id="chapter-q-progress-label" class="hidden sm:inline font-mono text-xs font-semibold text-on-surface-variant tabular-nums">
+						Question 1 of { strconv.Itoa(len(questions)) }
+					</span>
+					<a
+						href={ templ.SafeURL(chapterURL(lp.ID, step.ID, "")) }
+						class="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-xs font-medium text-on-surface-variant transition-colors"
+					>
+						Exit to Study
+					</a>
+				</div>
+			</div>
+		</header>
+		<!-- Thin Animated Per-Question Timer Bar -->
+		<div class="shrink-0 w-full h-1.5 bg-surface-container-high overflow-hidden">
+			<div id="chapter-q-timer-bar" class="h-full bg-primary-container transition-all duration-1000 linear" style="width: 100%;"></div>
+		</div>
+		<!-- Main 2-Column Focus Stage -->
+		<main class="flex-1 min-h-0 overflow-hidden flex w-full max-w-[1600px] mx-auto">
+			<!-- Left Compact Question Queue Rail (250px) -->
+			<aside class="hidden lg:flex w-64 shrink-0 border-r border-outline-variant bg-surface-container-lowest p-5 flex-col justify-between gap-4 overflow-y-auto">
+				<div class="space-y-3">
+					<h2 class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+						Chapter Test Queue
+					</h2>
+					<div class="flex flex-col gap-2">
+						for idx, q := range questions {
+							<div
+								data-queue-item={ strconv.Itoa(idx) }
+								class="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 flex items-center justify-between gap-2 transition-colors"
+							>
+								<div class="flex items-center gap-2 min-w-0">
+									<span
+										data-queue-num={ strconv.Itoa(idx) }
+										class="w-6 h-6 rounded-md bg-surface-container-low font-mono text-xs font-semibold text-on-surface-variant flex items-center justify-center shrink-0"
+									>
+										Q{ strconv.Itoa(idx + 1) }
+									</span>
+									<div class="min-w-0">
+										<p class="text-xs font-semibold text-on-surface truncate">
+											if q.EffectiveType() == domain.ChapterQuestionCoding {
+												Coding Task
+											} else {
+												Rapid MCQ
+											}
+										</p>
+										<p class="font-mono text-[10px] text-on-surface-variant tabular-nums">
+											if q.EffectiveType() == domain.ChapterQuestionCoding {
+												{ formatSecsMMSS(q.EffectiveTimeLimitSecs()) } Adaptive
+											} else {
+												{ strconv.Itoa(q.EffectiveTimeLimitSecs()) }s Max
+											}
+										</p>
+									</div>
+								</div>
+								<span data-queue-state={ strconv.Itoa(idx) } class="font-mono text-[10px] font-semibold text-on-surface-variant">
+									Upcoming
+								</span>
+							</div>
+						}
+					</div>
+				</div>
+				<div class="rounded-lg border border-outline-variant bg-surface-container-low p-3 text-[11px] text-on-surface-variant leading-relaxed">
+					<strong class="text-on-surface">Strict Timing:</strong> Each MCQ allows <strong>30s max</strong> and auto-advances when time runs out. Coding questions allocate adaptive time based on scope.
+				</div>
+			</aside>
+			<!-- Right Single-Question Focus Stage -->
+			<div id="chapter-test-scroll-pane" class="flex-1 min-w-0 overflow-y-auto px-5 sm:px-8 py-6">
+				<form
+					id="chapter-test-form"
+					method="POST"
+					action={ templ.SafeURL(chapterSubmitURL(lp.ID, step.ID)) }
+					class="max-w-5xl mx-auto"
+				>
+					for idx, q := range questions {
+						<article
+							data-chapter-q={ strconv.Itoa(idx) }
+							data-q-id={ q.ID }
+							data-q-type={ string(q.EffectiveType()) }
+							data-q-limit={ strconv.Itoa(q.EffectiveTimeLimitSecs()) }
+							data-q-meta={ chapterQuestionTypeLabel(q) }
+							class={ chapterSectionVisibilityClass(idx) }
+						>
+							<input type="hidden" name={ fmt.Sprintf("timed_out_%s", q.ID) } data-q-timeout-input={ q.ID } value="false"/>
+							<div class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 sm:p-8 shadow-sm space-y-6">
+								<!-- Question Badges -->
+								<div class="flex flex-wrap items-center gap-2 pb-4 border-b border-outline-variant">
+									<span class="font-mono text-xs font-semibold text-primary bg-primary-fixed px-2.5 py-1 rounded-md tabular-nums">
+										Question { strconv.Itoa(idx + 1) } of { strconv.Itoa(len(questions)) }
+									</span>
+									<span class="font-mono text-xs font-semibold text-on-surface bg-surface-container-low border border-outline-variant px-2.5 py-1 rounded-md">
+										{ chapterQuestionTypeLabel(q) }
+									</span>
+									<span class="text-xs font-medium text-on-surface-variant bg-surface-container-low border border-outline-variant px-2.5 py-1 rounded-md">
+										{ q.Concept }
+									</span>
+								</div>
+								if q.EffectiveType() == domain.ChapterQuestionCoding {
+									<!-- Split-Pane Coding Workbench -->
+									<div class="flex flex-col xl:flex-row gap-5 items-stretch">
+										<div class="w-full xl:w-[44%] bg-surface-bright border border-outline-variant rounded-xl p-5 flex flex-col justify-between gap-4">
+											<div class="space-y-4">
+												@RichPrompt(q.Prompt, false)
+												if len(q.Constraints) > 0 {
+													<div class="rounded-lg border border-outline-variant bg-surface-container-lowest p-3.5 space-y-2">
+														<p class="text-xs font-semibold uppercase tracking-wider text-primary">Requirements</p>
+														<ul class="space-y-1.5">
+															for _, c := range q.Constraints {
+																<li class="flex items-start gap-2 text-xs text-on-surface">
+																	<span class="material-symbols-outlined text-[15px] text-secondary shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+																	<span>@RichInline(c)</span>
+																</li>
+															}
+														</ul>
+													</div>
+												}
+											</div>
+											<p class="text-[11px] text-on-surface-variant">
+												Press <kbd class="rounded border border-outline-variant bg-surface-container-low px-1.5 py-0.5 font-mono">Tab</kbd>{ " for 2-space indentation." }
+											</p>
+										</div>
+										<div class="w-full xl:w-[56%] bg-[#0F172A] border border-inverse-surface rounded-xl overflow-hidden flex flex-col min-h-[380px]">
+											<div class="bg-inverse-surface border-b border-outline/30 px-4 h-11 flex items-center justify-between">
+												<span class="font-mono text-xs font-semibold text-inverse-on-surface">
+													{ chapterCodeFileName(q.CodeLang) }
+												</span>
+												<span class="font-mono text-[11px] text-inverse-primary uppercase">
+													{ sanitizeCodeLang(q.CodeLang) }
+												</span>
+											</div>
+											<textarea
+												name={ fmt.Sprintf("code_%s", q.ID) }
+												rows="16"
+												spellcheck="false"
+												data-chapter-code-editor="true"
+												placeholder="Write your idiomatic solution here..."
+												class="flex-1 w-full bg-[#0F172A] px-4 py-4 font-mono text-[13px] leading-6 text-inverse-on-surface placeholder:text-outline focus:outline-none resize-y"
+											>{ q.StarterCode }</textarea>
+										</div>
+									</div>
+								} else {
+									<!-- Rapid 30s MCQ Stage -->
+									<div class="space-y-4">
+										@RichPrompt(q.Prompt, true)
+										if strings.TrimSpace(q.CodeSnippet) != "" {
+											@PromptCodeBlock(q.CodeLang, q.CodeSnippet)
+										}
+									</div>
+									<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+										for optIdx, ch := range q.EffectiveChoices() {
+											<label
+												for={ fmt.Sprintf("chq_%s_opt_%d", q.ID, optIdx) }
+												class="block cursor-pointer h-full"
+											>
+												<input
+													id={ fmt.Sprintf("chq_%s_opt_%d", q.ID, optIdx) }
+													type="radio"
+													name={ fmt.Sprintf("choice_%s", q.ID) }
+													value={ ch.Label }
+													class="sr-only peer"
+												/>
+												<div class="h-full text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:border-outline hover:bg-surface-container-low/50 flex items-start gap-3 transition-all peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-primary-fixed/35 peer-checked:[&_.ch-opt-badge]:bg-primary-container peer-checked:[&_.ch-opt-badge]:text-on-primary peer-checked:[&_.ch-opt-badge]:border-primary-container">
+													<span class="ch-opt-badge shrink-0 w-7 h-7 rounded-md bg-surface-container-low border border-outline-variant text-on-surface-variant font-mono text-xs font-semibold flex items-center justify-center">
+														{ ch.Label }
+													</span>
+													<span class="flex-1 text-sm text-on-surface font-medium leading-relaxed pt-0.5">
+														@RichInline(ch.Text)
+													</span>
+												</div>
+											</label>
+										}
+									</div>
+								}
+							</div>
+						</article>
+					}
+				</form>
+			</div>
+		</main>
+		<!-- Pinned 64px Bottom Stepper -->
+		<footer class="shrink-0 h-16 bg-surface-container-lowest border-t border-outline-variant z-30">
+			<div class="w-full max-w-[1600px] mx-auto px-6 h-full flex items-center justify-between gap-4">
+				<span class="text-xs text-on-surface-variant hidden sm:inline">
+					Timer auto-locks &amp; advances when time expires.
+				</span>
+				<span id="chapter-footer-pos" class="font-mono text-xs font-semibold text-on-surface-variant tabular-nums">
+					Question 1 of { strconv.Itoa(len(questions)) }
+				</span>
+				<button
+					type="button"
+					id="chapter-lock-next-btn"
+					class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold shadow-sm transition-all active:scale-95"
+				>
+					<span id="chapter-lock-next-label">Lock Answer &amp; Next</span>
+					<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+				</button>
+			</div>
+		</footer>
+		<!-- Full-Screen Launch Gate Overlay -->
+		<div
+			id="chapter-test-fs-gate"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="chapter-test-gate-title"
+			class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/55 backdrop-blur-xs p-4"
+		>
+			<div class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-lg w-full p-7 space-y-5">
+				<div class="flex items-start gap-3.5">
+					<div class="w-11 h-11 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shrink-0">
+						<span class="material-symbols-outlined text-2xl" aria-hidden="true">timer</span>
+					</div>
+					<div>
+						<h2 id="chapter-test-gate-title" class="text-lg font-bold text-on-surface">
+							Full-Screen Timed Chapter Mastery Test
+						</h2>
+						<p class="mt-1 text-sm text-on-surface-variant leading-relaxed">
+							Prove your mastery of <strong>{ step.Title }</strong>. Questions appear one at a time in full-screen exam mode: <strong>30s max</strong> per MCQ and <strong>adaptive timing</strong>{ " for coding tasks." }
+						</p>
+					</div>
+				</div>
+				<div class="grid grid-cols-3 gap-2.5 text-center">
+					<div class="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5">
+						<p class="text-[10px] font-semibold uppercase text-on-surface-variant">Questions</p>
+						<p class="mt-0.5 font-mono text-base font-bold text-on-surface">{ strconv.Itoa(len(questions)) }</p>
+					</div>
+					<div class="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5">
+						<p class="text-[10px] font-semibold uppercase text-on-surface-variant">MCQ Limit</p>
+						<p class="mt-0.5 font-mono text-base font-bold text-primary">30s Max</p>
+					</div>
+					<div class="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5">
+						<p class="text-[10px] font-semibold uppercase text-on-surface-variant">Pass Target</p>
+						<p class="mt-0.5 font-mono text-base font-bold text-secondary">&ge;{ strconv.Itoa(domain.ChapterPassThresholdPct) }%</p>
+					</div>
+				</div>
+				<div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-1">
+					<button
+						type="button"
+						id="chapter-gate-window-btn"
+						class="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface-variant text-xs font-medium transition-colors"
+					>
+						Continue in Window
+					</button>
+					<button
+						type="button"
+						id="chapter-gate-start-btn"
+						class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold shadow-sm transition-all active:scale-95"
+					>
+						<span class="material-symbols-outlined text-[18px]" aria-hidden="true">fullscreen</span>
+						<span>Enter Full-Screen &amp; Start Test</span>
+					</button>
+				</div>
+			</div>
+		</div>
+		<script>
+			(function () {
+				var cards = Array.prototype.slice.call(document.querySelectorAll("[data-chapter-q]"));
+				var form = document.getElementById("chapter-test-form");
+				var gate = document.getElementById("chapter-test-fs-gate");
+				var gateStart = document.getElementById("chapter-gate-start-btn");
+				var gateWindow = document.getElementById("chapter-gate-window-btn");
+				var timerPill = document.getElementById("chapter-q-timer-pill");
+				var timerVal = document.getElementById("chapter-q-timer-value");
+				var timerMeta = document.getElementById("chapter-q-timer-meta");
+				var timerBar = document.getElementById("chapter-q-timer-bar");
+				var progressLabel = document.getElementById("chapter-q-progress-label");
+				var footerPos = document.getElementById("chapter-footer-pos");
+				var nextBtn = document.getElementById("chapter-lock-next-btn");
+				var nextLabel = document.getElementById("chapter-lock-next-label");
+
+				// Tab = 2 spaces in coding editors
+				document.querySelectorAll("[data-chapter-code-editor]").forEach(function (ta) {
+					ta.addEventListener("keydown", function (e) {
+						if (e.key === "Tab") {
+							e.preventDefault();
+							var start = ta.selectionStart;
+							var end = ta.selectionEnd;
+							ta.value = ta.value.substring(0, start) + "  " + ta.value.substring(end);
+							ta.selectionStart = ta.selectionEnd = start + 2;
+						}
+					});
+				});
+
+				var curIdx = 0;
+				var qRemaining = 30;
+				var qLimit = 30;
+				var qDeadlineMs = 0;
+				var started = false;
+				var submitted = false;
+				var tickId = null;
+				var testScrollPane = document.getElementById("chapter-test-scroll-pane");
+
+				function fmtMMSS(secs) {
+					var safe = Math.max(0, Math.floor(secs));
+					return String(Math.floor(safe / 60)).padStart(2, "0") + ":" + String(safe % 60).padStart(2, "0");
+				}
+
+				function updateQueueUI(doneIdx, timedOut) {
+					cards.forEach(function (_, i) {
+						var row = document.querySelector('[data-queue-item="' + i + '"]');
+						var num = document.querySelector('[data-queue-num="' + i + '"]');
+						var st = document.querySelector('[data-queue-state="' + i + '"]');
+						if (!row) return;
+						if (i === curIdx) {
+							row.className = "rounded-lg border-2 border-primary-container bg-primary-fixed/40 px-3 py-2.5 flex items-center justify-between gap-2";
+							if (num) num.className = "w-6 h-6 rounded-md bg-primary-container text-on-primary font-mono text-xs font-semibold flex items-center justify-center shrink-0";
+							if (st) { st.textContent = "Active"; st.className = "font-mono text-[10px] font-semibold text-primary"; }
+						} else if (i < curIdx) {
+							var wasTO = i === doneIdx && timedOut;
+							row.className = "rounded-lg border border-outline-variant bg-surface-container-low/60 px-3 py-2.5 flex items-center justify-between gap-2 opacity-85";
+							if (num) num.className = "w-6 h-6 rounded-md bg-secondary-container text-on-secondary-container font-mono text-xs font-semibold flex items-center justify-center shrink-0";
+							if (st && st.textContent !== "Timed Out") {
+								st.textContent = wasTO ? "Timed Out" : "Locked";
+								st.className = wasTO ? "font-mono text-[10px] font-semibold text-error" : "font-mono text-[10px] font-semibold text-secondary";
+							}
+						}
+					});
+				}
+
+				function renderTimer() {
+					if (timerVal) timerVal.textContent = fmtMMSS(qRemaining);
+					if (timerBar && qLimit > 0) {
+						timerBar.style.width = Math.max(0, Math.round((qRemaining / qLimit) * 100)) + "%";
+					}
+					if (timerPill) {
+						if (qRemaining <= 5) {
+							timerPill.className = "flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-error bg-error-container text-on-error-container animate-pulse";
+						} else if (qRemaining <= 10 || (qLimit > 60 && qRemaining <= 30)) {
+							timerPill.className = "flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-tertiary-fixed-dim bg-tertiary-fixed text-on-tertiary-fixed";
+						} else {
+							timerPill.className = "flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-primary-fixed bg-primary-fixed/50 transition-colors";
+						}
+					}
+				}
+
+				function submitTest() {
+					if (submitted) return;
+					submitted = true;
+					if (tickId) { clearInterval(tickId); tickId = null; }
+					if (nextBtn) {
+						nextBtn.disabled = true;
+						if (nextLabel) nextLabel.textContent = "Grading Chapter Test...";
+					}
+					if (form) form.submit();
+				}
+
+				function activateQuestion(idx) {
+					if (idx >= cards.length) {
+						submitTest();
+						return;
+					}
+					curIdx = idx;
+					cards.forEach(function (c, i) {
+						c.classList.toggle("hidden", i !== idx);
+					});
+					if (testScrollPane) testScrollPane.scrollTop = 0;
+					var card = cards[idx];
+					qLimit = parseInt(card.getAttribute("data-q-limit") || "30", 10);
+					if (isNaN(qLimit) || qLimit <= 0) qLimit = 30;
+					qRemaining = qLimit;
+					qDeadlineMs = Date.now() + qLimit * 1000;
+					if (timerMeta) timerMeta.textContent = card.getAttribute("data-q-meta") || "";
+					var posText = "Question " + (idx + 1) + " of " + cards.length;
+					if (progressLabel) progressLabel.textContent = posText;
+					if (footerPos) footerPos.textContent = posText;
+					if (nextLabel) {
+						nextLabel.textContent = idx === cards.length - 1 ? "Submit Chapter Test" : "Lock Answer & Next";
+					}
+					updateQueueUI(-1, false);
+					renderTimer();
+				}
+
+				function advance(timedOut) {
+					if (!started || submitted) return;
+					var card = cards[curIdx];
+					if (card && timedOut) {
+						var toInput = card.querySelector("[data-q-timeout-input]");
+						if (toInput) toInput.value = "true";
+					}
+					var prevIdx = curIdx;
+					if (curIdx + 1 >= cards.length) {
+						submitTest();
+						return;
+					}
+					activateQuestion(curIdx + 1);
+					updateQueueUI(prevIdx, timedOut);
+				}
+
+				function syncQuestionClock() {
+					if (!started || submitted || qDeadlineMs <= 0) return;
+					qRemaining = Math.max(0, Math.ceil((qDeadlineMs - Date.now()) / 1000));
+					renderTimer();
+					if (qRemaining <= 0) {
+						advance(true);
+					}
+				}
+
+				function beginTest(enterFS) {
+					if (started) return;
+					started = true;
+					if (enterFS && document.documentElement && document.documentElement.requestFullscreen) {
+						document.documentElement.requestFullscreen().catch(function () {});
+					}
+					if (gate) gate.classList.add("hidden");
+					activateQuestion(0);
+					document.addEventListener("visibilitychange", syncQuestionClock);
+					tickId = window.setInterval(syncQuestionClock, 500);
+				}
+
+				if (gateStart) gateStart.addEventListener("click", function () { beginTest(true); });
+				if (gateWindow) gateWindow.addEventListener("click", function () { beginTest(false); });
+				if (nextBtn) nextBtn.addEventListener("click", function () { advance(false); });
+			})();
+		</script>
+	}
+}
+
+// ChapterTestResultPage displays the outcome of a full-screen timed chapter mastery test.
+templ ChapterTestResultPage(user *domain.User, profile domain.SkillProfile, lp domain.LearningPath, step domain.LearningStep, res domain.ChapterTestResult) {
+	@StitchDocument(
+		fmt.Sprintf("Chapter %d Test Results — Athena", res.ChapterNum),
+		"bg-background text-on-surface font-body-md antialiased min-h-screen flex flex-col",
+	) {
+		@StitchTopNav(user, "dashboard")
+		<main class="flex-1 w-full max-w-4xl mx-auto px-6 py-8 flex flex-col gap-6">
+			<section class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+				<div class="space-y-2">
+					<span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary bg-primary-fixed px-2.5 py-1 rounded-md">
+						Chapter { strconv.Itoa(res.ChapterNum) } Mastery Check
+					</span>
+					<h1 class="text-2xl font-bold tracking-tight text-on-surface">{ res.Title }</h1>
+					<p class="text-sm text-on-surface-variant">
+						if res.Passed {
+							Chapter mastered! You passed { strconv.Itoa(res.PassedCount) } of { strconv.Itoa(res.TotalCount) } timed questions and unlocked the next chapter.
+						} else {
+							You scored { strconv.Itoa(res.Score) }% ({ strconv.Itoa(res.PassedCount) }/{ strconv.Itoa(res.TotalCount) }). Review the chapter notes below and retake when ready (&ge;{ strconv.Itoa(domain.ChapterPassThresholdPct) }% required).
+						}
+					</p>
+				</div>
+				<div class="shrink-0 flex flex-col items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low px-6 py-4 min-w-[140px]">
+					<span class="font-mono text-3xl font-bold tabular-nums text-on-surface">{ strconv.Itoa(res.Score) }%</span>
+					if res.Passed {
+						<span class="mt-1 rounded-full bg-secondary-container px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container">
+							Passed
+						</span>
+					} else {
+						<span class="mt-1 rounded-full bg-error-container px-2.5 py-0.5 text-[11px] font-semibold text-on-error-container">
+							Needs Review
+						</span>
+					}
+				</div>
+			</section>
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<a
+					href={ templ.SafeURL(fmt.Sprintf("/dashboard/%s", lp.ID)) }
+					class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low px-4 py-2 text-sm font-medium text-on-surface transition-colors"
+				>
+					<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+					<span>Back to Chapter Roadmap</span>
+				</a>
+				<div class="flex flex-wrap items-center gap-2.5">
+					<a
+						href={ templ.SafeURL(chapterURL(lp.ID, step.ID, "")) }
+						class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low px-4 py-2 text-sm font-medium text-on-surface transition-colors"
+					>
+						<span>Review Study Notes</span>
+					</a>
+					if res.Passed && res.NextStepID != "" {
+						<a
+							href={ templ.SafeURL(chapterURL(lp.ID, res.NextStepID, "")) }
+							class="inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary px-5 py-2 text-sm font-semibold shadow-sm transition-all"
+						>
+							<span>Start Next 20-Min Chapter</span>
+							<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+						</a>
+					} else {
+						<a
+							href={ templ.SafeURL(chapterURL(lp.ID, step.ID, "/test")) }
+							class="inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary px-5 py-2 text-sm font-semibold shadow-sm transition-all"
+						>
+							<span class="material-symbols-outlined text-[18px]" aria-hidden="true">replay</span>
+							<span>Retake Timed Test</span>
+						</a>
+					}
+				</div>
+			</div>
+			<section class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden shadow-sm">
+				<div class="px-6 py-4 border-b border-outline-variant">
+					<h2 class="text-base font-semibold text-on-surface">Timed Question Breakdown</h2>
+				</div>
+				<div class="divide-y divide-outline-variant">
+					for idx, item := range res.Items {
+						<div class="p-5 space-y-2">
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<div class="flex flex-wrap items-center gap-2">
+									<span class="font-mono text-xs font-semibold bg-surface-container-low border border-outline-variant px-2 py-0.5 rounded">
+										Q{ strconv.Itoa(idx + 1) }
+									</span>
+									<span class="text-sm font-semibold text-on-surface">{ item.Concept }</span>
+									if item.TimedOut {
+										<span class="rounded-full bg-tertiary-fixed px-2.5 py-0.5 text-[11px] font-semibold text-on-tertiary-fixed">
+											Timed Out
+										</span>
+									}
+								</div>
+								if item.Passed {
+									<span class="rounded-full bg-secondary-container px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container">
+										Passed &middot; { strconv.Itoa(item.Score) }%
+									</span>
+								} else {
+									<span class="rounded-full bg-error-container px-2.5 py-0.5 text-[11px] font-semibold text-on-error-container">
+										Needs Review &middot; { strconv.Itoa(item.Score) }%
+									</span>
+								}
+							</div>
+							<p class="text-sm text-on-surface-variant leading-relaxed">@RichInline(item.Feedback)</p>
+							if item.Explanation != "" {
+								<p class="text-xs text-on-surface-variant bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2">
+									<strong class="text-on-surface">Key Takeaway:</strong> @RichInline(item.Explanation)
+								</p>
+							}
+						</div>
+					}
+				</div>
+			</section>
+		</main>
+	}
+}

@@ -314,6 +314,33 @@ func (s *Server) handleGenerateExam(w stdhttp.ResponseWriter, r *stdhttp.Request
 	examID := newID("exam")
 	s.registerExamJob(jobID, profile.UserID, profile.ID, examID)
 
+	// Persist an immediate placeholder exam in "generating" state so the
+	// Dashboard Hub card displays "Generating testing criteria..." right away.
+	targetLang := strings.TrimSpace(profile.TargetLanguage)
+	if targetLang == "" {
+		targetLang = strings.TrimSpace(profile.TargetGoal)
+	}
+	if targetLang == "" {
+		targetLang = "Target Stack"
+	}
+	now := time.Now().UTC()
+	placeholderExam := domain.DiagnosticExam{
+		SchemaVersion:  domain.ExamSchemaVersion,
+		ID:             examID,
+		ProfileID:      profile.ID,
+		UserID:         profile.UserID,
+		TargetLanguage: targetLang,
+		DurationMins:   domain.NormalizeExamDuration(profile.ExamDurationMins),
+		Summary:        "Generating diagnostic testing criteria...",
+		Questions:      []domain.ExamQuestion{},
+		Status:         domain.ExamStatusGenerating,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}
+	if err := s.repo.SaveExam(r.Context(), placeholderExam); err != nil {
+		slog.Warn("save generating placeholder exam", "exam_id", examID, "err", err)
+	}
+
 	slog.Info("diagnostic_exam_generation_started",
 		"req_id", RequestIDFromContext(r.Context()),
 		"job_id", jobID,
@@ -334,10 +361,21 @@ func (s *Server) handleGenerateExam(w stdhttp.ResponseWriter, r *stdhttp.Request
 			"job_id":         jobID,
 			"exam_id":        examID,
 			"profile_id":     profile.ID,
+			"status":         domain.ExamStatusGenerating,
 			"duration_mins":  domain.NormalizeExamDuration(profile.ExamDurationMins),
 			"exam_url":       "/api/exams/" + examID,
 			"stream_url":     "/api/jobs/" + jobID + "/stream",
 		})
+		return
+	}
+
+	if r.FormValue("async") == "1" {
+		if isHTMXRequest(r) {
+			w.Header().Set("HX-Redirect", "/")
+			w.WriteHeader(stdhttp.StatusOK)
+			return
+		}
+		stdhttp.Redirect(w, r, "/", stdhttp.StatusSeeOther)
 		return
 	}
 
@@ -355,6 +393,24 @@ func (s *Server) runExamGenerationJob(jobID, examID string, profile domain.Skill
 	exam, usedFallback, err := s.runner.GenerateExam(bgCtx, siloOwnerID(profile), jobID, profile, s.graph)
 	if err != nil {
 		slog.Error("generate diagnostic exam failed", "job_id", jobID, "exam_id", examID, "err", err)
+		errCtx, errCancel := context.WithTimeout(context.Background(), persistTimeout)
+		targetLang := strings.TrimSpace(profile.TargetLanguage)
+		if targetLang == "" {
+			targetLang = "Target Stack"
+		}
+		_ = s.repo.SaveExam(errCtx, domain.DiagnosticExam{
+			SchemaVersion:  domain.ExamSchemaVersion,
+			ID:             examID,
+			ProfileID:      profile.ID,
+			UserID:         profile.UserID,
+			TargetLanguage: targetLang,
+			DurationMins:   domain.NormalizeExamDuration(profile.ExamDurationMins),
+			Summary:        "AI generation failed — click Rerun Processing to try again.",
+			Questions:      []domain.ExamQuestion{},
+			Status:         domain.ExamStatusError,
+			UpdatedAt:      time.Now().UTC(),
+		})
+		errCancel()
 		if s.broker != nil {
 			s.broker.Publish(domain.AgentEvent{
 				JobID:     jobID,
@@ -476,6 +532,10 @@ func (s *Server) handleExamPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 
 	if exam.Status == domain.ExamStatusGraded || exam.Status == domain.ExamStatusIncomplete || exam.Status == domain.ExamStatusFailed {
 		stdhttp.Redirect(w, r, "/exams/"+exam.ID+"/results", stdhttp.StatusSeeOther)
+		return
+	}
+	if exam.Status == domain.ExamStatusGenerating || exam.Status == domain.ExamStatusSubmitted || exam.Status == domain.ExamStatusError {
+		stdhttp.Redirect(w, r, "/", stdhttp.StatusSeeOther)
 		return
 	}
 
@@ -724,23 +784,38 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 		stdhttp.Error(w, "server busy; please retry submitting shortly", stdhttp.StatusTooManyRequests)
 		return
 	}
-	defer s.releaseJobSlot()
 
 	profile, _ := s.repo.GetProfile(r.Context(), exam.ProfileID)
-	submission := domain.ExamSubmission{
-		ExamID:      exam.ID,
-		Answers:     answers,
-		SubmittedAt: time.Now().UTC(),
-	}
-
 	jobID := newID("grade")
 	siloUser := s.resolveSiloOwner(r, profile, exam.UserID)
-	result, usedFallback, err := s.runner.GradeExam(r.Context(), siloUser, jobID, profile, exam, submission)
+
+	// Browser submissions with async=1 run grading asynchronously in the
+	// background (indefinite timeout) and return the learner straight to the
+	// Dashboard Hub where the card shows "Analyzing and populating results...".
+	if !jsonResp && r.FormValue("async") == "1" {
+		s.wg.Add(1)
+		go func() {
+			defer s.wg.Done()
+			defer s.releaseJobSlot()
+			bgCtx, cancel := s.newBackgroundContext()
+			defer cancel()
+			if _, _, _, _, _, err := s.executeExamGrading(bgCtx, jobID, siloUser, profile, exam, answers, timedOut); err != nil {
+				slog.Error("async grade exam failed", "exam_id", exam.ID, "job_id", jobID, "err", err)
+			}
+		}()
+		if isHTMXRequest(r) {
+			w.Header().Set("HX-Redirect", "/")
+			w.WriteHeader(stdhttp.StatusOK)
+			return
+		}
+		stdhttp.Redirect(w, r, "/", stdhttp.StatusSeeOther)
+		return
+	}
+	defer s.releaseJobSlot()
+
+	result, finalStatus, answeredQ, totalQ, usedFallback, err := s.executeExamGrading(r.Context(), jobID, siloUser, profile, exam, answers, timedOut)
 	if err != nil {
 		slog.Error("grade exam failed", "exam_id", exam.ID, "err", err)
-		revertCtx, revertCancel := context.WithTimeout(context.Background(), persistTimeout)
-		_ = s.repo.RevertExamToPending(revertCtx, exam.ID)
-		revertCancel()
 		if jsonResp {
 			writeExamJSONError(w, stdhttp.StatusInternalServerError, "failed to grade diagnostic exam")
 			return
@@ -749,12 +824,53 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 		return
 	}
 
+	if jsonResp {
+		writeExamJSON(w, stdhttp.StatusOK, map[string]any{
+			"schema_version":  domain.ExamSchemaVersion,
+			"exam_id":         exam.ID,
+			"status":          finalStatus,
+			"answered_count":  answeredQ,
+			"total_questions": totalQ,
+			"timed_out":       timedOut,
+			"retake_required": finalStatus == domain.ExamStatusIncomplete || finalStatus == domain.ExamStatusFailed,
+			"result":          result,
+			"used_fallback":   usedFallback,
+		})
+		return
+	}
+
+	redirectURL := fmt.Sprintf("/exams/%s/results", exam.ID)
+	if usedFallback {
+		redirectURL += "?fallback=1"
+	}
+	stdhttp.Redirect(w, r, redirectURL, stdhttp.StatusSeeOther)
+}
+
+func (s *Server) executeExamGrading(
+	ctx context.Context,
+	jobID, siloUser string,
+	profile domain.SkillProfile,
+	exam domain.DiagnosticExam,
+	answers []domain.ExamAnswer,
+	timedOut bool,
+) (domain.ExamResult, domain.ExamStatus, int, int, bool, error) {
+	submission := domain.ExamSubmission{
+		ExamID:      exam.ID,
+		Answers:     answers,
+		SubmittedAt: time.Now().UTC(),
+	}
+
+	result, usedFallback, err := s.runner.GradeExam(ctx, siloUser, jobID, profile, exam, submission)
+	if err != nil {
+		revertCtx, revertCancel := context.WithTimeout(context.Background(), persistTimeout)
+		_ = s.repo.RevertExamToPending(revertCtx, exam.ID)
+		revertCancel()
+		return domain.ExamResult{}, "", 0, 0, usedFallback, err
+	}
+
 	result.ExamID = exam.ID
 	result.ProfileID = exam.ProfileID
 
-	// Enforce 60-minute completion & >60% answered rule:
-	// - Timed out before completion => incomplete (retake required)
-	// - <= 60% of questions answered => failed (retake required)
 	totalQ := len(exam.Questions)
 	answeredQ := countAnsweredExamQuestions(answers)
 	answeredPct := 100
@@ -777,18 +893,12 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 	saveCtx, saveCancel := context.WithTimeout(context.Background(), persistTimeout)
 	defer saveCancel()
 	if err := s.repo.SaveExamResultAndSetStatus(saveCtx, result, finalStatus); err != nil {
-		slog.Error("save exam result and mark status", "exam_id", exam.ID, "status", finalStatus, "err", err)
 		_ = s.repo.RevertExamToPending(saveCtx, exam.ID)
-		if jsonResp {
-			writeExamJSONError(w, stdhttp.StatusInternalServerError, "failed to save exam results")
-			return
-		}
-		stdhttp.Error(w, "failed to save exam results", stdhttp.StatusInternalServerError)
-		return
+		return domain.ExamResult{}, "", answeredQ, totalQ, usedFallback, err
 	}
 
 	slog.Info("diagnostic_exam_graded",
-		"req_id", RequestIDFromContext(r.Context()),
+		"job_id", jobID,
 		"exam_id", exam.ID,
 		"status", finalStatus,
 		"answered_count", answeredQ,
@@ -800,26 +910,7 @@ func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 		"used_fallback", usedFallback,
 	)
 
-	if jsonResp {
-		writeExamJSON(w, stdhttp.StatusOK, map[string]any{
-			"schema_version":  domain.ExamSchemaVersion,
-			"exam_id":         exam.ID,
-			"status":          finalStatus,
-			"answered_count":  answeredQ,
-			"total_questions": totalQ,
-			"timed_out":       timedOut,
-			"retake_required": finalStatus == domain.ExamStatusIncomplete || finalStatus == domain.ExamStatusFailed,
-			"result":          result,
-			"used_fallback":   usedFallback,
-		})
-		return
-	}
-
-	redirectURL := fmt.Sprintf("/exams/%s/results", exam.ID)
-	if usedFallback {
-		redirectURL += "?fallback=1"
-	}
-	stdhttp.Redirect(w, r, redirectURL, stdhttp.StatusSeeOther)
+	return result, finalStatus, answeredQ, totalQ, usedFallback, nil
 }
 
 func (s *Server) handleRetakeExam(w stdhttp.ResponseWriter, r *stdhttp.Request) {
@@ -979,6 +1070,31 @@ func (s *Server) handleGeneratePlanFromExam(w stdhttp.ResponseWriter, r *stdhttp
 		return
 	}
 
+	// Prevent duplicate concurrent path-generation jobs for the same profile.
+	s.jobsMu.RLock()
+	alreadyGenerating := false
+	for _, jm := range s.jobs {
+		if !jm.done && jm.kind == "path" && jm.profileID == profile.ID {
+			alreadyGenerating = true
+			break
+		}
+	}
+	s.jobsMu.RUnlock()
+	if alreadyGenerating {
+		s.releaseJobSlot()
+		if r.FormValue("async") == "1" {
+			if isHTMXRequest(r) {
+				w.Header().Set("HX-Redirect", "/")
+				w.WriteHeader(stdhttp.StatusOK)
+				return
+			}
+			stdhttp.Redirect(w, r, "/", stdhttp.StatusSeeOther)
+			return
+		}
+		renderComponent(r.Context(), w, stdhttp.StatusConflict, ui.ErrorBanner("A learning path is already being generated for this track.", false))
+		return
+	}
+
 	jobID := newID("job")
 	pathID := jobID
 	s.registerJob(jobID, profile.UserID, profile.ID, pathID)
@@ -995,5 +1111,74 @@ func (s *Server) handleGeneratePlanFromExam(w stdhttp.ResponseWriter, r *stdhttp
 	s.wg.Add(1)
 	go s.runGenerationJobWithExam(jobID, pathID, profile, &result)
 
+	if r.FormValue("async") == "1" {
+		if isHTMXRequest(r) {
+			w.Header().Set("HX-Redirect", "/")
+			w.WriteHeader(stdhttp.StatusOK)
+			return
+		}
+		stdhttp.Redirect(w, r, "/", stdhttp.StatusSeeOther)
+		return
+	}
+
 	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LiveStreamPanel(jobID, pathID))
+}
+
+func isHTMXRequest(r *stdhttp.Request) bool {
+	return r != nil && strings.EqualFold(strings.TrimSpace(r.Header.Get("HX-Request")), "true")
+}
+
+// handleRerunExam resets an errored or pending exam to ExamStatusGenerating and
+// re-runs AI exam generation asynchronously with the active model/mode settings.
+func (s *Server) handleRerunExam(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	examID := strings.TrimSpace(r.PathValue("id"))
+	exam, err := s.repo.GetExam(r.Context(), examID)
+	if err != nil {
+		stdhttp.Error(w, "diagnostic exam not found", stdhttp.StatusNotFound)
+		return
+	}
+	if !s.requireOwner(w, r, exam.UserID) {
+		return
+	}
+	if !s.requireProfileOwner(w, r, exam.ProfileID) {
+		return
+	}
+	if exam.Status != domain.ExamStatusError && exam.Status != domain.ExamStatusPending {
+		stdhttp.Error(w, "only errored or pending exams can be rerun", stdhttp.StatusConflict)
+		return
+	}
+	if !s.acquireJobSlot() {
+		stdhttp.Error(w, "Athena is busy; please retry shortly", stdhttp.StatusTooManyRequests)
+		return
+	}
+	profile, err := s.repo.GetProfile(r.Context(), exam.ProfileID)
+	if err != nil {
+		s.releaseJobSlot()
+		stdhttp.Error(w, "developer profile not found", stdhttp.StatusNotFound)
+		return
+	}
+
+	now := time.Now().UTC()
+	exam.Status = domain.ExamStatusGenerating
+	exam.Questions = []domain.ExamQuestion{}
+	exam.Summary = "Re-running AI testing criteria generation..."
+	exam.UpdatedAt = now
+	if err := s.repo.SaveExam(r.Context(), exam); err != nil {
+		s.releaseJobSlot()
+		slog.Error("save rerun placeholder exam", "exam_id", exam.ID, "err", err)
+		stdhttp.Error(w, "failed to queue exam rerun", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	jobID := newID("job")
+	s.registerExamJob(jobID, profile.UserID, profile.ID, exam.ID)
+	s.wg.Add(1)
+	go s.runExamGenerationJob(jobID, exam.ID, profile)
+
+	if isHTMXRequest(r) {
+		w.Header().Set("HX-Redirect", "/")
+		w.WriteHeader(stdhttp.StatusOK)
+		return
+	}
+	stdhttp.Redirect(w, r, "/", stdhttp.StatusSeeOther)
 }

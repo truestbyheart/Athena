@@ -118,9 +118,13 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 							hx-post="/api/exams/generate"
 							hx-target="#generation-area"
 							hx-swap="innerHTML"
+							hx-indicator="#onboarding-submit-spinner"
+							hx-disabled-elt="#start-exam-btn, #skip-exam-btn"
+							hx-on::before-request="if ('Notification' in window && Notification.permission === 'default') { Notification.requestPermission().catch(function(){}); }"
 							hx-on::after-request="document.getElementById('generation-area')?.scrollIntoView({behavior:'smooth',block:'start'})"
 							class="p-6 sm:p-8 space-y-6"
 						>
+							<input type="hidden" name="async" value="1"/>
 							<!-- Step 1: Profile & Languages -->
 							<div data-wizard-step="1" class="space-y-6">
 								<div>
@@ -387,8 +391,10 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 								<div class="pt-4 border-t border-outline-variant flex items-center justify-end">
 									<button
 										type="button"
+										id="wizard-next-step-1"
 										data-wizard-goto="2"
-										class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95"
+										disabled
+										class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-primary-container disabled:active:scale-100"
 									>
 										<span>Next: Current Stack</span>
 										<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
@@ -465,8 +471,10 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 									</button>
 									<button
 										type="button"
+										id="wizard-next-step-2"
 										data-wizard-goto="3"
-										class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95"
+										disabled
+										class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-primary-container disabled:active:scale-100"
 									>
 										<span>Next: Goal &amp; Exam Setup</span>
 										<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
@@ -630,20 +638,27 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 									<div class="flex flex-wrap items-center justify-end gap-3">
 										<button
 											type="button"
+											id="skip-exam-btn"
+											disabled
 											hx-post="/api/paths/generate"
 											hx-target="#generation-area"
 											hx-swap="innerHTML"
 											hx-include="closest form"
-											class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low hover:border-primary-container hover:text-primary font-label-lg text-sm font-medium text-on-surface transition-colors"
+											hx-indicator="#skip-exam-spinner"
+											hx-disabled-elt="#start-exam-btn, #skip-exam-btn"
+											class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low hover:border-primary-container hover:text-primary font-label-lg text-sm font-medium text-on-surface transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
 										>
+											<span id="skip-exam-spinner" class="htmx-indicator material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
 											<span>Skip Exam &amp; Generate Path Directly</span>
 										</button>
 										<button
 											type="submit"
 											id="start-exam-btn"
-											class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95"
+											disabled
+											class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-primary-container disabled:active:scale-100"
 										>
-											<span>Take AI Diagnostic Exam</span>
+											<span id="onboarding-submit-spinner" class="htmx-indicator material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
+											<span id="start-exam-btn-label">Take AI Diagnostic Exam</span>
 											<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
 										</button>
 									</div>
@@ -760,21 +775,65 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 					});
 				}
 
-				function validateCurrentStep() {
-					var activePanel = stepPanels[currentStep - 1];
-					if (!activePanel) return true;
-					var fields = activePanel.querySelectorAll("input, select, textarea");
+				function isStepValid(stepNum, report) {
+					var panel = stepPanels[stepNum - 1];
+					if (!panel) return true;
+					var fields = panel.querySelectorAll("input, select, textarea");
 					for (var i = 0; i < fields.length; i++) {
 						if (fields[i].disabled) continue;
-						if (typeof fields[i].checkValidity === "function" && !fields[i].checkValidity()) {
-							if (typeof fields[i].reportValidity === "function") {
+						var isValid = fields[i].validity ? fields[i].validity.valid : true;
+						if (!isValid) {
+							if (report && typeof fields[i].reportValidity === "function") {
 								fields[i].reportValidity();
 							}
 							return false;
 						}
 					}
+					if (stepNum === 2) {
+						var checkedStack = panel.querySelectorAll('input[name="current_stack"]:checked').length;
+						var customEl = panel.querySelector('input[name="custom_stack"]');
+						var hasCustom = customEl && (customEl.value || "").trim().length > 0;
+						return checkedStack > 0 || hasCustom;
+					}
+					if (stepNum === 3) {
+						var langEl = panel.querySelector('input[name="target_language"]');
+						return !!(langEl && (langEl.value || "").trim().length > 0);
+					}
 					return true;
 				}
+
+				function updateStepButtons() {
+					var s1 = isStepValid(1, false);
+					var s2 = isStepValid(2, false);
+					var s3 = isStepValid(3, false);
+					var next1 = document.getElementById("wizard-next-step-1");
+					var next2 = document.getElementById("wizard-next-step-2");
+					var startBtn = document.getElementById("start-exam-btn");
+					var skipBtn = document.getElementById("skip-exam-btn");
+					if (next1) next1.disabled = !s1;
+					if (next2) next2.disabled = !s2;
+					if (startBtn) startBtn.disabled = !(s1 && s2 && s3);
+					if (skipBtn) skipBtn.disabled = !(s1 && s2 && s3);
+				}
+
+				function validateCurrentStep() {
+					return isStepValid(currentStep, true);
+				}
+
+				if (wizardForm) {
+					wizardForm.addEventListener("input", updateStepButtons);
+					wizardForm.addEventListener("change", updateStepButtons);
+					wizardForm.addEventListener("htmx:beforeRequest", function () {
+						var lbl = document.getElementById("start-exam-btn-label");
+						if (lbl) lbl.textContent = "Starting...";
+					});
+					wizardForm.addEventListener("htmx:afterRequest", function () {
+						var lbl = document.getElementById("start-exam-btn-label");
+						if (lbl) lbl.textContent = "Take AI Diagnostic Exam";
+						updateStepButtons();
+					});
+				}
+				updateStepButtons();
 
 				stepTabs.forEach(function (tab) {
 					tab.addEventListener("click", function () {
