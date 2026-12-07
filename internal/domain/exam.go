@@ -49,30 +49,33 @@ type QuestionRenderHints struct {
 type ExamStatus string
 
 const (
+	ExamStatusGenerating ExamStatus = "generating"
 	ExamStatusPending    ExamStatus = "pending"
 	ExamStatusSubmitted  ExamStatus = "submitted"
 	ExamStatusGraded     ExamStatus = "graded"
 	ExamStatusIncomplete ExamStatus = "incomplete"
 	ExamStatusFailed     ExamStatus = "failed"
+	ExamStatusError      ExamStatus = "error"
 )
 
 // TargetLanguageTrack summarizes a learner's target language ("Learn PHP", "Learn Go")
 // along with its latest diagnostic exam and/or active learning path for the Dashboard Hub.
 type TargetLanguageTrack struct {
-	TargetLanguage   string
-	TargetGoal       string
-	ProfileID        string
-	ExamID           string
-	ExamStatus       ExamStatus
-	ExamDurationMins int
-	ExamScore        int
-	HasExamResult    bool
-	PathID           string
-	CapstoneTitle    string
-	CompletedSteps   int
-	TotalSteps       int
-	TotalMins        int
-	UpdatedAt        time.Time
+	TargetLanguage   string     `json:"target_language"`
+	TargetGoal       string     `json:"target_goal,omitempty"`
+	ProfileID        string     `json:"profile_id,omitempty"`
+	ExamID           string     `json:"exam_id,omitempty"`
+	ExamStatus       ExamStatus `json:"exam_status,omitempty"`
+	ExamDurationMins int        `json:"exam_duration_mins,omitempty"`
+	ExamScore        int        `json:"exam_score"`
+	HasExamResult    bool       `json:"has_exam_result"`
+	GeneratingPath   bool       `json:"generating_path"`
+	PathID           string     `json:"path_id,omitempty"`
+	CapstoneTitle    string     `json:"capstone_title,omitempty"`
+	CompletedSteps   int        `json:"completed_steps"`
+	TotalSteps       int        `json:"total_steps"`
+	TotalMins        int        `json:"total_mins"`
+	UpdatedAt        time.Time  `json:"updated_at,omitempty"`
 }
 
 // MasteryLevel classifies a developer's evaluated understanding of a concept.
@@ -191,6 +194,9 @@ type DiagnosticExam struct {
 func (e DiagnosticExam) Validate() error {
 	if strings.TrimSpace(e.TargetLanguage) == "" {
 		return errors.New("target_language is required")
+	}
+	if (e.Status == ExamStatusGenerating || e.Status == ExamStatusError) && len(e.Questions) == 0 {
+		return nil
 	}
 	if len(e.Questions) == 0 {
 		return errors.New("diagnostic exam must contain at least one question")

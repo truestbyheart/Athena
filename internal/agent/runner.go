@@ -46,17 +46,52 @@ type Runner struct {
 	Silo             SiloStore
 	RotationTurns    int
 	KeepWorkspace    bool
+	DisableFallback  bool
 
+	cfgMu     sync.RWMutex
 	siloLocks sync.Map
 }
 
+// GetRuntimeSettings returns the active (model, effort, mode) tuple safely.
+func (r *Runner) GetRuntimeSettings() (model, effort, mode string) {
+	r.cfgMu.RLock()
+	defer r.cfgMu.RUnlock()
+	mode = strings.TrimSpace(r.Mode)
+	if mode == "" {
+		mode = defaultAgyMode
+	}
+	return strings.TrimSpace(r.Model), strings.TrimSpace(r.Effort), mode
+}
+
+// SetRuntimeSettings updates the active agy model, effort, and execution mode at runtime.
+func (r *Runner) SetRuntimeSettings(model, effort, mode string) {
+	r.cfgMu.Lock()
+	defer r.cfgMu.Unlock()
+	r.Model = strings.TrimSpace(model)
+	r.Effort = strings.TrimSpace(effort)
+	if m := strings.TrimSpace(mode); m != "" {
+		r.Mode = m
+	}
+}
+
+func modelHasEffortSuffix(model string) bool {
+	lower := strings.ToLower(strings.TrimSpace(model))
+	for _, suf := range []string{"-low", "-medium", "-high", "-xhigh", "-max"} {
+		if strings.HasSuffix(lower, suf) {
+			return true
+		}
+	}
+	return false
+}
+
 // NewRunner creates a concrete Runner with safe defaults.
+// A timeout of 0 means indefinite (no deadline).
 func NewRunner(workspaceRoot, runtimeSkillsDir, agyBin string, timeout time.Duration, broker *Broker) *Runner {
 	if strings.TrimSpace(agyBin) == "" {
 		agyBin = defaultAgyBin
 	}
-	if timeout <= 0 {
-		timeout = defaultAgyTimeout
+	if timeout < 0 {
+		timeout = 0
 	}
 	return &Runner{
 		WorkspaceRoot:    workspaceRoot,
@@ -268,6 +303,15 @@ func (r *Runner) fallback(
 		Payload: cause.Error(),
 	})
 
+	if r.DisableFallback {
+		r.publish(domain.AgentEvent{
+			JobID:   jobID,
+			Type:    domain.EventDone,
+			Payload: "error",
+		})
+		return domain.GapAnalysis{}, domain.LearningPath{}, false, cause
+	}
+
 	if graph == nil {
 		graph = domain.NewSkillGraph(nil)
 	}
@@ -309,18 +353,15 @@ func (r *Runner) buildAgyArgs(ws *Workspace, prompt, conversationID string, stre
 		args = append(args, "--output-format", "stream-json")
 	}
 	args = append(args, "--sandbox")
-	mode := strings.TrimSpace(r.Mode)
-	if mode == "" {
-		mode = defaultAgyMode
-	}
+	model, effort, mode := r.GetRuntimeSettings()
 	args = append(args, "--mode", mode)
 	if ws != nil && strings.TrimSpace(ws.SettingsPath) != "" {
 		args = append(args, "--settings", ws.SettingsPath)
 	}
-	if model := strings.TrimSpace(r.Model); model != "" {
+	if model != "" {
 		args = append(args, "--model", model)
 	}
-	if effort := strings.TrimSpace(r.Effort); effort != "" {
+	if effort != "" && !modelHasEffortSuffix(model) {
 		args = append(args, "--effort", effort)
 	}
 	if conv := strings.TrimSpace(conversationID); conv != "" {
@@ -337,12 +378,13 @@ func (r *Runner) execAgy(ctx context.Context, ws *Workspace, jobID, prompt, conv
 	if ws != nil {
 		cmd.Dir = ws.Dir
 	}
+	model, effort, mode := r.GetRuntimeSettings()
 	slog.Info("agy_exec_start",
 		"job_id", jobID,
 		"bin", r.AgyBin,
-		"model", r.Model,
-		"effort", r.Effort,
-		"mode", r.Mode,
+		"model", model,
+		"effort", effort,
+		"mode", mode,
 		"conversation_id", conversationID,
 		"timeout", r.Timeout.String(),
 		"ws_dir", cmd.Dir,

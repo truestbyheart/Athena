@@ -162,6 +162,15 @@ func (r *Runner) fallbackGenerateExam(
 		Payload: cause.Error(),
 	})
 
+	if r.DisableFallback {
+		r.publish(domain.AgentEvent{
+			JobID:   jobID,
+			Type:    domain.EventDone,
+			Payload: "error",
+		})
+		return domain.DiagnosticExam{}, false, cause
+	}
+
 	exam := buildDeterministicFallbackExam(userID, jobID, profile)
 	if pubRaw, err := json.Marshal(exam.ToPublicEnvelope()); err == nil {
 		r.publish(domain.AgentEvent{
@@ -899,6 +908,15 @@ func (r *Runner) fallbackGradeExam(
 		Type:    domain.EventError,
 		Payload: cause.Error(),
 	})
+
+	if r.DisableFallback {
+		r.publish(domain.AgentEvent{
+			JobID:   jobID,
+			Type:    domain.EventDone,
+			Payload: "error",
+		})
+		return domain.ExamResult{}, false, cause
+	}
 
 	res := buildDeterministicFallbackExamResult(jobID, profile, exam, submission)
 	if rawRes, err := json.Marshal(res); err == nil {

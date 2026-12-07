@@ -30,8 +30,8 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.RuntimeSkillsDir != "./runtime/skills" {
 		t.Errorf("RuntimeSkillsDir = %q, want ./runtime/skills", cfg.RuntimeSkillsDir)
 	}
-	if cfg.AGYTimeout != 2*time.Minute {
-		t.Errorf("AGYTimeout = %s, want 2m0s", cfg.AGYTimeout)
+	if cfg.AGYTimeout != 0 {
+		t.Errorf("AGYTimeout = %s, want 0s (indefinite)", cfg.AGYTimeout)
 	}
 }
 

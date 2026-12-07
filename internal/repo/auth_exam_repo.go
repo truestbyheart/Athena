@@ -928,13 +928,34 @@ ORDER BY e.updated_at DESC, e.id ASC;
 	return tracks, nil
 }
 
+// RecoverStaleGeneratingExams marks any exams left in "generating" state from a
+// prior interrupted server run as "error" so users can immediately click Rerun.
+func (r *Repo) RecoverStaleGeneratingExams(ctx context.Context) (int64, error) {
+	now := formatTime(time.Now().UTC())
+	res, err := r.db.ExecContext(
+		ctx,
+		`UPDATE diagnostic_exams SET status = ?, summary = ?, updated_at = ? WHERE status = ?;`,
+		string(domain.ExamStatusError),
+		"Exam generation was interrupted by a server restart. Click Rerun AI Generation to retry.",
+		now,
+		string(domain.ExamStatusGenerating),
+	)
+	if err != nil {
+		return 0, fmt.Errorf("recover stale generating exams: %w", err)
+	}
+	n, _ := res.RowsAffected()
+	return n, nil
+}
+
 func validateExamStatus(status domain.ExamStatus) error {
 	switch status {
-	case domain.ExamStatusPending,
+	case domain.ExamStatusGenerating,
+		domain.ExamStatusPending,
 		domain.ExamStatusSubmitted,
 		domain.ExamStatusGraded,
 		domain.ExamStatusIncomplete,
-		domain.ExamStatusFailed:
+		domain.ExamStatusFailed,
+		domain.ExamStatusError:
 		return nil
 	default:
 		return fmt.Errorf("invalid exam status %q", status)

@@ -25,7 +25,7 @@ if [ -z "$PAYLOAD" ] || ! command -v jq >/dev/null 2>&1; then
   ok
 fi
 
-TARGET_PATH="$(printf '%s' "$PAYLOAD" | jq -r '.toolCall.args.Path // .toolCall.args.path // .tool_input.Path // .tool_input.path // .parameters.Path // .parameters.path // ""' 2>/dev/null || true)"
+TARGET_PATH="$(printf '%s' "$PAYLOAD" | jq -r '.toolCall.args.Path // .toolCall.args.path // .toolCall.args.TargetFile // .toolCall.args.file_path // .tool_input.Path // .tool_input.path // .parameters.Path // .parameters.path // ""' 2>/dev/null || true)"
 CWD="$(printf '%s' "$PAYLOAD" | jq -r '.cwd // ""' 2>/dev/null || true)"
 
 if [ -z "$TARGET_PATH" ]; then

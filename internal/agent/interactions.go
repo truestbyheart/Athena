@@ -156,6 +156,9 @@ func (r *Runner) TestSkillForLanguage(
 		ExpectedFiles:  []string{ArtifactSkillTest},
 	})
 	if err != nil {
+		if r.DisableFallback {
+			return domain.SkillTestResult{}, false, fmt.Errorf("open skill test turn: %w", err)
+		}
 		return fallbackTestSkill(step, submission), true, nil
 	}
 	defer sess.Close()
@@ -166,6 +169,9 @@ func (r *Runner) TestSkillForLanguage(
 		Submission: submission,
 	}
 	if err := ws.WriteInputJSON("submission.json", payload); err != nil {
+		if r.DisableFallback {
+			return domain.SkillTestResult{}, false, fmt.Errorf("write skill test input: %w", err)
+		}
 		return fallbackTestSkill(step, submission), true, nil
 	}
 
@@ -178,12 +184,18 @@ func (r *Runner) TestSkillForLanguage(
 
 	convID, err := r.execInSilo(runCtx, sess, prompt)
 	if err != nil {
+		if r.DisableFallback {
+			return domain.SkillTestResult{}, false, fmt.Errorf("agy skill test failed: %w", err)
+		}
 		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "skilltest", "step_id", step.ID, "reason", err.Error())
 		return fallbackTestSkill(step, submission), true, nil
 	}
 
 	res, err := loadAndValidateSkillTest(ws.OutputPath(ArtifactSkillTest))
 	if err != nil {
+		if r.DisableFallback {
+			return domain.SkillTestResult{}, false, fmt.Errorf("validate skill test output: %w", err)
+		}
 		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "skilltest", "step_id", step.ID, "reason", err.Error())
 		return fallbackTestSkill(step, submission), true, nil
 	}

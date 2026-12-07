@@ -75,6 +75,8 @@ CREATE TABLE IF NOT EXISTS learning_steps (
 	kata_prompt TEXT NOT NULL,
 	feynman_question TEXT NOT NULL,
 	status TEXT NOT NULL,
+	study_sections_json TEXT NOT NULL DEFAULT '[]',
+	mastery_questions_json TEXT NOT NULL DEFAULT '[]',
 	PRIMARY KEY (path_id, id),
 	FOREIGN KEY (path_id) REFERENCES learning_paths(id) ON DELETE CASCADE
 );
@@ -267,6 +269,12 @@ CREATE TRIGGER IF NOT EXISTS memory_entries_au AFTER UPDATE ON memory_entries BE
 	INSERT INTO memory_entries_fts(rowid, concept_slug, title, summary, kind)
 	VALUES (new.seq, new.concept_slug, new.title, new.summary, new.kind);
 END;
+
+CREATE TABLE IF NOT EXISTS app_settings (
+	key TEXT PRIMARY KEY,
+	value TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
 `
 
 var profileColumnMigrations = []string{
@@ -370,6 +378,14 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 	for _, colDef := range diagnosticExamColumnMigrations {
 		if err := addColumnIfMissing(ctx, db, "diagnostic_exams", colDef); err != nil {
 			return fmt.Errorf("migrate diagnostic_exams column %q: %w", colDef, err)
+		}
+	}
+	for _, colDef := range []string{
+		"study_sections_json TEXT NOT NULL DEFAULT '[]'",
+		"mastery_questions_json TEXT NOT NULL DEFAULT '[]'",
+	} {
+		if err := addColumnIfMissing(ctx, db, "learning_steps", colDef); err != nil {
+			return fmt.Errorf("migrate learning_steps column %q: %w", colDef, err)
 		}
 	}
 	if _, err := db.ExecContext(ctx, `CREATE INDEX IF NOT EXISTS idx_profiles_user_id ON profiles(user_id);`); err != nil {

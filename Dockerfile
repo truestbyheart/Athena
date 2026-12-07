@@ -43,8 +43,9 @@ ENV PORT=8080 \
     SKILLS_GRAPH_PATH=/app/skills.json \
     RUNTIME_SKILLS_DIR=/app/runtime/skills \
     AGY_BIN=agy \
-    AGY_MODEL=gemini-3.8-flash-low \
-    AGY_EFFORT=low \
+    AGY_TIMEOUT=0 \
+    AGY_MODEL=gemini-4-neon-medium \
+    AGY_EFFORT= \
     AGY_MODE=accept-edits \
     PATH="/home/athena/.local/bin:${PATH}"
 

@@ -49,9 +49,9 @@ func Load() (Config, error) {
 		SkillsGraphPath:          envOr("SKILLS_GRAPH_PATH", "./skills.json"),
 		RuntimeSkillsDir:         envOr("RUNTIME_SKILLS_DIR", "./runtime/skills"),
 		AGYBin:                   envOr("AGY_BIN", "agy"),
-		AGYTimeout:               2 * time.Minute,
-		AGYModel:                 envOr("AGY_MODEL", "gemini-3.8-flash-low"),
-		AGYEffort:                envOr("AGY_EFFORT", "low"),
+		AGYTimeout:               0, // 0 = indefinite (no deadline)
+		AGYModel:                 envOr("AGY_MODEL", "gemini-4-neon-medium"),
+		AGYEffort:                envOr("AGY_EFFORT", ""),
 		AGYMode:                  envOr("AGY_MODE", "accept-edits"),
 		AGYAuthMode:              strings.ToLower(envOr("AGY_AUTH_MODE", "auto")),
 		GoogleClientID:           strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
@@ -94,8 +94,8 @@ func Load() (Config, error) {
 		if err != nil {
 			return Config{}, fmt.Errorf("parse AGY_TIMEOUT %q: %w", rawTimeout, err)
 		}
-		if d <= 0 {
-			return Config{}, fmt.Errorf("AGY_TIMEOUT must be positive, got %s", d)
+		if d < 0 {
+			return Config{}, fmt.Errorf("AGY_TIMEOUT must be >= 0 (0 = indefinite), got %s", d)
 		}
 		cfg.AGYTimeout = d
 	}

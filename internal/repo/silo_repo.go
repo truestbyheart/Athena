@@ -399,3 +399,32 @@ func (r *Repo) queryMemoryEntries(ctx context.Context, q string, args ...any) (e
 	}
 	return entries, nil
 }
+
+// GetAppSetting reads a persisted runtime setting from SQLite.
+func (r *Repo) GetAppSetting(ctx context.Context, key string) (string, error) {
+	var val string
+	err := r.db.QueryRowContext(ctx, `SELECT value FROM app_settings WHERE key = ?;`, strings.TrimSpace(key)).Scan(&val)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", ErrNotFound
+		}
+		return "", fmt.Errorf("get app setting %q: %w", key, err)
+	}
+	return val, nil
+}
+
+// SetAppSetting upserts a persisted runtime setting in SQLite.
+func (r *Repo) SetAppSetting(ctx context.Context, key, value string) error {
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return errors.New("setting key is required")
+	}
+	const q = `
+INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
+ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at;
+`
+	if _, err := r.db.ExecContext(ctx, q, key, strings.TrimSpace(value), formatTime(time.Now().UTC())); err != nil {
+		return fmt.Errorf("set app setting %q: %w", key, err)
+	}
+	return nil
+}

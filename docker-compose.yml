@@ -7,9 +7,9 @@ services:
       - "8080:8080"
     environment:
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
-      AGY_TIMEOUT: "${AGY_TIMEOUT:-120s}"
-      AGY_MODEL: "${AGY_MODEL:-gemini-3.8-flash-low}"
-      AGY_EFFORT: "${AGY_EFFORT:-low}"
+      AGY_TIMEOUT: "${AGY_TIMEOUT:-0}"
+      AGY_MODEL: "${AGY_MODEL:-gemini-4-neon-medium}"
+      AGY_EFFORT: "${AGY_EFFORT:-}"
       AGY_MODE: "${AGY_MODE:-accept-edits}"
       AGY_AUTH_MODE: "${AGY_AUTH_MODE:-auto}"
       AGY_MODEL_PROVIDER: "${AGY_MODEL_PROVIDER:-}"
