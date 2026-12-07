@@ -760,9 +760,27 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 					});
 				}
 
+				function validateCurrentStep() {
+					var activePanel = stepPanels[currentStep - 1];
+					if (!activePanel) return true;
+					var fields = activePanel.querySelectorAll("input, select, textarea");
+					for (var i = 0; i < fields.length; i++) {
+						if (fields[i].disabled) continue;
+						if (typeof fields[i].checkValidity === "function" && !fields[i].checkValidity()) {
+							if (typeof fields[i].reportValidity === "function") {
+								fields[i].reportValidity();
+							}
+							return false;
+						}
+					}
+					return true;
+				}
+
 				stepTabs.forEach(function (tab) {
 					tab.addEventListener("click", function () {
-						setWizardStep(tab.getAttribute("data-wizard-tab"));
+						var target = parseInt(tab.getAttribute("data-wizard-tab"), 10);
+						if (target > currentStep && !validateCurrentStep()) return;
+						setWizardStep(target);
 					});
 				});
 
@@ -770,7 +788,9 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 					wizardForm.addEventListener("click", function (ev) {
 						var btn = ev.target.closest("[data-wizard-goto]");
 						if (!btn) return;
-						setWizardStep(btn.getAttribute("data-wizard-goto"));
+						var target = parseInt(btn.getAttribute("data-wizard-goto"), 10);
+						if (target > currentStep && !validateCurrentStep()) return;
+						setWizardStep(target);
 					});
 					wizardForm.addEventListener("invalid", function (ev) {
 						var panel = ev.target.closest("[data-wizard-step]");

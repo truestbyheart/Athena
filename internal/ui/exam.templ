@@ -369,7 +369,7 @@ func questionCardVisibilityClass(idx int) string {
 templ ExamPage(user *domain.User, profile domain.SkillProfile, exam domain.DiagnosticExam) {
 	@StitchDocument(
 		fmt.Sprintf("%s Certification Assessment — Athena", exam.TargetLanguage),
-		"bg-surface text-on-surface font-body-md min-h-screen flex flex-col antialiased selection:bg-primary-fixed selection:text-on-primary-fixed",
+		"bg-surface text-on-surface font-body-md h-screen overflow-hidden flex flex-col antialiased selection:bg-primary-fixed selection:text-on-primary-fixed",
 	) {
 		@examPageBody(profile, exam, domain.NormalizeExamDuration(exam.DurationMins))
 	}
@@ -401,8 +401,8 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 		}
 	</style>
 	<!-- Full-bleed Sticky White Exam HUD Top Bar -->
-	<header id="exam-top-bar" class="sticky top-0 h-16 z-40 w-full bg-surface-container-lowest border-b border-outline-variant shadow-sm">
-		<div class="flex justify-between items-center w-full px-6 max-w-7xl mx-auto h-16 gap-3">
+	<header id="exam-top-bar" class="relative shrink-0 h-16 z-40 w-full bg-surface-container-lowest border-b border-outline-variant shadow-sm">
+		<div class="flex justify-between items-center w-full px-6 h-16 gap-3">
 			<!-- Left: Brand & Assessment Title -->
 			<div class="flex items-center gap-3 min-w-0">
 				<a
@@ -450,8 +450,27 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					<span id="exam-timer-toggle-label" class="hidden md:inline">Pause</span>
 				</button>
 			</div>
-			<!-- Right: Live Progress Pill & Primary Submit Button -->
-			<div class="flex items-center gap-3 shrink-0">
+			<!-- Right: Live Tracking, Full-Screen Toggle, Progress Pill & Primary Submit Button -->
+			<div class="flex items-center gap-2.5 shrink-0">
+				<div
+					id="exam-tracking-pill"
+					title="Live exam session tracking: time on current question and window focus switches"
+					class="hidden lg:flex items-center gap-2 bg-surface-container-low border border-outline-variant text-on-surface-variant rounded-full px-3 py-1 text-xs font-medium"
+				>
+					<span id="exam-tracking-dot" class="w-2 h-2 rounded-full bg-secondary" aria-hidden="true"></span>
+					<span id="exam-q-timer" class="font-mono font-semibold text-on-surface tabular-nums">Q1 00:00</span>
+					<span class="text-outline-variant" aria-hidden="true">&middot;</span>
+					<span id="exam-focus-status" class="font-mono text-[11px] tabular-nums">Focus OK</span>
+				</div>
+				<button
+					type="button"
+					id="exam-fullscreen-btn"
+					title="Toggle full-screen exam mode"
+					class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low px-3 py-1.5 text-xs font-medium text-on-surface transition-colors"
+				>
+					<span id="exam-fullscreen-icon" class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">fullscreen</span>
+					<span id="exam-fullscreen-label">Full-Screen</span>
+				</button>
 				<div class="hidden sm:flex items-center gap-1.5 bg-secondary-container/25 border border-secondary/30 text-secondary rounded-full px-3 py-1 text-xs font-medium">
 					<span class="w-2 h-2 rounded-full bg-secondary" aria-hidden="true"></span>
 					<span id="exam-answered-count" class="font-mono font-semibold tabular-nums">0</span>
@@ -476,14 +495,14 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 			></div>
 		</div>
 	</header>
-	<!-- Main 2-Column Assessment Workspace -->
-	<main class="flex-1 w-full max-w-[1360px] mx-auto px-6 py-8 pb-28">
-		<div class="flex flex-col lg:flex-row gap-6 items-start">
+	<!-- Main Full-Viewport 2-Column Assessment Workspace -->
+	<main class="flex-1 min-h-0 w-full overflow-y-auto pane-scroll px-6 py-6">
+		<div class="w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row gap-6 items-start">
 			<!-- Left Rail: Question Navigator -->
 			<aside
 				id="exam-question-navigator"
 				aria-label="Question Navigator"
-				class="bg-surface-container-lowest w-full lg:w-72 lg:sticky lg:top-24 shrink-0 rounded-xl border border-outline-variant shadow-sm flex flex-col gap-4 p-4"
+				class="bg-surface-container-lowest w-full lg:w-72 lg:sticky lg:top-0 shrink-0 rounded-xl border border-outline-variant shadow-sm flex flex-col gap-4 p-4"
 			>
 				<div class="flex flex-col gap-1">
 					<div class="flex items-center justify-between">
@@ -942,9 +961,9 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 			</div>
 		</div>
 	</main>
-	<!-- Fixed Bottom 64px Stepper Footer -->
-	<footer id="exam-stepper-bar" class="fixed bottom-0 left-0 right-0 bg-surface-container-lowest border-t border-outline-variant z-30 h-16">
-		<div class="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
+	<!-- Pinned Full-Screen Bottom 64px Stepper Footer (never occludes workspace) -->
+	<footer id="exam-stepper-bar" class="shrink-0 bg-surface-container-lowest border-t border-outline-variant z-30 h-16">
+		<div class="w-full max-w-[1600px] mx-auto px-6 h-full flex items-center justify-between">
 			<button
 				type="button"
 				id="exam-prev-btn"
@@ -970,6 +989,61 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 			</button>
 		</div>
 	</footer>
+	<!-- Full-Screen Exam Launch Overlay (prompts browser user-gesture fullscreen with live tracking notice) -->
+	<div
+		id="exam-fullscreen-gate"
+		role="dialog"
+		aria-modal="true"
+		aria-labelledby="exam-fullscreen-gate-title"
+		class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/55 backdrop-blur-xs p-4"
+	>
+		<div class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-lg w-full p-7 flex flex-col gap-5">
+			<div class="flex items-start gap-3.5">
+				<div class="w-11 h-11 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shrink-0 shadow-sm">
+					<span class="material-symbols-outlined text-2xl" aria-hidden="true">fullscreen</span>
+				</div>
+				<div>
+					<h2 id="exam-fullscreen-gate-title" class="text-lg font-bold tracking-tight text-on-surface">
+						Full-Screen Tracked Assessment
+					</h2>
+					<p class="mt-1 text-sm text-on-surface-variant leading-relaxed">
+						Your { exam.TargetLanguage } diagnostic exam runs in a distraction-free full-screen workspace. Athena tracks per-question timing, completion progress, and window focus.
+					</p>
+				</div>
+			</div>
+			<div class="grid grid-cols-3 gap-2.5 text-center">
+				<div class="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5">
+					<p class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Questions</p>
+					<p class="mt-0.5 font-mono text-base font-bold tabular-nums text-on-surface">{ strconv.Itoa(len(exam.Questions)) }</p>
+				</div>
+				<div class="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5">
+					<p class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Time Limit</p>
+					<p class="mt-0.5 font-mono text-base font-bold tabular-nums text-primary">{ strconv.Itoa(durationMins) } min</p>
+				</div>
+				<div class="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5">
+					<p class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Tracking</p>
+					<p class="mt-0.5 font-mono text-xs font-semibold text-secondary">Active</p>
+				</div>
+			</div>
+			<div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-1">
+				<button
+					type="button"
+					id="exam-gate-skip-btn"
+					class="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface-variant text-xs font-medium transition-colors"
+				>
+					Continue in Window
+				</button>
+				<button
+					type="button"
+					id="exam-gate-enter-btn"
+					class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold shadow-sm transition-all active:scale-95"
+				>
+					<span class="material-symbols-outlined text-[18px]" aria-hidden="true">fullscreen</span>
+					<span>Enter Full-Screen &amp; Begin Exam</span>
+				</button>
+			</div>
+		</div>
+	</div>
 	<!-- Guarded Submit Confirmation Modal -->
 	<div
 		id="athena-submit-modal"
@@ -1004,6 +1078,20 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 				<div class="rounded-lg border border-tertiary/30 bg-tertiary-fixed/40 px-3 py-2.5">
 					<p class="text-[11px] font-semibold uppercase tracking-wider text-tertiary">Flagged</p>
 					<p id="modal-flagged-count" class="mt-0.5 font-mono text-lg font-bold tabular-nums text-tertiary">0</p>
+				</div>
+			</div>
+			<div class="grid grid-cols-3 gap-2 rounded-lg border border-outline-variant bg-surface-container-low/60 px-3 py-2 text-center">
+				<div>
+					<p class="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">Elapsed</p>
+					<p id="modal-elapsed-time" class="font-mono text-xs font-semibold tabular-nums text-on-surface">00:00</p>
+				</div>
+				<div>
+					<p class="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">Focus Switches</p>
+					<p id="modal-focus-switches" class="font-mono text-xs font-semibold tabular-nums text-on-surface">0</p>
+				</div>
+				<div>
+					<p class="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">FS Exits</p>
+					<p id="modal-fs-exits" class="font-mono text-xs font-semibold tabular-nums text-on-surface">0</p>
 				</div>
 			</div>
 			<div
@@ -1677,6 +1765,110 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					});
 				}
 			});
+
+			// --- Full-Screen Exam Mode & Live Session Tracking ---
+			var fsGate = document.getElementById("exam-fullscreen-gate");
+			var fsGateEnter = document.getElementById("exam-gate-enter-btn");
+			var fsGateSkip = document.getElementById("exam-gate-skip-btn");
+			var fsBtn = document.getElementById("exam-fullscreen-btn");
+			var fsIcon = document.getElementById("exam-fullscreen-icon");
+			var fsLabel = document.getElementById("exam-fullscreen-label");
+			var qTimerEl = document.getElementById("exam-q-timer");
+			var focusStatusEl = document.getElementById("exam-focus-status");
+			var trackingDotEl = document.getElementById("exam-tracking-dot");
+			var modalElapsedEl = document.getElementById("modal-elapsed-time");
+			var modalFocusEl = document.getElementById("modal-focus-switches");
+			var modalFsExitsEl = document.getElementById("modal-fs-exits");
+
+			var totalElapsedSecs = 0;
+			var questionTimeSecs = {};
+			var focusSwitches = 0;
+			var fsExits = 0;
+			var wasInFullscreen = false;
+
+			function fmtMMSS(secs) {
+				var m = Math.floor(secs / 60);
+				var s = secs % 60;
+				return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+			}
+
+			function activeQuestionID() {
+				for (var i = 0; i < cards.length; i++) {
+					if (!cards[i].classList.contains("hidden")) {
+						return { idx: i, qid: cards[i].getAttribute("data-question-card") || String(i) };
+					}
+				}
+				return { idx: 0, qid: "0" };
+			}
+
+			function syncTrackingUI() {
+				var cur = activeQuestionID();
+				var qSecs = questionTimeSecs[cur.qid] || 0;
+				if (qTimerEl) qTimerEl.textContent = "Q" + (cur.idx + 1) + " " + fmtMMSS(qSecs);
+				if (focusStatusEl) {
+					focusStatusEl.textContent = focusSwitches === 0 ? "Focus OK" : ("Switched x" + focusSwitches);
+				}
+				if (trackingDotEl) {
+					trackingDotEl.className = focusSwitches === 0 ? "w-2 h-2 rounded-full bg-secondary" : "w-2 h-2 rounded-full bg-tertiary";
+				}
+				if (modalElapsedEl) modalElapsedEl.textContent = fmtMMSS(totalElapsedSecs);
+				if (modalFocusEl) modalFocusEl.textContent = String(focusSwitches);
+				if (modalFsExitsEl) modalFsExitsEl.textContent = String(fsExits);
+			}
+
+			function updateFullscreenButton() {
+				var active = !!document.fullscreenElement;
+				if (wasInFullscreen && !active) {
+					fsExits++;
+					syncTrackingUI();
+				}
+				wasInFullscreen = active;
+				if (fsIcon) fsIcon.textContent = active ? "fullscreen_exit" : "fullscreen";
+				if (fsLabel) fsLabel.textContent = active ? "Full-Screen Active" : "Full-Screen";
+			}
+
+			function requestExamFullscreen() {
+				if (document.documentElement && document.documentElement.requestFullscreen) {
+					document.documentElement.requestFullscreen().catch(function () {});
+				}
+			}
+
+			if (fsGateEnter) {
+				fsGateEnter.addEventListener("click", function () {
+					requestExamFullscreen();
+					if (fsGate) fsGate.classList.add("hidden");
+				});
+			}
+			if (fsGateSkip) {
+				fsGateSkip.addEventListener("click", function () {
+					if (fsGate) fsGate.classList.add("hidden");
+				});
+			}
+			if (fsBtn) {
+				fsBtn.addEventListener("click", function () {
+					if (document.fullscreenElement) {
+						if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
+					} else {
+						requestExamFullscreen();
+					}
+				});
+			}
+
+			document.addEventListener("fullscreenchange", updateFullscreenButton);
+			document.addEventListener("visibilitychange", function () {
+				if (document.hidden && (!fsGate || fsGate.classList.contains("hidden"))) {
+					focusSwitches++;
+					syncTrackingUI();
+				}
+			});
+			window.setInterval(function () {
+				if (fsGate && !fsGate.classList.contains("hidden")) return;
+				var cur = activeQuestionID();
+				totalElapsedSecs++;
+				questionTimeSecs[cur.qid] = (questionTimeSecs[cur.qid] || 0) + 1;
+				syncTrackingUI();
+			}, 1000);
+			syncTrackingUI();
 		})();
 	</script>
 }
