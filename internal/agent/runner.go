@@ -228,7 +228,7 @@ func (r *Runner) GeneratePathWithExam(
 		}
 	}
 
-	lp, lpRaw, lpErr := loadAndValidateLearningPath(ws.OutputPath(ArtifactLearningPath))
+	lp, lpRaw, lpErr := loadAndValidateLearningPath(ws.OutputPath(ArtifactLearningPath), gaps)
 	if lpErr != nil {
 		slog.Warn("agy_repair_retry",
 			"job_id", jobID,
@@ -244,7 +244,7 @@ func (r *Runner) GeneratePathWithExam(
 		if nextConvID != "" {
 			convID = nextConvID
 		}
-		lp, lpRaw, lpErr = loadAndValidateLearningPath(ws.OutputPath(ArtifactLearningPath))
+		lp, lpRaw, lpErr = loadAndValidateLearningPath(ws.OutputPath(ArtifactLearningPath), gaps)
 		if lpErr != nil {
 			return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("%s invalid after repair: %w", ArtifactLearningPath, lpErr))
 		}
@@ -753,7 +753,7 @@ func loadAndValidateGaps(path string) (domain.GapAnalysis, []byte, error) {
 	return ga, raw, nil
 }
 
-func loadAndValidateLearningPath(path string) (domain.LearningPath, []byte, error) {
+func loadAndValidateLearningPath(path string, gaps domain.GapAnalysis) (domain.LearningPath, []byte, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return domain.LearningPath{}, nil, fmt.Errorf("read %s: %w", ArtifactLearningPath, err)
@@ -762,7 +762,10 @@ func loadAndValidateLearningPath(path string) (domain.LearningPath, []byte, erro
 	if err := json.Unmarshal(raw, &lp); err != nil {
 		return domain.LearningPath{}, nil, fmt.Errorf("decode %s: %w", ArtifactLearningPath, err)
 	}
-	if err := lp.Validate(); err != nil {
+	if err := lp.ValidatePrerequisiteOrder(); err != nil {
+		return domain.LearningPath{}, nil, fmt.Errorf("validate %s: %w", ArtifactLearningPath, err)
+	}
+	if err := lp.ValidateGapCoverage(gaps); err != nil {
 		return domain.LearningPath{}, nil, fmt.Errorf("validate %s: %w", ArtifactLearningPath, err)
 	}
 	return lp, raw, nil

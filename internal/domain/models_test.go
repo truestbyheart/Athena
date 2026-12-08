@@ -113,4 +113,48 @@ func TestLearningPathValidate(t *testing.T) {
 	if err := dup.Validate(); err == nil {
 		t.Fatal("expected error for duplicate step id")
 	}
+
+	// Unknown prerequisite should fail Validate()
+	unknownPrereq := lp
+	unknownPrereq.Steps = append([]LearningStep(nil), lp.Steps...)
+	unknownPrereq.Steps[1].Prerequisites = []string{"missing-step"}
+	if err := unknownPrereq.Validate(); err == nil {
+		t.Fatal("expected error for unknown prerequisite id")
+	}
+
+	// Self-prerequisite should fail Validate()
+	selfPrereq := lp
+	selfPrereq.Steps = append([]LearningStep(nil), lp.Steps...)
+	selfPrereq.Steps[0].Prerequisites = []string{"step-1"}
+	if err := selfPrereq.Validate(); err == nil {
+		t.Fatal("expected error for self-dependency prerequisite")
+	}
+
+	// Forward prerequisite should fail ValidatePrerequisiteOrder()
+	forward := lp
+	forward.Steps = append([]LearningStep(nil), lp.Steps...)
+	forward.Steps[0].Prerequisites = []string{"step-2"}
+	if err := forward.ValidatePrerequisiteOrder(); err == nil {
+		t.Fatal("expected error for forward prerequisite reference")
+	}
+
+	// Gap coverage should pass when all learn concepts are covered and fail when missing
+	coveredGaps := GapAnalysis{
+		Items: []ConceptDiff{
+			{Concept: "Context Cancellation", Status: ConceptStatusLearn, Reason: "Required for goroutines", EstimatedMins: 20},
+			{Concept: "Python", Status: ConceptStatusSkip, Reason: "Already known"},
+		},
+	}
+	if err := lp.ValidateGapCoverage(coveredGaps); err != nil {
+		t.Fatalf("expected covered gaps to validate, got %v", err)
+	}
+	uncoveredGaps := GapAnalysis{
+		Items: []ConceptDiff{
+			{Concept: "Context Cancellation", Status: ConceptStatusLearn, Reason: "Required for goroutines", EstimatedMins: 20},
+			{Concept: "gRPC Streaming", Status: ConceptStatusLearn, Reason: "Needed for microservice", EstimatedMins: 20},
+		},
+	}
+	if err := lp.ValidateGapCoverage(uncoveredGaps); err == nil {
+		t.Fatal("expected error when a learn concept is missing from learning path")
+	}
 }

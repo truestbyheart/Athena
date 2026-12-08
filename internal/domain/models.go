@@ -347,7 +347,8 @@ type LearningPath struct {
 	UpdatedAt       time.Time      `json:"updated_at,omitempty"`
 }
 
-// Validate checks required LearningPath fields and validates every step.
+// Validate checks required LearningPath fields, validates every step, and
+// ensures prerequisites reference valid, non-self step IDs.
 func (lp LearningPath) Validate() error {
 	if strings.TrimSpace(lp.CapstoneProject) == "" {
 		return errors.New("capstone_project is required")
@@ -365,7 +366,123 @@ func (lp LearningPath) Validate() error {
 		}
 		seenIDs[step.ID] = struct{}{}
 	}
+	for _, step := range lp.Steps {
+		for _, prereq := range step.Prerequisites {
+			prereq = strings.TrimSpace(prereq)
+			if prereq == "" {
+				continue
+			}
+			if prereq == step.ID {
+				return fmt.Errorf("step %q cannot list itself as a prerequisite", step.ID)
+			}
+			if _, exists := seenIDs[prereq]; !exists {
+				return fmt.Errorf("step %q references unknown prerequisite %q", step.ID, prereq)
+			}
+		}
+	}
 	return nil
+}
+
+// ValidatePrerequisiteOrder verifies that every prerequisite of a step appears
+// earlier in lp.Steps (no forward references or cycles).
+func (lp LearningPath) ValidatePrerequisiteOrder() error {
+	if err := lp.Validate(); err != nil {
+		return err
+	}
+	indexByID := make(map[string]int, len(lp.Steps))
+	for i, step := range lp.Steps {
+		indexByID[step.ID] = i
+	}
+	for i, step := range lp.Steps {
+		for _, prereq := range step.Prerequisites {
+			prereq = strings.TrimSpace(prereq)
+			if prereq == "" {
+				continue
+			}
+			prereqIdx, ok := indexByID[prereq]
+			if !ok {
+				return fmt.Errorf("step %q references unknown prerequisite %q", step.ID, prereq)
+			}
+			if prereqIdx >= i {
+				return fmt.Errorf("step %q prerequisite %q must appear earlier in the learning path", step.ID, prereq)
+			}
+		}
+	}
+	return nil
+}
+
+// MissingLearnConcepts returns the concepts marked ConceptStatusLearn in gaps
+// that are not covered by any non-skipped step in lp.
+func (lp LearningPath) MissingLearnConcepts(gaps GapAnalysis) []string {
+	var missing []string
+	for _, item := range gaps.Items {
+		if item.Status != ConceptStatusLearn {
+			continue
+		}
+		if !conceptCoveredBySteps(item.Concept, lp.Steps) {
+			missing = append(missing, item.Concept)
+		}
+	}
+	return missing
+}
+
+// ValidateGapCoverage verifies that every skill marked ConceptStatusLearn in
+// gaps is represented in at least one non-skipped step of the learning path.
+func (lp LearningPath) ValidateGapCoverage(gaps GapAnalysis) error {
+	missing := lp.MissingLearnConcepts(gaps)
+	if len(missing) > 0 {
+		return fmt.Errorf("learning path is missing required learn concepts: %s", strings.Join(missing, ", "))
+	}
+	return nil
+}
+
+func conceptCoveredBySteps(concept string, steps []LearningStep) bool {
+	needle := strings.ToLower(strings.TrimSpace(concept))
+	if needle == "" {
+		return true
+	}
+	tokens := significantConceptTokens(needle)
+	for _, step := range steps {
+		if step.Status == StepSkipped {
+			continue
+		}
+		haystack := strings.ToLower(strings.Join([]string{
+			step.ID,
+			step.Title,
+			step.MentalModelNote,
+			step.KataPrompt,
+			step.FeynmanQuestion,
+		}, " "))
+		if strings.Contains(haystack, needle) {
+			return true
+		}
+		if len(tokens) > 0 && allTokensPresent(haystack, tokens) {
+			return true
+		}
+	}
+	return false
+}
+
+func significantConceptTokens(normalized string) []string {
+	raw := strings.FieldsFunc(normalized, func(r rune) bool {
+		return !((r >= 'a' && r <= 'z') || (r >= '0' && r <= '9'))
+	})
+	out := make([]string, 0, len(raw))
+	for _, tok := range raw {
+		if len(tok) >= 3 {
+			out = append(out, tok)
+		}
+	}
+	return out
+}
+
+func allTokensPresent(haystack string, tokens []string) bool {
+	for _, tok := range tokens {
+		if !strings.Contains(haystack, tok) {
+			return false
+		}
+	}
+	return true
 }
 
 // RecalculateTotalMins updates TotalMins from the sum of non-skipped steps.
