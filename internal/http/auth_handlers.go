@@ -211,6 +211,9 @@ func (s *Server) handleGoogleCallback(w stdhttp.ResponseWriter, r *stdhttp.Reque
 		u.ID = newID("usr")
 	}
 
+	_, existingErr := s.repo.GetUserByEmail(r.Context(), u.Email)
+	isNewUser := errors.Is(existingErr, repo.ErrNotFound)
+
 	saved, err := s.repo.UpsertUser(r.Context(), u)
 	if err != nil {
 		slog.Error("upsert google user", "email", u.Email, "err", err)
@@ -218,9 +221,13 @@ func (s *Server) handleGoogleCallback(w stdhttp.ResponseWriter, r *stdhttp.Reque
 		return
 	}
 
-	slog.Info("user_signed_in", "provider", "google", "user_id", saved.ID, "gemini_access", saved.GeminiAccess)
+	slog.Info("user_signed_in", "provider", "google", "user_id", saved.ID, "gemini_access", saved.GeminiAccess, "is_new_user", isNewUser)
 	stdhttp.SetCookie(w, s.authMgr.SignSessionCookie(saved.ID))
-	stdhttp.Redirect(w, r, "/", stdhttp.StatusSeeOther)
+	target := "/"
+	if isNewUser {
+		target = "/settings/agy-auth?onboarding=1"
+	}
+	stdhttp.Redirect(w, r, target, stdhttp.StatusSeeOther)
 }
 
 func (s *Server) handleDemoLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
@@ -244,10 +251,15 @@ func (s *Server) handleDemoLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	}
 
 	// Never allow demo login to adopt an existing Google OAuth user account.
-	if existing, err := s.repo.GetUserByEmail(r.Context(), email); err == nil && existing.GoogleSub != "" {
-		slog.Warn("blocked demo login takeover attempt on google account", "email", existing.Email)
-		stdhttp.Error(w, "this email is linked to Google Sign-In; please continue with Google", stdhttp.StatusForbidden)
-		return
+	isNewUser := false
+	if existing, err := s.repo.GetUserByEmail(r.Context(), email); err == nil {
+		if existing.GoogleSub != "" {
+			slog.Warn("blocked demo login takeover attempt on google account", "email", existing.Email)
+			stdhttp.Error(w, "this email is linked to Google Sign-In; please continue with Google", stdhttp.StatusForbidden)
+			return
+		}
+	} else if errors.Is(err, repo.ErrNotFound) {
+		isNewUser = true
 	}
 
 	now := time.Now().UTC()
@@ -265,7 +277,7 @@ func (s *Server) handleDemoLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		return
 	}
 
-	slog.Info("user_signed_in", "provider", "demo", "user_id", saved.ID)
+	slog.Info("user_signed_in", "provider", "demo", "user_id", saved.ID, "is_new_user", isNewUser)
 	cookie := s.authMgr.SignSessionCookie(saved.ID)
 	stdhttp.SetCookie(w, cookie)
 	if wantsJSON(r) {
@@ -273,8 +285,9 @@ func (s *Server) handleDemoLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(stdhttp.StatusOK)
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"token":      cookie.Value,
-			"token_type": "Bearer",
+			"token":       cookie.Value,
+			"token_type":  "Bearer",
+			"is_new_user": isNewUser,
 			"user": map[string]any{
 				"id":    saved.ID,
 				"name":  saved.Name,
@@ -285,7 +298,11 @@ func (s *Server) handleDemoLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	}
 	target := sanitizeNextPath(r.FormValue("next"))
 	if target == "" {
-		target = "/"
+		if isNewUser {
+			target = "/settings/agy-auth?onboarding=1"
+		} else {
+			target = "/"
+		}
 	}
 	stdhttp.Redirect(w, r, target, stdhttp.StatusSeeOther)
 }

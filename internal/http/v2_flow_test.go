@@ -68,7 +68,7 @@ func TestV2FullAuthOnboardingExamAndPlanFlow(t *testing.T) {
 		t.Fatalf("GET /login unexpected status=%d body=%s", resp.StatusCode, string(loginBody))
 	}
 
-	// 2. Demo sign-in sets signed session cookie and redirects to onboarding.
+	// 2. Demo sign-in sets signed session cookie and redirects new users to Antigravity setup.
 	resp, err = client.PostForm(ts.URL+"/auth/demo", url.Values{
 		"name":  {"Grace Hopper"},
 		"email": {"grace@athena.dev"},
@@ -76,10 +76,24 @@ func TestV2FullAuthOnboardingExamAndPlanFlow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("POST /auth/demo: %v", err)
 	}
+	setupBody, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if resp.StatusCode != stdhttp.StatusOK {
+		t.Fatalf("POST /auth/demo -> /settings/agy-auth?onboarding=1 status = %d, want 200", resp.StatusCode)
+	}
+	if !strings.Contains(string(setupBody), "Connect Antigravity") {
+		t.Fatalf("expected new user to land on Antigravity first-time setup page")
+	}
+
+	// 2b. Signed-in user can load onboarding page at GET /.
+	resp, err = client.Get(ts.URL + "/")
+	if err != nil {
+		t.Fatalf("GET /: %v", err)
+	}
 	onboardBody, _ := io.ReadAll(resp.Body)
 	_ = resp.Body.Close()
 	if resp.StatusCode != stdhttp.StatusOK {
-		t.Fatalf("POST /auth/demo -> GET / status = %d, want 200", resp.StatusCode)
+		t.Fatalf("GET / status = %d, want 200", resp.StatusCode)
 	}
 	if !strings.Contains(string(onboardBody), "Grace Hopper") || !strings.Contains(string(onboardBody), "Take AI Diagnostic Exam") {
 		t.Fatalf("expected signed-in onboarding page with Grace Hopper and exam CTA")
