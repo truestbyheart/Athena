@@ -53,19 +53,35 @@ func (r *Runner) DebateReorder(
 	proposedOrder []string,
 	justification string,
 ) (domain.MentorDebateResult, bool, error) {
+	return r.DebateReorderForLanguage(ctx, userID, "", path, proposedOrder, justification)
+}
+
+// DebateReorderForLanguage evaluates a learner's proposed learning path reorder
+// inside their persistent target-language silo.
+func (r *Runner) DebateReorderForLanguage(
+	ctx context.Context,
+	userID, targetLanguage string,
+	path domain.LearningPath,
+	proposedOrder []string,
+	justification string,
+) (domain.MentorDebateResult, bool, error) {
 	runCtx, cancel := r.withTimeout(ctx)
 	defer cancel()
 
 	sessionID := nextInteractionSessionID("debate")
-	ws, err := NewWorkspace(r.WorkspaceRoot, normalizeUserID(userID), sessionID, r.RuntimeSkillsDir)
+	sess, err := r.openTurn(runCtx, turnConfig{
+		UserID:         userID,
+		TargetLanguage: targetLanguage,
+		JobID:          sessionID,
+		Operation:      "debate",
+		MemoryQuery:    justification,
+		ExpectedFiles:  []string{ArtifactMentorDebate},
+	})
 	if err != nil {
 		return fallbackDebateReorder(path, proposedOrder, justification), true, nil
 	}
-	if !r.KeepWorkspace {
-		defer func() {
-			_ = ws.Cleanup()
-		}()
-	}
+	defer sess.Close()
+	ws := sess.ws
 
 	if err := writeJSONFile(ws.OutputPath(ArtifactLearningPath), path); err != nil {
 		return fallbackDebateReorder(path, proposedOrder, justification), true, nil
@@ -86,7 +102,8 @@ func (r *Runner) DebateReorder(
 		ArtifactMentorDebate,
 	)
 
-	if _, err := r.execAgy(runCtx, ws, sessionID, prompt, ""); err != nil {
+	convID, err := r.execInSilo(runCtx, sess, prompt)
+	if err != nil {
 		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "debate", "path_id", path.ID, "reason", err.Error())
 		return fallbackDebateReorder(path, proposedOrder, justification), true, nil
 	}
@@ -96,6 +113,11 @@ func (r *Runner) DebateReorder(
 		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "debate", "path_id", path.ID, "reason", err.Error())
 		return fallbackDebateReorder(path, proposedOrder, justification), true, nil
 	}
+	r.commitTurn(runCtx, sess, convID, nil, nil, &domain.MemoryEntry{
+		Kind:    "debate",
+		Title:   fmt.Sprintf("Mentor debate on path %s (approved=%t, risk=%s)", path.ID, res.Approved, res.RiskLevel),
+		Summary: strings.TrimSpace(res.Argument),
+	})
 	slog.Info("agy_interaction_completed", "session_id", sessionID, "op", "debate", "path_id", path.ID, "approved", res.Approved, "risk_level", res.RiskLevel)
 	return res, false, nil
 }
@@ -110,25 +132,46 @@ func (r *Runner) TestSkill(
 	step domain.LearningStep,
 	submission string,
 ) (domain.SkillTestResult, bool, error) {
+	return r.TestSkillForLanguage(ctx, userID, "", step, submission)
+}
+
+// TestSkillForLanguage evaluates a learner's kata code or 2-sentence Feynman
+// submission inside their persistent target-language silo.
+func (r *Runner) TestSkillForLanguage(
+	ctx context.Context,
+	userID, targetLanguage string,
+	step domain.LearningStep,
+	submission string,
+) (domain.SkillTestResult, bool, error) {
 	runCtx, cancel := r.withTimeout(ctx)
 	defer cancel()
 
 	sessionID := nextInteractionSessionID("skilltest")
-	ws, err := NewWorkspace(r.WorkspaceRoot, normalizeUserID(userID), sessionID, r.RuntimeSkillsDir)
+	sess, err := r.openTurn(runCtx, turnConfig{
+		UserID:         userID,
+		TargetLanguage: targetLanguage,
+		JobID:          sessionID,
+		Operation:      "skill_test",
+		MemoryQuery:    step.Title,
+		ExpectedFiles:  []string{ArtifactSkillTest},
+	})
 	if err != nil {
+		if r.DisableFallback {
+			return domain.SkillTestResult{}, false, fmt.Errorf("open skill test turn: %w", err)
+		}
 		return fallbackTestSkill(step, submission), true, nil
 	}
-	if !r.KeepWorkspace {
-		defer func() {
-			_ = ws.Cleanup()
-		}()
-	}
+	defer sess.Close()
+	ws := sess.ws
 
 	payload := skillSubmission{
 		Step:       step,
 		Submission: submission,
 	}
 	if err := ws.WriteInputJSON("submission.json", payload); err != nil {
+		if r.DisableFallback {
+			return domain.SkillTestResult{}, false, fmt.Errorf("write skill test input: %w", err)
+		}
 		return fallbackTestSkill(step, submission), true, nil
 	}
 
@@ -139,16 +182,43 @@ func (r *Runner) TestSkill(
 		ArtifactSkillTest,
 	)
 
-	if _, err := r.execAgy(runCtx, ws, sessionID, prompt, ""); err != nil {
+	convID, err := r.execInSilo(runCtx, sess, prompt)
+	if err != nil {
+		if r.DisableFallback {
+			return domain.SkillTestResult{}, false, fmt.Errorf("agy skill test failed: %w", err)
+		}
 		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "skilltest", "step_id", step.ID, "reason", err.Error())
 		return fallbackTestSkill(step, submission), true, nil
 	}
 
 	res, err := loadAndValidateSkillTest(ws.OutputPath(ArtifactSkillTest))
 	if err != nil {
+		if r.DisableFallback {
+			return domain.SkillTestResult{}, false, fmt.Errorf("validate skill test output: %w", err)
+		}
 		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "skilltest", "step_id", step.ID, "reason", err.Error())
 		return fallbackTestSkill(step, submission), true, nil
 	}
+	status := "learn"
+	rating := 40
+	delta := -5
+	if res.Passed {
+		status = "mastered"
+		rating = 85
+		delta = 10
+	}
+	r.commitTurn(runCtx, sess, convID, nil, []domain.ConceptMasteryRecord{{
+		ConceptSlug: strings.TrimSpace(step.Title),
+		Rating:      rating,
+		Status:      status,
+		Attempts:    1,
+	}}, &domain.MemoryEntry{
+		Kind:        "skill_test",
+		ConceptSlug: strings.TrimSpace(step.Title),
+		Title:       fmt.Sprintf("Skill test %s (passed=%t)", step.Title, res.Passed),
+		Summary:     strings.TrimSpace(res.Feedback),
+		RatingDelta: delta,
+	})
 	slog.Info("agy_interaction_completed", "session_id", sessionID, "op", "skilltest", "step_id", step.ID, "passed", res.Passed)
 	return res, false, nil
 }
@@ -181,15 +251,19 @@ func (r *Runner) UnblockFrictionForLanguage(
 	defer cancel()
 
 	sessionID := nextInteractionSessionID("friction")
-	ws, err := NewWorkspace(r.WorkspaceRoot, normalizeUserID(userID), sessionID, r.RuntimeSkillsDir)
+	sess, err := r.openTurn(runCtx, turnConfig{
+		UserID:         userID,
+		TargetLanguage: targetLanguage,
+		JobID:          sessionID,
+		Operation:      "friction",
+		MemoryQuery:    strings.TrimSpace(step.Title + " " + blocker),
+		ExpectedFiles:  []string{ArtifactFrictionHint},
+	})
 	if err != nil {
 		return fallbackUnblockFriction(step, blocker), true, nil
 	}
-	if !r.KeepWorkspace {
-		defer func() {
-			_ = ws.Cleanup()
-		}()
-	}
+	defer sess.Close()
+	ws := sess.ws
 
 	payload := frictionRequest{
 		Step:    step,
@@ -218,20 +292,41 @@ func (r *Runner) UnblockFrictionForLanguage(
 		ArtifactFrictionHint,
 	)
 
-	stdout, err := r.execAgyCapture(runCtx, ws, prompt)
+	stdout, err := r.execAgyCaptureWithConv(runCtx, ws, prompt, sess.resumeConvID)
+	if err != nil && sess.resumeConvID != "" && runCtx.Err() == nil {
+		sess.resumeConvID = ""
+		sess.rotated = true
+		stdout, err = r.execAgyCaptureWithConv(runCtx, ws, prompt, "")
+	}
 	if err != nil {
 		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "friction", "step_id", step.ID, "reason", err.Error())
 		return fallbackUnblockFrictionWithKB(step, blocker, kbChunks), true, nil
 	}
 
+	recordFriction := func(hint string) {
+		r.commitTurn(runCtx, sess, sess.resumeConvID, nil, []domain.ConceptMasteryRecord{{
+			ConceptSlug:   strings.TrimSpace(step.Title),
+			Rating:        45,
+			Status:        "learn",
+			FrictionCount: 1,
+		}}, &domain.MemoryEntry{
+			Kind:        "friction",
+			ConceptSlug: strings.TrimSpace(step.Title),
+			Title:       fmt.Sprintf("Friction on %s", step.Title),
+			Summary:     fmt.Sprintf("Blocker: %s | Hint: %s", strings.TrimSpace(blocker), hint),
+		})
+	}
+
 	if raw, readErr := os.ReadFile(ws.OutputPath(ArtifactFrictionHint)); readErr == nil {
 		if hint := strings.TrimSpace(string(raw)); hint != "" {
+			recordFriction(hint)
 			slog.Info("agy_interaction_completed", "session_id", sessionID, "op", "friction", "step_id", step.ID, "source", "file")
 			return hint, false, nil
 		}
 	}
 
 	if hint := strings.TrimSpace(stdout); hint != "" {
+		recordFriction(hint)
 		slog.Info("agy_interaction_completed", "session_id", sessionID, "op", "friction", "step_id", step.ID, "source", "stdout")
 		return hint, false, nil
 	}
@@ -248,8 +343,13 @@ func (r *Runner) withTimeout(ctx context.Context) (context.Context, context.Canc
 }
 
 func (r *Runner) execAgyCapture(ctx context.Context, ws *Workspace, prompt string) (string, error) {
-	args := r.buildAgyArgs(ws, prompt, "", false)
+	return r.execAgyCaptureWithConv(ctx, ws, prompt, "")
+}
+
+func (r *Runner) execAgyCaptureWithConv(ctx context.Context, ws *Workspace, prompt, conversationID string) (string, error) {
+	args := r.buildAgyArgs(ws, prompt, conversationID, false)
 	cmd := exec.CommandContext(ctx, r.AgyBin, args...)
+	cmd.Env = scrubbedAgyEnv()
 	if ws != nil {
 		cmd.Dir = ws.Dir
 	}

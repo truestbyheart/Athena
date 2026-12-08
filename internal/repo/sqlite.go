@@ -75,6 +75,8 @@ CREATE TABLE IF NOT EXISTS learning_steps (
 	kata_prompt TEXT NOT NULL,
 	feynman_question TEXT NOT NULL,
 	status TEXT NOT NULL,
+	study_sections_json TEXT NOT NULL DEFAULT '[]',
+	mastery_questions_json TEXT NOT NULL DEFAULT '[]',
 	PRIMARY KEY (path_id, id),
 	FOREIGN KEY (path_id) REFERENCES learning_paths(id) ON DELETE CASCADE
 );
@@ -195,6 +197,101 @@ CREATE TRIGGER IF NOT EXISTS kb_chunks_au AFTER UPDATE ON kb_chunks BEGIN
 	INSERT INTO kb_chunks_fts(rowid, heading_path, concept_slug, summary_md, core_apis_json, idioms_json, gotchas_json, kata_hook)
 	VALUES (new.seq, new.heading_path, new.concept_slug, new.summary_md, new.core_apis_json, new.idioms_json, new.gotchas_json, new.kata_hook);
 END;
+
+CREATE TABLE IF NOT EXISTS language_tracks (
+	user_id TEXT NOT NULL,
+	target_language TEXT NOT NULL,
+	workspace_dir TEXT NOT NULL DEFAULT '',
+	conversation_id TEXT NOT NULL DEFAULT '',
+	turn_count INTEGER NOT NULL DEFAULT 0,
+	overall_rating INTEGER NOT NULL DEFAULT 0,
+	silo_digest TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL,
+	PRIMARY KEY (user_id, target_language)
+);
+
+CREATE TABLE IF NOT EXISTS concept_mastery (
+	user_id TEXT NOT NULL,
+	target_language TEXT NOT NULL,
+	concept_slug TEXT NOT NULL,
+	rating INTEGER NOT NULL DEFAULT 0,
+	status TEXT NOT NULL DEFAULT 'learn',
+	attempts INTEGER NOT NULL DEFAULT 0,
+	friction_count INTEGER NOT NULL DEFAULT 0,
+	last_seen_at TEXT NOT NULL,
+	PRIMARY KEY (user_id, target_language, concept_slug)
+);
+
+CREATE INDEX IF NOT EXISTS idx_concept_mastery_track
+	ON concept_mastery(user_id, target_language, rating);
+
+CREATE TABLE IF NOT EXISTS memory_entries (
+	seq INTEGER PRIMARY KEY AUTOINCREMENT,
+	id TEXT NOT NULL UNIQUE,
+	user_id TEXT NOT NULL,
+	target_language TEXT NOT NULL,
+	kind TEXT NOT NULL,
+	concept_slug TEXT NOT NULL DEFAULT '',
+	title TEXT NOT NULL DEFAULT '',
+	summary TEXT NOT NULL,
+	rating_delta INTEGER NOT NULL DEFAULT 0,
+	embedding BLOB,
+	created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_memory_entries_track
+	ON memory_entries(user_id, target_language, created_at);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS memory_entries_fts USING fts5(
+	concept_slug,
+	title,
+	summary,
+	kind,
+	content='memory_entries',
+	content_rowid='seq',
+	tokenize='unicode61'
+);
+
+CREATE TRIGGER IF NOT EXISTS memory_entries_ai AFTER INSERT ON memory_entries BEGIN
+	INSERT INTO memory_entries_fts(rowid, concept_slug, title, summary, kind)
+	VALUES (new.seq, new.concept_slug, new.title, new.summary, new.kind);
+END;
+
+CREATE TRIGGER IF NOT EXISTS memory_entries_ad AFTER DELETE ON memory_entries BEGIN
+	INSERT INTO memory_entries_fts(memory_entries_fts, rowid, concept_slug, title, summary, kind)
+	VALUES ('delete', old.seq, old.concept_slug, old.title, old.summary, old.kind);
+END;
+
+CREATE TRIGGER IF NOT EXISTS memory_entries_au AFTER UPDATE ON memory_entries BEGIN
+	INSERT INTO memory_entries_fts(memory_entries_fts, rowid, concept_slug, title, summary, kind)
+	VALUES ('delete', old.seq, old.concept_slug, old.title, old.summary, old.kind);
+	INSERT INTO memory_entries_fts(rowid, concept_slug, title, summary, kind)
+	VALUES (new.seq, new.concept_slug, new.title, new.summary, new.kind);
+END;
+
+CREATE TABLE IF NOT EXISTS app_settings (
+	key TEXT PRIMARY KEY,
+	value TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS certificates (
+	id TEXT PRIMARY KEY,
+	credential_code TEXT NOT NULL UNIQUE,
+	user_id TEXT NOT NULL DEFAULT '',
+	profile_id TEXT NOT NULL DEFAULT '',
+	path_id TEXT NOT NULL UNIQUE,
+	final_exam_id TEXT NOT NULL DEFAULT '',
+	payload_json TEXT NOT NULL,
+	issued_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_certificates_user
+	ON certificates(user_id, issued_at);
+
+CREATE INDEX IF NOT EXISTS idx_certificates_code
+	ON certificates(credential_code);
 `
 
 var profileColumnMigrations = []string{
@@ -213,6 +310,8 @@ var diagnosticExamColumnMigrations = []string{
 	"schema_version TEXT NOT NULL DEFAULT '2.0'",
 	"duration_mins INTEGER NOT NULL DEFAULT 60",
 	"total_points INTEGER NOT NULL DEFAULT 0",
+	"exam_kind TEXT NOT NULL DEFAULT 'diagnostic'",
+	"path_id TEXT NOT NULL DEFAULT ''",
 }
 
 // Open opens a pure-Go SQLite database at dsn, configures WAL mode and foreign
@@ -298,6 +397,14 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 	for _, colDef := range diagnosticExamColumnMigrations {
 		if err := addColumnIfMissing(ctx, db, "diagnostic_exams", colDef); err != nil {
 			return fmt.Errorf("migrate diagnostic_exams column %q: %w", colDef, err)
+		}
+	}
+	for _, colDef := range []string{
+		"study_sections_json TEXT NOT NULL DEFAULT '[]'",
+		"mastery_questions_json TEXT NOT NULL DEFAULT '[]'",
+	} {
+		if err := addColumnIfMissing(ctx, db, "learning_steps", colDef); err != nil {
+			return fmt.Errorf("migrate learning_steps column %q: %w", colDef, err)
 		}
 	}
 	if _, err := db.ExecContext(ctx, `CREATE INDEX IF NOT EXISTS idx_profiles_user_id ON profiles(user_id);`); err != nil {

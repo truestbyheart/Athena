@@ -1,0 +1,392 @@
+package ui
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+
+	"athena/internal/domain"
+)
+
+func trackMonogram(lang string) string {
+	s := strings.TrimSpace(lang)
+	if s == "" {
+		return "AT"
+	}
+	r := []rune(s)
+	if len(r) == 1 {
+		return strings.ToUpper(string(r))
+	}
+	return strings.ToUpper(string(r[:2]))
+}
+
+func trackProgressPct(t domain.TargetLanguageTrack) int {
+	if t.TotalSteps <= 0 {
+		return 0
+	}
+	pct := (t.CompletedSteps * 100) / t.TotalSteps
+	if pct > 100 {
+		return 100
+	}
+	return pct
+}
+
+func trackNeedsRetake(t domain.TargetLanguageTrack) bool {
+	return t.ExamStatus == domain.ExamStatusIncomplete || t.ExamStatus == domain.ExamStatusFailed
+}
+
+func trackIsBusy(t domain.TargetLanguageTrack) bool {
+	return t.ExamStatus == domain.ExamStatusGenerating || t.ExamStatus == domain.ExamStatusSubmitted || t.GeneratingPath
+}
+
+func trackPrimaryHref(t domain.TargetLanguageTrack) string {
+	if trackIsBusy(t) {
+		return "/"
+	}
+	if t.PathID != "" {
+		return fmt.Sprintf("/dashboard/%s", t.PathID)
+	}
+	if t.ExamID != "" {
+		if t.ExamStatus == domain.ExamStatusPending {
+			return fmt.Sprintf("/exams/%s", t.ExamID)
+		}
+		return fmt.Sprintf("/exams/%s/results", t.ExamID)
+	}
+	return "/?new=1"
+}
+
+templ DashboardHubPage(user *domain.User, tracks []domain.TargetLanguageTrack) {
+	@StitchDocument("My Learning Tracks — Athena", "bg-background text-on-background min-h-screen antialiased flex flex-col") {
+		@StitchTopNav(user, "dashboard")
+		<main class="flex-1 w-full max-w-7xl mx-auto px-6 py-8 space-y-6">
+			<!-- Header Bar -->
+			<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+				<div>
+					<p class="font-label-sm text-xs font-semibold uppercase tracking-wider text-primary">
+						Learner Workspace
+					</p>
+					<h1 class="mt-1 font-headline-lg text-2xl font-bold tracking-tight text-on-surface">
+						Your Target Languages
+					</h1>
+					<p class="mt-1 text-sm text-on-surface-variant">
+						Select a language track to enter its 60-minute diagnostic exam or continue your personalized micro-sprint roadmap.
+					</p>
+				</div>
+				<div class="flex items-center gap-2.5 shrink-0">
+					<!-- Card / List View Toggle -->
+					<div class="inline-flex items-center rounded-lg border border-outline-variant bg-surface-container-lowest p-1 shadow-xs" role="group" aria-label="View layout">
+						<button
+							type="button"
+							id="hub-view-cards-btn"
+							data-hub-view="cards"
+							class="inline-flex items-center gap-1.5 rounded-md bg-primary-container px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors"
+						>
+							<span class="material-symbols-outlined text-[16px]" aria-hidden="true">grid_view</span>
+							<span>Cards</span>
+						</button>
+						<button
+							type="button"
+							id="hub-view-list-btn"
+							data-hub-view="list"
+							class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors"
+						>
+							<span class="material-symbols-outlined text-[16px]" aria-hidden="true">view_list</span>
+							<span>List</span>
+						</button>
+					</div>
+					<button
+						type="button"
+						id="hub-enable-notifications-btn"
+						class="hidden inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary-container px-3 py-2 text-xs font-medium text-on-surface-variant hover:text-primary transition-colors"
+					>
+						<span class="material-symbols-outlined text-[16px]" aria-hidden="true">notifications</span>
+						<span>Enable Alerts</span>
+					</button>
+					<a
+						href="/?new=1"
+						class="inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-sm transition-colors"
+					>
+						<span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+						<span>Add Target Language</span>
+					</a>
+				</div>
+			</div>
+			<!-- Target Language Tracks Grid / List -->
+			<div id="hub-tracks-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+				for _, track := range tracks {
+					<article
+						data-track-card="true"
+						class="group bg-surface-container-lowest rounded-xl border border-outline-variant hover:border-primary-container shadow-sm hover:shadow-md transition-all flex flex-col justify-between p-6 gap-5"
+					>
+						<div class="space-y-4">
+							<!-- Top Row: Icon + "Learn <Language>" + Status Pill -->
+							<div class="flex items-start justify-between gap-3">
+								<a href={ templ.SafeURL(trackPrimaryHref(track)) } class="flex items-center gap-3 min-w-0">
+									<span class="w-11 h-11 rounded-xl bg-primary-fixed text-primary flex items-center justify-center shrink-0 font-mono text-sm font-bold uppercase">
+										{ trackMonogram(track.TargetLanguage) }
+									</span>
+									<div class="min-w-0">
+										<h2 class="text-lg font-bold tracking-tight text-on-surface group-hover:text-primary transition-colors truncate">
+											Learn { track.TargetLanguage }
+										</h2>
+										if track.TargetGoal != "" {
+											<p class="text-xs text-on-surface-variant line-clamp-1 mt-0.5">{ track.TargetGoal }</p>
+										}
+									</div>
+								</a>
+								if track.ExamStatus == domain.ExamStatusGenerating {
+									<span class="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-primary-fixed-dim bg-primary-fixed/70 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+										<span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse"></span>
+										Generating Testing Criteria
+									</span>
+								} else if track.ExamStatus == domain.ExamStatusSubmitted {
+									<span class="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-tertiary-fixed-dim bg-tertiary-fixed/70 px-2.5 py-0.5 text-[11px] font-semibold text-on-tertiary-fixed">
+										<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+										Analyzing Results
+									</span>
+								} else if track.GeneratingPath {
+									<span class="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-primary-fixed-dim bg-primary-fixed/70 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+										<span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse"></span>
+										Building Learning Path
+									</span>
+								} else if track.ExamStatus == domain.ExamStatusError {
+									<span class="shrink-0 inline-flex items-center gap-1 rounded-full border border-error/30 bg-error-container px-2.5 py-0.5 text-[11px] font-semibold text-on-error-container">
+										<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+										Processing Failed
+									</span>
+								} else if track.CertificateCode != "" {
+									<a
+										href={ templ.SafeURL("/certificates/" + track.CertificateCode) }
+										class="shrink-0 inline-flex items-center gap-1 rounded-full border border-secondary/35 bg-secondary-container/60 hover:bg-secondary-container px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container transition-colors"
+									>
+										<span class="material-symbols-outlined text-[13px] text-secondary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">workspace_premium</span>
+										<span>Certified</span>
+									</a>
+								} else if track.PathID != "" {
+									<span class="shrink-0 inline-flex items-center gap-1 rounded-full border border-secondary/30 bg-secondary-container/50 px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container">
+										<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+										Learning Active
+									</span>
+								} else if trackNeedsRetake(track) {
+									<span class="shrink-0 inline-flex items-center gap-1 rounded-full border border-error/30 bg-error-container px-2.5 py-0.5 text-[11px] font-semibold text-on-error-container">
+										<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+										if track.ExamStatus == domain.ExamStatusIncomplete {
+											Incomplete
+										} else {
+											Failed &middot; Retake
+										}
+									</span>
+								} else if track.ExamID != "" && track.ExamStatus == domain.ExamStatusPending {
+									<span class="shrink-0 inline-flex items-center gap-1 rounded-full border border-primary-fixed-dim bg-primary-fixed/60 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+										<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+										Exam Ready
+									</span>
+								} else if track.ExamID != "" && track.ExamStatus == domain.ExamStatusGraded {
+									<span class="shrink-0 inline-flex items-center gap-1 rounded-full border border-secondary/30 bg-secondary-container/50 px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container">
+										Exam Completed
+									</span>
+								}
+							</div>
+							<!-- Inside-the-Card Activity List (Exam + Learning Plan) -->
+							<div class="space-y-2.5 pt-1">
+								if track.ExamID != "" {
+									if track.ExamStatus == domain.ExamStatusGenerating {
+										<div class="rounded-lg border border-primary-fixed-dim bg-primary-fixed/30 px-3.5 py-2.5 space-y-1">
+											<div class="flex items-center gap-2 text-xs font-semibold text-primary">
+												<span class="material-symbols-outlined text-[16px] animate-spin shrink-0" aria-hidden="true">progress_activity</span>
+												<span>Generating testing criteria...</span>
+											</div>
+											<p class="text-[11px] text-on-surface-variant">
+												Running asynchronously in the background. Feel free to explore — we will notify you as soon as your { track.TargetLanguage } exam is ready.
+											</p>
+										</div>
+									} else if track.ExamStatus == domain.ExamStatusSubmitted {
+										<div class="rounded-lg border border-tertiary-fixed-dim bg-tertiary-fixed/40 px-3.5 py-2.5 space-y-1">
+											<div class="flex items-center gap-2 text-xs font-semibold text-on-tertiary-fixed">
+												<span class="material-symbols-outlined text-[16px] animate-spin shrink-0" aria-hidden="true">progress_activity</span>
+												<span>Analyzing and populating results...</span>
+											</div>
+											<p class="text-[11px] text-on-surface-variant">
+												Evaluating your submission in the background. You will be notified as soon as your score and learning path options are ready.
+											</p>
+										</div>
+									} else if track.ExamStatus == domain.ExamStatusError {
+										<div class="rounded-lg border border-error/30 bg-error-container/40 px-3.5 py-2.5 space-y-1">
+											<div class="flex items-center gap-2 text-xs font-semibold text-on-error-container">
+												<span class="material-symbols-outlined text-[16px] text-error shrink-0" aria-hidden="true">error</span>
+												<span>AI Processing Failed</span>
+											</div>
+											<p class="text-[11px] text-on-error-container/80">
+												Check your AI Auth / Model settings and click Rerun Processing to retry.
+											</p>
+										</div>
+									} else if track.ExamStatus == domain.ExamStatusPending {
+										<a
+											href={ templ.SafeURL(fmt.Sprintf("/exams/%s", track.ExamID)) }
+											class="flex items-center justify-between gap-3 rounded-lg border border-primary-fixed-dim bg-surface-container-low/70 hover:bg-primary-fixed/40 px-3.5 py-2.5 transition-colors"
+										>
+											<div class="flex items-center gap-2.5 min-w-0">
+												<span class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">assignment</span>
+												<div class="min-w-0">
+													<p class="text-xs font-semibold text-on-surface truncate">Diagnostic Exam</p>
+													<p class="text-[11px] text-on-surface-variant font-mono tabular-nums">
+														{ strconv.Itoa(track.ExamDurationMins) } min &middot; &gt;60% answered to pass
+													</p>
+												</div>
+											</div>
+											<span class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">arrow_forward</span>
+										</a>
+									} else if trackNeedsRetake(track) {
+										<div class="rounded-lg border border-error/30 bg-error-container/40 px-3.5 py-2.5 space-y-1">
+											<div class="flex items-center gap-2 text-xs font-semibold text-on-error-container">
+												<span class="material-symbols-outlined text-[16px] text-error shrink-0" aria-hidden="true">warning</span>
+												if track.ExamStatus == domain.ExamStatusIncomplete {
+													<span>Exam Incomplete (Time Limit Exceeded)</span>
+												} else {
+													<span>Exam Failed (&le;60% Questions Answered)</span>
+												}
+											</div>
+											<p class="text-[11px] text-on-error-container/80">
+												Retake the { strconv.Itoa(track.ExamDurationMins) }-minute diagnostic exam to unlock your tailored learning plan.
+											</p>
+										</div>
+									} else if track.HasExamResult {
+										<a
+											href={ templ.SafeURL(fmt.Sprintf("/exams/%s/results", track.ExamID)) }
+											class="flex items-center justify-between gap-3 rounded-lg border border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-low px-3.5 py-2 transition-colors"
+										>
+											<div class="flex items-center gap-2 min-w-0">
+												<span class="material-symbols-outlined text-[16px] text-secondary shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">verified</span>
+												<span class="text-xs font-medium text-on-surface truncate">Diagnostic Exam Graded</span>
+											</div>
+											<span class="font-mono text-xs font-semibold text-primary tabular-nums shrink-0">{ strconv.Itoa(track.ExamScore) }%</span>
+										</a>
+									}
+								}
+								if track.PathID != "" {
+									{{ pct := trackProgressPct(track) }}
+									<a
+										href={ templ.SafeURL(fmt.Sprintf("/dashboard/%s", track.PathID)) }
+										class="block rounded-lg border border-outline-variant bg-surface-container-low/60 hover:border-primary-container px-3.5 py-2.5 space-y-2 transition-colors"
+									>
+										<div class="flex items-center justify-between gap-2">
+											<div class="flex items-center gap-2 min-w-0">
+												<span class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">route</span>
+												<span class="text-xs font-semibold text-on-surface truncate">{ track.CapstoneTitle }</span>
+											</div>
+											<span class="font-mono text-xs font-semibold text-primary tabular-nums shrink-0">{ strconv.Itoa(pct) }%</span>
+										</div>
+										<div class="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+											<div class="h-full rounded-full bg-primary-container transition-all" style={ fmt.Sprintf("width: %d%%;", pct) }></div>
+										</div>
+										<p class="font-mono text-[11px] text-on-surface-variant tabular-nums">
+											{ strconv.Itoa(track.CompletedSteps) }/{ strconv.Itoa(track.TotalSteps) } steps completed &middot; { strconv.Itoa(track.TotalMins) } mins total
+										</p>
+									</a>
+								}
+							</div>
+						</div>
+						<!-- Card Footer Action -->
+						<div class="pt-3 border-t border-outline-variant/60 flex items-center justify-between gap-2">
+							if track.ExamStatus == domain.ExamStatusGenerating {
+								<span class="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-primary-fixed-dim bg-surface-container-low px-4 py-2 text-xs font-semibold text-primary">
+									<span class="material-symbols-outlined text-[16px] animate-spin" aria-hidden="true">progress_activity</span>
+									<span>Generating Testing Criteria...</span>
+								</span>
+							} else if track.ExamStatus == domain.ExamStatusSubmitted {
+								<span class="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-tertiary-fixed-dim bg-tertiary-fixed/40 px-4 py-2 text-xs font-semibold text-on-tertiary-fixed">
+									<span class="material-symbols-outlined text-[16px] animate-spin" aria-hidden="true">progress_activity</span>
+									<span>Analyzing &amp; Populating Results...</span>
+								</span>
+							} else if track.GeneratingPath {
+								<span class="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-primary-fixed-dim bg-surface-container-low px-4 py-2 text-xs font-semibold text-primary">
+									<span class="material-symbols-outlined text-[16px] animate-spin" aria-hidden="true">progress_activity</span>
+									<span>Building { track.TargetLanguage } Learning Path...</span>
+								</span>
+							} else if track.PathID != "" {
+								<a
+									href={ templ.SafeURL(fmt.Sprintf("/dashboard/%s", track.PathID)) }
+									class="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-xs transition-colors"
+								>
+									<span>Continue Learning { track.TargetLanguage }</span>
+									<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+								</a>
+							} else if trackNeedsRetake(track) {
+								<form method="POST" action={ templ.SafeURL(fmt.Sprintf("/api/exams/%s/retake", track.ExamID)) } class="w-full">
+									<button
+										type="submit"
+										class="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-error hover:opacity-90 px-4 py-2 text-xs font-semibold text-on-error shadow-xs transition-opacity"
+									>
+										<span class="material-symbols-outlined text-[16px]" aria-hidden="true">replay</span>
+										<span>Retake { strconv.Itoa(track.ExamDurationMins) }-Min Exam</span>
+									</button>
+								</form>
+							} else if track.ExamStatus == domain.ExamStatusError {
+								<form method="POST" action={ templ.SafeURL(fmt.Sprintf("/api/exams/%s/rerun", track.ExamID)) } class="w-full">
+									<button
+										type="submit"
+										class="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-error hover:opacity-90 px-4 py-2 text-xs font-semibold text-on-error shadow-xs transition-opacity"
+									>
+										<span class="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>
+										<span>Rerun Processing</span>
+									</button>
+								</form>
+							} else if track.ExamID != "" && track.ExamStatus == domain.ExamStatusPending {
+								<div class="w-full flex items-center gap-2">
+									<a
+										href={ templ.SafeURL(fmt.Sprintf("/exams/%s", track.ExamID)) }
+										class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-xs transition-colors"
+									>
+										<span>Start { strconv.Itoa(track.ExamDurationMins) }-Min Exam</span>
+										<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+									</a>
+									<form method="POST" action={ templ.SafeURL(fmt.Sprintf("/api/exams/%s/rerun", track.ExamID)) } class="shrink-0">
+										<button
+											type="submit"
+											title="Rerun AI exam generation"
+											class="inline-flex items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary-container hover:text-primary p-2 text-on-surface-variant transition-colors"
+										>
+											<span class="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>
+										</button>
+									</form>
+								</div>
+							} else if track.ExamID != "" && track.ExamStatus == domain.ExamStatusGraded {
+								<a
+									href={ templ.SafeURL(fmt.Sprintf("/exams/%s/results", track.ExamID)) }
+									class="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-xs transition-colors"
+								>
+									<span>Build { track.TargetLanguage } Learning Plan</span>
+									<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+								</a>
+							}
+						</div>
+					</article>
+				}
+			</div>
+		</main>
+		<script>
+			(function () {
+				var container = document.getElementById("hub-tracks-container");
+				var cardsBtn = document.getElementById("hub-view-cards-btn");
+				var listBtn = document.getElementById("hub-view-list-btn");
+				if (!container || !cardsBtn || !listBtn) return;
+
+				function setView(mode) {
+					var isList = mode === "list";
+					container.className = isList
+						? "flex flex-col gap-4 max-w-4xl"
+						: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5";
+					cardsBtn.className = !isList
+						? "inline-flex items-center gap-1.5 rounded-md bg-primary-container px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors"
+						: "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors";
+					listBtn.className = isList
+						? "inline-flex items-center gap-1.5 rounded-md bg-primary-container px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors"
+						: "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors";
+				}
+
+				cardsBtn.addEventListener("click", function () { setView("cards"); });
+				listBtn.addEventListener("click", function () { setView("list"); });
+			})();
+		</script>
+	}
+}

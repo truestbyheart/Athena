@@ -11,6 +11,322 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "athena/internal/domain"
 
+func athenaHead(title string) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var2 string
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(title)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 9, Col: 16}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</title><link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"><link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin><link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap\" rel=\"stylesheet\"><link href=\"https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap\" rel=\"stylesheet\"><script src=\"https://cdn.tailwindcss.com?plugins=forms,container-queries\"></script><script id=\"tailwind-config\">\n\t\t\ttailwind.config = {\n\t\t\t\tdarkMode: \"class\",\n\t\t\t\ttheme: {\n\t\t\t\t\textend: {\n\t\t\t\t\t\tcolors: {\n\t\t\t\t\t\t\t\"on-tertiary\": \"#ffffff\",\n\t\t\t\t\t\t\t\"secondary-fixed-dim\": \"#4edea3\",\n\t\t\t\t\t\t\t\"error\": \"#ba1a1a\",\n\t\t\t\t\t\t\t\"on-primary\": \"#ffffff\",\n\t\t\t\t\t\t\t\"inverse-on-surface\": \"#eaf1ff\",\n\t\t\t\t\t\t\t\"surface-container-high\": \"#dce9ff\",\n\t\t\t\t\t\t\t\"surface-container-low\": \"#eff4ff\",\n\t\t\t\t\t\t\t\"surface-tint\": \"#0053db\",\n\t\t\t\t\t\t\t\"on-secondary-fixed-variant\": \"#005236\",\n\t\t\t\t\t\t\t\"surface-container-highest\": \"#d3e4fe\",\n\t\t\t\t\t\t\t\"secondary-fixed\": \"#6ffbbe\",\n\t\t\t\t\t\t\t\"surface-container-lowest\": \"#ffffff\",\n\t\t\t\t\t\t\t\"on-error-container\": \"#93000a\",\n\t\t\t\t\t\t\t\"on-primary-fixed-variant\": \"#003ea8\",\n\t\t\t\t\t\t\t\"outline\": \"#737686\",\n\t\t\t\t\t\t\t\"surface-variant\": \"#d3e4fe\",\n\t\t\t\t\t\t\t\"primary\": \"#004ac6\",\n\t\t\t\t\t\t\t\"inverse-primary\": \"#b4c5ff\",\n\t\t\t\t\t\t\t\"surface-dim\": \"#cbdbf5\",\n\t\t\t\t\t\t\t\"on-surface-variant\": \"#434655\",\n\t\t\t\t\t\t\t\"on-secondary\": \"#ffffff\",\n\t\t\t\t\t\t\t\"error-container\": \"#ffdad6\",\n\t\t\t\t\t\t\t\"inverse-surface\": \"#213145\",\n\t\t\t\t\t\t\t\"secondary\": \"#006c49\",\n\t\t\t\t\t\t\t\"on-background\": \"#0b1c30\",\n\t\t\t\t\t\t\t\"tertiary-container\": \"#996100\",\n\t\t\t\t\t\t\t\"on-tertiary-container\": \"#ffeedd\",\n\t\t\t\t\t\t\t\"background\": \"#f8f9ff\",\n\t\t\t\t\t\t\t\"tertiary-fixed\": \"#ffddb8\",\n\t\t\t\t\t\t\t\"tertiary-fixed-dim\": \"#ffb95f\",\n\t\t\t\t\t\t\t\"on-secondary-container\": \"#00714d\",\n\t\t\t\t\t\t\t\"surface-bright\": \"#f8f9ff\",\n\t\t\t\t\t\t\t\"surface\": \"#f8f9ff\",\n\t\t\t\t\t\t\t\"on-tertiary-fixed\": \"#2a1700\",\n\t\t\t\t\t\t\t\"outline-variant\": \"#c3c6d7\",\n\t\t\t\t\t\t\t\"on-secondary-fixed\": \"#002113\",\n\t\t\t\t\t\t\t\"on-error\": \"#ffffff\",\n\t\t\t\t\t\t\t\"on-primary-fixed\": \"#00174b\",\n\t\t\t\t\t\t\t\"on-primary-container\": \"#eeefff\",\n\t\t\t\t\t\t\t\"tertiary\": \"#784b00\",\n\t\t\t\t\t\t\t\"on-tertiary-fixed-variant\": \"#653e00\",\n\t\t\t\t\t\t\t\"primary-fixed-dim\": \"#b4c5ff\",\n\t\t\t\t\t\t\t\"primary-container\": \"#2563eb\",\n\t\t\t\t\t\t\t\"secondary-container\": \"#6cf8bb\",\n\t\t\t\t\t\t\t\"primary-fixed\": \"#dbe1ff\",\n\t\t\t\t\t\t\t\"surface-container\": \"#e5eeff\",\n\t\t\t\t\t\t\t\"on-surface\": \"#0b1c30\",\n\t\t\t\t\t\t},\n\t\t\t\t\t\tfontFamily: {\n\t\t\t\t\t\t\tsans: [\"Inter\", \"system-ui\", \"-apple-system\", \"sans-serif\"],\n\t\t\t\t\t\t\tmono: [\"JetBrains Mono\", \"ui-monospace\", \"SFMono-Regular\", \"monospace\"],\n\t\t\t\t\t\t\t\"body-md\": [\"Inter\", \"system-ui\", \"sans-serif\"],\n\t\t\t\t\t\t\t\"body-sm\": [\"Inter\", \"system-ui\", \"sans-serif\"],\n\t\t\t\t\t\t\t\"body-lg\": [\"Inter\", \"system-ui\", \"sans-serif\"],\n\t\t\t\t\t\t\t\"label-sm\": [\"Inter\", \"system-ui\", \"sans-serif\"],\n\t\t\t\t\t\t\t\"label-md\": [\"Inter\", \"system-ui\", \"sans-serif\"],\n\t\t\t\t\t\t\t\"label-lg\": [\"Inter\", \"system-ui\", \"sans-serif\"],\n\t\t\t\t\t\t\t\"headline-sm\": [\"Inter\", \"system-ui\", \"sans-serif\"],\n\t\t\t\t\t\t\t\"headline-md\": [\"Inter\", \"system-ui\", \"sans-serif\"],\n\t\t\t\t\t\t\t\"headline-lg\": [\"Inter\", \"system-ui\", \"sans-serif\"],\n\t\t\t\t\t\t\t\"mono-code\": [\"JetBrains Mono\", \"monospace\"],\n\t\t\t\t\t\t\t\"mono-timer\": [\"JetBrains Mono\", \"monospace\"],\n\t\t\t\t\t\t},\n\t\t\t\t\t},\n\t\t\t\t},\n\t\t\t};\n\t\t</script><style>\n\t\t\t.material-symbols-outlined {\n\t\t\t\tfont-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;\n\t\t\t\tvertical-align: middle;\n\t\t\t}\n\t\t\t.htmx-indicator { display: none; }\n\t\t\t.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline-flex; }\n\t\t</style><link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github-dark.min.css\"><script src=\"https://unpkg.com/htmx.org@2.0.4\"></script><script src=\"https://unpkg.com/htmx-ext-sse@2.2.2/sse.js\"></script><script defer src=\"https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js\"></script></head>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+// StitchDocument is a zero-chrome document shell that lets every screen own its
+// exact Stitch full-bleed header, main canvas, sidebar, and fixed footer.
+func StitchDocument(title string, bodyClass string) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		templ_7745c5c3_Var3 := templ.GetChildren(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<!doctype html><html lang=\"en\" class=\"light\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = athenaHead(title).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		{
+			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
+			templ_7745c5c3_Buffer := templ.GetBuffer()
+			var templ_7745c5c3_ElementScripts []templ.ComponentScript
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<body class=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var4 = []any{bodyClass}
+			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var4...)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var5 string
+			templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var4).String()).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 1, Col: 0}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, ">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templ_7745c5c3_Var3.Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<script>\n\t\t\t\t(function () {\n\t\t\t\t\tif (window.__athenaAuthGuardBound) return;\n\t\t\t\t\twindow.__athenaAuthGuardBound = true;\n\t\t\t\t\tfunction redirectToLogin() {\n\t\t\t\t\t\tif (window.location.pathname === '/login') return;\n\t\t\t\t\t\tvar next = encodeURIComponent(window.location.pathname + window.location.search);\n\t\t\t\t\t\twindow.location.assign('/login?next=' + next);\n\t\t\t\t\t}\n\t\t\t\t\tdocument.addEventListener('htmx:beforeSwap', function (evt) {\n\t\t\t\t\t\tif (evt && evt.detail && evt.detail.xhr && evt.detail.xhr.status === 403 &&\n\t\t\t\t\t\t\tevt.detail.xhr.getResponseHeader('X-Athena-Agy-Auth-Required') === '1') {\n\t\t\t\t\t\t\tevt.detail.shouldSwap = true;\n\t\t\t\t\t\t\tevt.detail.isError = false;\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t\tdocument.addEventListener('htmx:responseError', function (evt) {\n\t\t\t\t\t\tif (evt && evt.detail && evt.detail.xhr && evt.detail.xhr.status === 401) {\n\t\t\t\t\t\t\tredirectToLogin();\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t\tdocument.addEventListener('htmx:sseError', function () {\n\t\t\t\t\t\tfetch('/api/auth/me', { credentials: 'same-origin' }).then(function (resp) {\n\t\t\t\t\t\t\tif (resp.status === 401) redirectToLogin();\n\t\t\t\t\t\t}).catch(function () {});\n\t\t\t\t\t});\n\t\t\t\t})();\n\t\t\t</script><div id=\"athena-toast-container\" class=\"fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm pointer-events-none\"></div><script>\n\t\t\t\t(function () {\n\t\t\t\t\tif (window.__athenaTrackNotifierBound) return;\n\t\t\t\t\twindow.__athenaTrackNotifierBound = true;\n\t\t\t\t\tif (window.location.pathname === '/login') return;\n\n\t\t\t\t\tvar STORAGE_KEY = 'athena_track_states_v1';\n\t\t\t\t\tfunction bindEnableNotificationsBtn() {\n\t\t\t\t\t\tvar enableBtn = document.getElementById('hub-enable-notifications-btn');\n\t\t\t\t\t\tif (!enableBtn || enableBtn.dataset.bound === '1') return;\n\t\t\t\t\t\tif ('Notification' in window && Notification.permission === 'default') {\n\t\t\t\t\t\t\tenableBtn.dataset.bound = '1';\n\t\t\t\t\t\t\tenableBtn.classList.remove('hidden');\n\t\t\t\t\t\t\tenableBtn.addEventListener('click', function () {\n\t\t\t\t\t\t\t\tNotification.requestPermission().then(function (perm) {\n\t\t\t\t\t\t\t\t\tif (perm !== 'default') enableBtn.classList.add('hidden');\n\t\t\t\t\t\t\t\t}).catch(function () {});\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t\tbindEnableNotificationsBtn();\n\t\t\t\t\tdocument.addEventListener('htmx:afterSwap', bindEnableNotificationsBtn);\n\n\t\t\t\t\tfunction showToast(title, body, href) {\n\t\t\t\t\t\tvar container = document.getElementById('athena-toast-container');\n\t\t\t\t\t\tif (!container) return;\n\t\t\t\t\t\tvar card = document.createElement('a');\n\t\t\t\t\t\tcard.href = href || '/';\n\t\t\t\t\t\tcard.className = 'pointer-events-auto block rounded-xl border border-primary-fixed-dim bg-surface-container-lowest shadow-lg p-4 transition-all hover:border-primary-container';\n\t\t\t\t\t\tcard.innerHTML =\n\t\t\t\t\t\t\t'<div class=\"flex items-start gap-3\">' +\n\t\t\t\t\t\t\t'  <span class=\"material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5\">notifications_active</span>' +\n\t\t\t\t\t\t\t'  <div class=\"min-w-0 flex-1\">' +\n\t\t\t\t\t\t\t'    <p class=\"text-xs font-bold text-on-surface\"></p>' +\n\t\t\t\t\t\t\t'    <p class=\"text-[11px] text-on-surface-variant mt-0.5\"></p>' +\n\t\t\t\t\t\t\t'  </div>' +\n\t\t\t\t\t\t\t'</div>';\n\t\t\t\t\t\tcard.querySelector('p.font-bold').textContent = title;\n\t\t\t\t\t\tcard.querySelector('p.mt-0\\\\.5').textContent = body;\n\t\t\t\t\t\tcontainer.appendChild(card);\n\t\t\t\t\t\tsetTimeout(function () {\n\t\t\t\t\t\t\tcard.remove();\n\t\t\t\t\t\t}, 12000);\n\t\t\t\t\t}\n\n\t\t\t\t\tfunction notifyUser(title, body, href) {\n\t\t\t\t\t\tshowToast(title, body, href);\n\t\t\t\t\t\tif ('Notification' in window && Notification.permission === 'granted') {\n\t\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\t\tvar n = new Notification(title, { body: body });\n\t\t\t\t\t\t\t\tn.onclick = function () {\n\t\t\t\t\t\t\t\t\twindow.focus();\n\t\t\t\t\t\t\t\t\tif (href) window.location.assign(href);\n\t\t\t\t\t\t\t\t};\n\t\t\t\t\t\t\t} catch (e) {}\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\n\t\t\t\t\tfunction loadPrev() {\n\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\treturn JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');\n\t\t\t\t\t\t} catch (e) {\n\t\t\t\t\t\t\treturn {};\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\n\t\t\t\t\tfunction savePrev(map) {\n\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\tlocalStorage.setItem(STORAGE_KEY, JSON.stringify(map));\n\t\t\t\t\t\t} catch (e) {}\n\t\t\t\t\t}\n\n\t\t\t\t\tfunction pollTracks() {\n\t\t\t\t\t\tfetch('/api/tracks/status', { credentials: 'same-origin' })\n\t\t\t\t\t\t\t.then(function (r) {\n\t\t\t\t\t\t\t\tif (!r.ok) return null;\n\t\t\t\t\t\t\t\treturn r.json();\n\t\t\t\t\t\t\t})\n\t\t\t\t\t\t\t.then(function (data) {\n\t\t\t\t\t\t\t\tif (!data || !Array.isArray(data.tracks)) {\n\t\t\t\t\t\t\t\t\tsetTimeout(pollTracks, 15000);\n\t\t\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\tvar prev = loadPrev();\n\t\t\t\t\t\t\t\tvar next = {};\n\t\t\t\t\t\t\t\tvar anyBusy = false;\n\t\t\t\t\t\t\t\tvar shouldReloadHub = false;\n\n\t\t\t\t\t\t\t\tdata.tracks.forEach(function (t) {\n\t\t\t\t\t\t\t\t\tvar key = (t.target_language || '').toLowerCase();\n\t\t\t\t\t\t\t\t\tif (!key) return;\n\t\t\t\t\t\t\t\t\tvar cur = {\n\t\t\t\t\t\t\t\t\t\texam_id: t.exam_id || '',\n\t\t\t\t\t\t\t\t\t\texam_status: t.exam_status || '',\n\t\t\t\t\t\t\t\t\t\tpath_id: t.path_id || '',\n\t\t\t\t\t\t\t\t\t\tgenerating_path: !!t.generating_path\n\t\t\t\t\t\t\t\t\t};\n\t\t\t\t\t\t\t\t\tnext[key] = cur;\n\t\t\t\t\t\t\t\t\tif (cur.exam_status === 'generating' || cur.exam_status === 'submitted' || cur.generating_path) {\n\t\t\t\t\t\t\t\t\t\tanyBusy = true;\n\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t\tvar old = prev[key];\n\t\t\t\t\t\t\t\t\tif (old) {\n\t\t\t\t\t\t\t\t\t\tif (old.exam_status === 'generating' && cur.exam_status === 'pending' && cur.exam_id) {\n\t\t\t\t\t\t\t\t\t\t\tnotifyUser(\n\t\t\t\t\t\t\t\t\t\t\t\t'Testing Criteria Ready — ' + t.target_language,\n\t\t\t\t\t\t\t\t\t\t\t\t'Your diagnostic exam is ready. Click to begin.',\n\t\t\t\t\t\t\t\t\t\t\t\t'/exams/' + cur.exam_id\n\t\t\t\t\t\t\t\t\t\t\t);\n\t\t\t\t\t\t\t\t\t\t\tshouldReloadHub = true;\n\t\t\t\t\t\t\t\t\t\t} else if (old.exam_status === 'generating' && cur.exam_status === 'error') {\n\t\t\t\t\t\t\t\t\t\t\tnotifyUser(\n\t\t\t\t\t\t\t\t\t\t\t\t'Generation Failed — ' + t.target_language,\n\t\t\t\t\t\t\t\t\t\t\t\t'AI exam generation failed. Open the dashboard to rerun.',\n\t\t\t\t\t\t\t\t\t\t\t\t'/'\n\t\t\t\t\t\t\t\t\t\t\t);\n\t\t\t\t\t\t\t\t\t\t\tshouldReloadHub = true;\n\t\t\t\t\t\t\t\t\t\t} else if (old.exam_status === 'submitted' && (cur.exam_status === 'graded' || cur.exam_status === 'incomplete' || cur.exam_status === 'failed') && cur.exam_id) {\n\t\t\t\t\t\t\t\t\t\t\tnotifyUser(\n\t\t\t\t\t\t\t\t\t\t\t\t'Exam Results Ready — ' + t.target_language,\n\t\t\t\t\t\t\t\t\t\t\t\t'Analysis complete (' + (t.exam_score || 0) + '%). Click to view results and build your learning path.',\n\t\t\t\t\t\t\t\t\t\t\t\t'/exams/' + cur.exam_id + '/results'\n\t\t\t\t\t\t\t\t\t\t\t);\n\t\t\t\t\t\t\t\t\t\t\tshouldReloadHub = true;\n\t\t\t\t\t\t\t\t\t\t} else if (old.exam_status === 'submitted' && cur.exam_status === 'pending') {\n\t\t\t\t\t\t\t\t\t\t\tnotifyUser(\n\t\t\t\t\t\t\t\t\t\t\t\t'Grading Interrupted — ' + t.target_language,\n\t\t\t\t\t\t\t\t\t\t\t\t'AI grading could not complete. Open the dashboard to retry.',\n\t\t\t\t\t\t\t\t\t\t\t\t'/'\n\t\t\t\t\t\t\t\t\t\t\t);\n\t\t\t\t\t\t\t\t\t\t\tshouldReloadHub = true;\n\t\t\t\t\t\t\t\t\t\t} else if (old.generating_path && cur.path_id && !old.path_id) {\n\t\t\t\t\t\t\t\t\t\t\tnotifyUser(\n\t\t\t\t\t\t\t\t\t\t\t\t'Learning Path Ready — ' + t.target_language,\n\t\t\t\t\t\t\t\t\t\t\t\t'Your personalized roadmap is ready to start.',\n\t\t\t\t\t\t\t\t\t\t\t\t'/dashboard/' + cur.path_id\n\t\t\t\t\t\t\t\t\t\t\t);\n\t\t\t\t\t\t\t\t\t\t\tshouldReloadHub = true;\n\t\t\t\t\t\t\t\t\t\t} else if (old.generating_path && !cur.generating_path && !cur.path_id) {\n\t\t\t\t\t\t\t\t\t\t\tnotifyUser(\n\t\t\t\t\t\t\t\t\t\t\t\t'Path Generation Failed — ' + t.target_language,\n\t\t\t\t\t\t\t\t\t\t\t\t'AI path generation failed. Open the report to retry.',\n\t\t\t\t\t\t\t\t\t\t\t\tcur.exam_id ? ('/exams/' + cur.exam_id + '/results') : '/'\n\t\t\t\t\t\t\t\t\t\t\t);\n\t\t\t\t\t\t\t\t\t\t\tshouldReloadHub = true;\n\t\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t});\n\t\t\t\t\t\t\t\tsavePrev(next);\n\n\t\t\t\t\t\t\t\tif (shouldReloadHub && window.location.pathname === '/' && !window.location.search.includes('new=1')) {\n\t\t\t\t\t\t\t\t\tsetTimeout(function () { window.location.reload(); }, 1500);\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\tsetTimeout(pollTracks, anyBusy ? 4000 : 15000);\n\t\t\t\t\t\t\t})\n\t\t\t\t\t\t\t.catch(function () {\n\t\t\t\t\t\t\t\tsetTimeout(pollTracks, 15000);\n\t\t\t\t\t\t\t});\n\t\t\t\t\t}\n\t\t\t\t\tpollTracks();\n\t\t\t\t})();\n\t\t\t</script><script>\n\t\t\t\t(function () {\n\t\t\t\t\tif (window.__athenaCodeEnhanceBound) return;\n\t\t\t\t\twindow.__athenaCodeEnhanceBound = true;\n\t\t\t\t\tfunction enhanceCodeBlocks(root) {\n\t\t\t\t\t\tvar scope = root || document;\n\t\t\t\t\t\tif (window.hljs) {\n\t\t\t\t\t\t\tscope.querySelectorAll('pre code[data-athena-code=\"true\"]').forEach(function (el) {\n\t\t\t\t\t\t\t\tif (el.dataset.highlighted) return;\n\t\t\t\t\t\t\t\ttry { window.hljs.highlightElement(el); } catch (e) {}\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t\tdocument.addEventListener('DOMContentLoaded', function () { enhanceCodeBlocks(document); });\n\t\t\t\t\tdocument.addEventListener('htmx:afterSwap', function (evt) { enhanceCodeBlocks(evt.target || document); });\n\t\t\t\t\tdocument.addEventListener('click', function (ev) {\n\t\t\t\t\t\tvar btn = ev.target.closest('[data-copy-code=\"true\"]');\n\t\t\t\t\t\tif (!btn) return;\n\t\t\t\t\t\tvar card = btn.closest('div.rounded-xl');\n\t\t\t\t\t\tvar codeEl = card ? card.querySelector('pre code') : null;\n\t\t\t\t\t\tif (!codeEl || !navigator.clipboard) return;\n\t\t\t\t\t\tnavigator.clipboard.writeText(codeEl.textContent || '').then(function () {\n\t\t\t\t\t\t\tvar label = btn.querySelector('span:last-child');\n\t\t\t\t\t\t\tif (label) {\n\t\t\t\t\t\t\t\tlabel.textContent = 'Copied';\n\t\t\t\t\t\t\t\tsetTimeout(function () { label.textContent = 'Copy'; }, 1500);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}).catch(function () {});\n\t\t\t\t\t});\n\t\t\t\t\twindow.addEventListener('load', function () { enhanceCodeBlocks(document); });\n\t\t\t\t})();\n\t\t\t</script></body></html>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+// StitchTopNav renders the exact 64px full-bleed Stitch top bar used by
+// Onboarding, Dashboard, and Knowledge Base screens.
+func StitchTopNav(user *domain.User, activeTab string) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<header class=\"sticky top-0 z-40 w-full h-16 bg-surface-container-lowest border-b border-outline-variant/60 shadow-xs\"><div class=\"max-w-7xl mx-auto h-full px-6 flex items-center justify-between gap-4\"><div class=\"flex items-center gap-6 h-full\" hx-boost=\"true\"><a href=\"/\" class=\"flex items-center gap-2.5 text-on-surface hover:opacity-90 transition-opacity\"><span class=\"inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary-container text-on-primary shadow-xs\"><span class=\"material-symbols-outlined text-[20px]\" aria-hidden=\"true\">school</span></span><div class=\"leading-tight\"><span class=\"block text-sm font-bold tracking-tight text-on-surface\">Athena</span> <span class=\"block text-[11px] font-medium text-on-surface-variant\">Technical Assessment &amp; Mastery</span></div></a> ")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if user != nil {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<nav class=\"hidden md:flex items-center gap-1 h-full\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if activeTab == "dashboard" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<a href=\"/\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">dashboard</span> <span>Dashboard</span></a> ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			} else {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<a href=\"/\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">dashboard</span> <span>Dashboard</span></a> ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			if activeTab == "onboarding" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<a href=\"/?new=1\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">quiz</span> <span>New Path</span></a> ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			} else {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<a href=\"/?new=1\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">quiz</span> <span>New Path</span></a> ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			if activeTab == "kb" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<a href=\"/kb\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">menu_book</span> <span>Knowledge Base</span></a> ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			} else {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<a href=\"/kb\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">menu_book</span> <span>Knowledge Base</span></a> ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			if activeTab == "agy-auth" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<a href=\"/settings/agy-auth\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">smart_toy</span> <span>AI Auth</span> ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				if AgyAuthConnected(ctx) {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<span class=\"w-2 h-2 rounded-full bg-secondary\" title=\"Antigravity CLI Connected\"></span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else if AgyAuthBlocked(ctx) {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<span class=\"w-2 h-2 rounded-full bg-error animate-pulse\" title=\"Antigravity CLI Not Connected\"></span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</a>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			} else {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<a href=\"/settings/agy-auth\" class=\"inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">smart_toy</span> <span>AI Auth</span> ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				if AgyAuthConnected(ctx) {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<span class=\"w-2 h-2 rounded-full bg-secondary\" title=\"Antigravity CLI Connected\"></span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else if AgyAuthBlocked(ctx) {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<span class=\"w-2 h-2 rounded-full bg-error animate-pulse\" title=\"Antigravity CLI Not Connected\"></span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</a>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</nav>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</div><div class=\"flex items-center gap-3\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if user != nil {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<div class=\"flex items-center gap-2 rounded-full border border-outline-variant/70 bg-surface-container-low/70 px-3 py-1\"><span class=\"h-2 w-2 rounded-full bg-secondary\"></span> <span class=\"text-xs font-semibold text-on-surface\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var7 string
+			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(user.Name)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 416, Col: 69}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</span> ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if user.Email != "" {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<span class=\"hidden sm:inline font-mono text-[11px] text-on-surface-variant\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var8 string
+				templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(user.Email)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 418, Col: 96}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</span>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</div><form method=\"POST\" action=\"/auth/logout\" hx-boost=\"false\" class=\"inline\"><button type=\"submit\" class=\"rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors\">Sign Out</button></form>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<a href=\"/login\" class=\"rounded-lg bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary hover:bg-primary transition-colors\">Sign In</a>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "</div></div></header>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if user != nil && AgyAuthBlocked(ctx) && activeTab != "agy-auth" {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<div role=\"alert\" data-agy-auth-banner=\"true\" class=\"w-full bg-error-container/80 border-b border-error/25 text-on-error-container\"><div class=\"max-w-7xl mx-auto px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs\"><div class=\"flex items-center gap-2\"><span class=\"material-symbols-outlined text-[17px] text-error shrink-0\" aria-hidden=\"true\">lock</span> <span><strong>Antigravity CLI is not connected.</strong> AI-powered exams, grading, learning paths, and mentor tools are paused until you sign in.</span></div><a href=\"/settings/agy-auth\" class=\"shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-3.5 py-1.5 text-xs font-semibold text-on-primary shadow-xs transition-colors\"><span>Sign In to Antigravity</span> <span class=\"material-symbols-outlined text-[15px]\" aria-hidden=\"true\">arrow_forward</span></a></div></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		return nil
+	})
+}
+
+func AthenaCrestSVG() templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<span class=\"material-symbols-outlined text-on-primary text-[20px]\" aria-hidden=\"true\">school</span>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+// Layout and LayoutWithUser remain available for compatibility with existing callers.
 func Layout(title string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -27,9 +343,9 @@ func Layout(title string) templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var1 := templ.GetChildren(ctx)
+		templ_7745c5c3_Var10 := templ.GetChildren(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var2 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_Var11 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 			if !templ_7745c5c3_IsBuffer {
@@ -41,13 +357,13 @@ func Layout(title string) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templ_7745c5c3_Var1.Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = templ_7745c5c3_Var10.Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = LayoutWithUser(title, nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = LayoutWithUser(title, nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -71,81 +387,83 @@ func LayoutWithUser(title string, user *domain.User) templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var3 := templ.GetChildren(ctx)
+		templ_7745c5c3_Var12 := templ.GetChildren(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<!doctype html><html lang=\"en\" class=\"dark\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var4 string
-		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(title)
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 17, Col: 17}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</title><script src=\"https://cdn.tailwindcss.com\"></script><script src=\"https://unpkg.com/htmx.org@2.0.4\"></script><script src=\"https://unpkg.com/htmx-ext-sse@2.2.2/sse.js\"></script></head><body class=\"min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200\"><header class=\"sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur\"><div class=\"mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6\"><a href=\"/\" class=\"flex items-center gap-2.5 text-slate-100 hover:text-indigo-300 transition-colors\"><span class=\"inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/20 border border-indigo-400/30 font-mono text-sm font-bold text-indigo-300\">A</span><div class=\"leading-tight\"><span class=\"block text-base font-semibold tracking-tight\">Athena</span> <span class=\"block text-[11px] font-mono text-slate-400\">Adaptive Learning Path Engine</span></div></a><nav class=\"flex items-center gap-3 text-xs font-medium text-slate-400\"><a href=\"/\" class=\"rounded-md px-2.5 py-1.5 hover:bg-slate-900 hover:text-slate-100 transition-colors\">New Path</a> ")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		if user != nil {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"flex items-center gap-2.5 pl-2 border-l border-slate-800\"><div class=\"flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1\"><span class=\"h-2 w-2 rounded-full bg-emerald-400\"></span><div class=\"leading-tight\"><span class=\"text-xs font-medium text-slate-100\">")
+		templ_7745c5c3_Var13 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+			if !templ_7745c5c3_IsBuffer {
+				defer func() {
+					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err == nil {
+						templ_7745c5c3_Err = templ_7745c5c3_BufErr
+					}
+				}()
+			}
+			ctx = templ.InitializeContext(ctx)
+			templ_7745c5c3_Err = StitchTopNav(user, "").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var5 string
-			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(user.Name)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 43, Col: 70}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<main class=\"flex-1 w-full max-w-7xl mx-auto px-6 py-8\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</span> ")
+			templ_7745c5c3_Err = templ_7745c5c3_Var12.Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if user.Email != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<span class=\"hidden sm:inline ml-1.5 font-mono text-[11px] text-slate-400\">")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "</main>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			return nil
+		})
+		templ_7745c5c3_Err = StitchDocument(title, "bg-background text-on-background font-body-md antialiased min-h-screen flex flex-col").Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+func LayoutFocusWithUser(title string, user *domain.User) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
 				}
-				var templ_7745c5c3_Var6 string
-				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(user.Email)
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/layout.templ`, Line: 45, Col: 98}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</span>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		templ_7745c5c3_Var14 := templ.GetChildren(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Var15 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+			if !templ_7745c5c3_IsBuffer {
+				defer func() {
+					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err == nil {
+						templ_7745c5c3_Err = templ_7745c5c3_BufErr
+					}
+				}()
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</div></div><form method=\"POST\" action=\"/auth/logout\" class=\"inline\"><button type=\"submit\" class=\"rounded-md border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-700 hover:bg-slate-800 hover:text-slate-100 transition-colors\">Sign Out</button></form></div>")
+			ctx = templ.InitializeContext(ctx)
+			templ_7745c5c3_Err = templ_7745c5c3_Var14.Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<a href=\"/login\" class=\"rounded-md border border-indigo-500/40 bg-indigo-500/15 px-3 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 hover:text-white transition-colors\">Sign In</a>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</nav></div></header><main class=\"mx-auto max-w-6xl px-4 py-8 sm:px-6\">")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templ_7745c5c3_Var3.Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</main></body></html>")
+			return nil
+		})
+		templ_7745c5c3_Err = StitchDocument(title, "bg-surface text-on-surface font-body-md antialiased min-h-screen flex flex-col selection:bg-primary-fixed selection:text-on-primary-fixed").Render(templ.WithChildren(ctx, templ_7745c5c3_Var15), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

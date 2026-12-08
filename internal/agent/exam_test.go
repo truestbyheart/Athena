@@ -394,8 +394,8 @@ func TestRunnerGenerateExam90MinMultiTypeAndEnvelope(t *testing.T) {
 		{Language: "TypeScript", YearsUsed: 3, Proficiency: "production"},
 	}
 
-	prompt := buildGenerateExamPrompt(profile, true)
-	for _, want := range []string{"90-minute", `"2.0"`, "multiple_choice", "coding", "audio", "language_experience", "experience_years", "@input/kb_context.md"} {
+	prompt := buildGenerateExamPrompt(profile, true, true)
+	for _, want := range []string{"90-minute", `"2.0"`, "multiple_choice", "coding", "audio", "language_experience", "experience_years", "@input/kb_context.md", "@input/silo_context.md"} {
 		if !strings.Contains(prompt, want) {
 			t.Errorf("buildGenerateExamPrompt() missing %q in %q", want, prompt)
 		}

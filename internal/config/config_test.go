@@ -24,14 +24,14 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.DBPath != "./data/athena.db" {
 		t.Errorf("DBPath = %q, want ./data/athena.db", cfg.DBPath)
 	}
-	if cfg.WorkspaceRoot != "/tmp/workspaces" {
-		t.Errorf("WorkspaceRoot = %q, want /tmp/workspaces", cfg.WorkspaceRoot)
+	if cfg.WorkspaceRoot != "./data/workspaces" {
+		t.Errorf("WorkspaceRoot = %q, want ./data/workspaces", cfg.WorkspaceRoot)
 	}
 	if cfg.RuntimeSkillsDir != "./runtime/skills" {
 		t.Errorf("RuntimeSkillsDir = %q, want ./runtime/skills", cfg.RuntimeSkillsDir)
 	}
-	if cfg.AGYTimeout != 2*time.Minute {
-		t.Errorf("AGYTimeout = %s, want 2m0s", cfg.AGYTimeout)
+	if cfg.AGYTimeout != 0 {
+		t.Errorf("AGYTimeout = %s, want 0s (indefinite)", cfg.AGYTimeout)
 	}
 }
 
@@ -77,5 +77,40 @@ func TestLoadOverridesAndValidation(t *testing.T) {
 	t.Setenv("AGY_AUTH_MODE", "invalid_mode")
 	if _, err := Load(); err == nil {
 		t.Fatal("Load() expected error for invalid AGY_AUTH_MODE, got nil")
+	}
+}
+
+func TestDisableDeveloperLoginEnv(t *testing.T) {
+	t.Setenv("GOOGLE_CLIENT_ID", "")
+	t.Setenv("GOOGLE_CLIENT_SECRET", "")
+	t.Setenv("ALLOW_DEMO_LOGIN", "")
+	t.Setenv("DISABLE_DEVELOPER_LOGIN", "")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() default: %v", err)
+	}
+	if !cfg.AllowDemoLogin {
+		t.Fatalf("expected AllowDemoLogin=true by default when Google OAuth is unset")
+	}
+
+	// Setting DISABLE_DEVELOPER_LOGIN=true removes developer login even if ALLOW_DEMO_LOGIN=true.
+	t.Setenv("ALLOW_DEMO_LOGIN", "true")
+	t.Setenv("DISABLE_DEVELOPER_LOGIN", "true")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("Load() with DISABLE_DEVELOPER_LOGIN=true: %v", err)
+	}
+	if cfg.AllowDemoLogin {
+		t.Fatalf("expected AllowDemoLogin=false when DISABLE_DEVELOPER_LOGIN=true")
+	}
+
+	t.Setenv("DISABLE_DEVELOPER_LOGIN", "1")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("Load() with DISABLE_DEVELOPER_LOGIN=1: %v", err)
+	}
+	if cfg.AllowDemoLogin {
+		t.Fatalf("expected AllowDemoLogin=false when DISABLE_DEVELOPER_LOGIN=1")
 	}
 }

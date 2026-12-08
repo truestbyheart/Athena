@@ -330,3 +330,94 @@ func TestFrictionLogsCRUD(t *testing.T) {
 		t.Fatalf("expected newest-first order [f2, f1], got [%s, %s]", logs[0].ID, logs[1].ID)
 	}
 }
+
+func TestSaveAndGetPathPersistsChapterStudySectionsAndMasteryQuestions(t *testing.T) {
+	ctx := context.Background()
+	r := openTestRepo(t)
+
+	lp := samplePath("path-chapters", "")
+	lp.Steps[0].StudySections = []domain.ChapterSection{
+		{
+			ID:            "sec-1",
+			Title:         "Channels vs Queues",
+			EstimatedMins: 7,
+			Body:          "Use `make(chan int)`.",
+			SourceLang:    "python",
+			SourceCode:    "q = asyncio.Queue()",
+			TargetLang:    "go",
+			TargetCode:    "ch := make(chan int)",
+			Pitfall:       "Avoid unbuffered deadlock.",
+		},
+	}
+	lp.Steps[0].MasteryQuestions = []domain.ChapterQuestion{
+		{
+			ID:      "q1",
+			Type:    domain.ChapterQuestionMCQ,
+			Concept: "Channels",
+			Prompt:  "What happens on unbuffered send?",
+			Choices: []domain.ExamChoice{
+				{ID: "a", Label: "A", Text: "Blocks until received"},
+				{ID: "b", Label: "B", Text: "Panics"},
+			},
+			CorrectChoice: "A",
+			TimeLimitSecs: 30,
+			Explanation:   "Unbuffered channels synchronize sender and receiver.",
+		},
+	}
+
+	if err := r.SavePath(ctx, lp); err != nil {
+		t.Fatalf("SavePath with chapters: %v", err)
+	}
+	loaded, err := r.GetPath(ctx, "path-chapters")
+	if err != nil {
+		t.Fatalf("GetPath: %v", err)
+	}
+	if len(loaded.Steps) == 0 || len(loaded.Steps[0].StudySections) != 1 {
+		t.Fatalf("expected 1 persisted StudySection, got %+v", loaded.Steps[0].StudySections)
+	}
+	if loaded.Steps[0].StudySections[0].Title != "Channels vs Queues" {
+		t.Fatalf("unexpected study section title: %q", loaded.Steps[0].StudySections[0].Title)
+	}
+	if len(loaded.Steps[0].MasteryQuestions) != 1 || loaded.Steps[0].MasteryQuestions[0].CorrectChoice != "A" {
+		t.Fatalf("expected 1 persisted MasteryQuestion with CorrectChoice A, got %+v", loaded.Steps[0].MasteryQuestions)
+	}
+
+	// Verify ListPaths also loads StudySections and MasteryQuestions.
+	allPaths, err := r.ListPaths(ctx)
+	if err != nil {
+		t.Fatalf("ListPaths: %v", err)
+	}
+	if len(allPaths) != 1 || len(allPaths[0].Steps[0].MasteryQuestions) != 1 {
+		t.Fatalf("expected ListPaths to include MasteryQuestions, got %+v", allPaths)
+	}
+}
+
+func TestRecoverStaleGeneratingExams(t *testing.T) {
+	ctx := context.Background()
+	r := openTestRepo(t)
+
+	if err := r.SaveExam(ctx, domain.DiagnosticExam{
+		ID:             "exam-stale",
+		TargetLanguage: "Go",
+		DurationMins:   60,
+		Status:         domain.ExamStatusGenerating,
+		Questions:      []domain.ExamQuestion{},
+	}); err != nil {
+		t.Fatalf("SaveExam generating: %v", err)
+	}
+
+	n, err := r.RecoverStaleGeneratingExams(ctx)
+	if err != nil {
+		t.Fatalf("RecoverStaleGeneratingExams: %v", err)
+	}
+	if n != 1 {
+		t.Fatalf("expected 1 recovered exam, got %d", n)
+	}
+	got, err := r.GetExam(ctx, "exam-stale")
+	if err != nil {
+		t.Fatalf("GetExam: %v", err)
+	}
+	if got.Status != domain.ExamStatusError {
+		t.Fatalf("expected status error after recovery, got %q", got.Status)
+	}
+}

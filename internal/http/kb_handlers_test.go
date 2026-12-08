@@ -137,6 +137,7 @@ func TestKBEndpointsEndToEnd(t *testing.T) {
 
 	// 2. GET /api/kb/sources (JSON)
 	srcReq := httptest.NewRequest(http.MethodGet, "/api/kb/sources", nil)
+	srcReq.AddCookie(sessionCookie)
 	srcRec := httptest.NewRecorder()
 	srv.ServeHTTP(srcRec, srcReq)
 	if srcRec.Code != http.StatusOK {
@@ -149,6 +150,7 @@ func TestKBEndpointsEndToEnd(t *testing.T) {
 	// 3. GET /api/kb/sources (HTMX partial)
 	htmxSrcReq := httptest.NewRequest(http.MethodGet, "/api/kb/sources", nil)
 	htmxSrcReq.Header.Set("HX-Request", "true")
+	htmxSrcReq.AddCookie(sessionCookie)
 	htmxSrcRec := httptest.NewRecorder()
 	srv.ServeHTTP(htmxSrcRec, htmxSrcReq)
 	if htmxSrcRec.Code != http.StatusOK || !strings.Contains(htmxSrcRec.Body.String(), "Official Docs Knowledge Base") {
@@ -157,6 +159,7 @@ func TestKBEndpointsEndToEnd(t *testing.T) {
 
 	// 4. GET /api/kb/search?lang=go&q=ServeMux (JSON) — verify generics & indentation survived HTML extraction
 	searchReq := httptest.NewRequest(http.MethodGet, "/api/kb/search?lang=go&q=ServeMux", nil)
+	searchReq.AddCookie(sessionCookie)
 	searchRec := httptest.NewRecorder()
 	srv.ServeHTTP(searchRec, searchReq)
 	if searchRec.Code != http.StatusOK {

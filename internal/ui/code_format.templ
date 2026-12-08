@@ -1,0 +1,54 @@
+package ui
+
+import "fmt"
+
+// RichPrompt renders question prompts with crisp prose typography, inline `code`
+// pills, and syntax-highlighted dark IDE code blocks — 100% XSS-safe via templ.
+templ RichPrompt(raw string, large bool) {
+	<div class="space-y-3.5 max-w-none">
+		for _, blk := range parseRichPromptBlocks(raw) {
+			if blk.Kind == "code" {
+				@PromptCodeBlock(blk.Lang, blk.Content)
+			} else if large {
+				<p class="text-lg sm:text-xl font-semibold text-on-surface leading-relaxed whitespace-pre-line max-w-[70ch]">
+					@RichInline(blk.Content)
+				</p>
+			} else {
+				<p class="text-[15px] text-on-surface leading-relaxed whitespace-pre-line max-w-[70ch]">
+					@RichInline(blk.Content)
+				</p>
+			}
+		}
+	</div>
+}
+
+// RichInline renders inline `code` spans as high-contrast monospace pills.
+templ RichInline(raw string) {
+	for _, sp := range parseInlineCodeSpans(raw) {
+		if sp.Code {
+			<code class="font-mono text-[0.88em] font-medium bg-surface-container-low text-primary px-1.5 py-0.5 rounded-md border border-outline-variant/60 break-words">{ sp.Text }</code>
+		} else {
+			{ sp.Text }
+		}
+	}
+}
+
+// PromptCodeBlock renders a fenced code snippet inside a dark Crisp Slate code card.
+templ PromptCodeBlock(lang, code string) {
+	<div class="rounded-xl overflow-hidden border border-slate-700/80 bg-[#0F172A] shadow-sm">
+		<div class="flex items-center justify-between px-4 py-2 bg-slate-900/90 border-b border-slate-800">
+			<span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+				{ lang }
+			</span>
+			<button
+				type="button"
+				data-copy-code="true"
+				class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+			>
+				<span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>
+				<span>Copy</span>
+			</button>
+		</div>
+		<pre class="p-4 overflow-x-auto text-[13px] leading-relaxed font-mono text-slate-100 m-0"><code data-athena-code="true" class={ fmt.Sprintf("language-%s !bg-transparent !p-0", lang) }>{ code }</code></pre>
+	</div>
+}

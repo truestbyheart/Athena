@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	stdhttp "net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -89,7 +90,12 @@ func TestAthenaEndToEndLifecycleAndPersistence(t *testing.T) {
 		}
 	})
 
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatalf("cookiejar.New: %v", err)
+	}
 	client := ts.Client()
+	client.Jar = jar
 
 	// 1. GET /healthz -> 200 OK
 	healthResp, err := client.Get(ts.URL + "/healthz")
@@ -110,6 +116,30 @@ func TestAthenaEndToEndLifecycleAndPersistence(t *testing.T) {
 	}
 	if healthPayload["status"] != "ok" || healthPayload["db"] != "ok" || healthPayload["agy"] != "ok" {
 		t.Fatalf("unexpected /healthz payload: %+v", healthPayload)
+	}
+
+	// 1b. Unauthenticated GET / redirects to /login, then POST /auth/demo signs in via JWT cookie.
+	noRedirect := &stdhttp.Client{
+		CheckRedirect: func(*stdhttp.Request, []*stdhttp.Request) error { return stdhttp.ErrUseLastResponse },
+	}
+	anonResp, err := noRedirect.Get(ts.URL + "/")
+	if err != nil {
+		t.Fatalf("unauthenticated GET /: %v", err)
+	}
+	_ = anonResp.Body.Close()
+	if anonResp.StatusCode != stdhttp.StatusSeeOther || anonResp.Header.Get("Location") != "/login" {
+		t.Fatalf("unauthenticated GET /: expected 303 -> /login, got %d %q", anonResp.StatusCode, anonResp.Header.Get("Location"))
+	}
+	loginResp, err := client.PostForm(ts.URL+"/auth/demo", url.Values{
+		"name":  {"Ada Lovelace"},
+		"email": {"ada@athena.dev"},
+	})
+	if err != nil {
+		t.Fatalf("POST /auth/demo: %v", err)
+	}
+	_ = loginResp.Body.Close()
+	if loginResp.StatusCode != stdhttp.StatusOK {
+		t.Fatalf("POST /auth/demo -> GET /: expected 200, got %d", loginResp.StatusCode)
 	}
 
 	// 2. GET / -> Onboarding page contains skills from skills.json
@@ -362,6 +392,18 @@ func TestAthenaEndToEndLifecycleAndPersistence(t *testing.T) {
 			step2ID, step1ID, reorderedPath.Steps[0].ID, reorderedPath.Steps[1].ID)
 	}
 
+	// Complete the newly first step (step2ID) so step1ID unlocks under strict sequential gating.
+	completeStep2Resp, err := client.PostForm(ts.URL+"/api/paths/"+pathID+"/steps/"+step2ID+"/status", url.Values{
+		"status": {string(domain.StepCompleted)},
+	})
+	if err != nil {
+		t.Fatalf("POST complete step2: %v", err)
+	}
+	_ = completeStep2Resp.Body.Close()
+	if completeStep2Resp.StatusCode != stdhttp.StatusOK {
+		t.Fatalf("POST complete step2: expected 200, got %d", completeStep2Resp.StatusCode)
+	}
+
 	// 7. POST /api/paths/{id}/steps/{step_id}/verify -> skill tester / Feynman check
 	failVerifyResp, err := client.PostForm(ts.URL+"/api/paths/"+pathID+"/steps/"+step1ID+"/verify", url.Values{
 		"answer": {"too short"},
@@ -403,9 +445,13 @@ func TestAthenaEndToEndLifecycleAndPersistence(t *testing.T) {
 		t.Fatalf("expected recalibrated timeline to include 5-Minute Mental Model Refresh")
 	}
 
-	// 9. POST /api/paths/{id}/steps/{step_id}/friction -> friction log + unblock hint
+	// 9. POST /api/paths/{id}/steps/{step_id}/friction -> friction log + unblock hint on the active step
+	recalPath, err := dbRepo.GetPath(ctx, pathID)
+	if err != nil || len(recalPath.Steps) == 0 {
+		t.Fatalf("GetPath after recalibrate: %v", err)
+	}
 	const blockerText = "Ingress controller returns 503 when readinessProbe targets wrong containerPort"
-	fricResp, err := client.PostForm(ts.URL+"/api/paths/"+pathID+"/steps/"+step2ID+"/friction", url.Values{
+	fricResp, err := client.PostForm(ts.URL+"/api/paths/"+pathID+"/steps/"+recalPath.Steps[0].ID+"/friction", url.Values{
 		"blocker": {blockerText},
 	})
 	if err != nil {
@@ -494,7 +540,19 @@ func TestAthenaEndToEndLifecycleAndPersistence(t *testing.T) {
 	restartedTS := httptest.NewServer(restartedSrv)
 	defer restartedTS.Close()
 
-	restartedDashResp, err := restartedTS.Client().Get(restartedTS.URL + "/dashboard/" + pathID)
+	restartedJar, _ := cookiejar.New(nil)
+	restartedClient := restartedTS.Client()
+	restartedClient.Jar = restartedJar
+	reLoginResp, err := restartedClient.PostForm(restartedTS.URL+"/auth/demo", url.Values{
+		"name":  {"Ada Lovelace"},
+		"email": {"ada@athena.dev"},
+	})
+	if err != nil {
+		t.Fatalf("POST /auth/demo after restart: %v", err)
+	}
+	_ = reLoginResp.Body.Close()
+
+	restartedDashResp, err := restartedClient.Get(restartedTS.URL + "/dashboard/" + pathID)
 	if err != nil {
 		t.Fatalf("GET /dashboard/%s after restart: %v", pathID, err)
 	}

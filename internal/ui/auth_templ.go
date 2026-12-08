@@ -39,7 +39,57 @@ func LoginPage(googleEnabled bool, geminiScopeEnabled bool, authMode string, err
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var2 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_Err = LoginPageWithOptions(googleEnabled, geminiScopeEnabled, true, authMode, errMsg, "").Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+func LoginPageWithNext(googleEnabled bool, geminiScopeEnabled bool, authMode string, errMsg string, nextPath string) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = LoginPageWithOptions(googleEnabled, geminiScopeEnabled, true, authMode, errMsg, nextPath).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+func LoginPageWithOptions(googleEnabled bool, geminiScopeEnabled bool, allowDemoLogin bool, authMode string, errMsg string, nextPath string) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Var4 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 			if !templ_7745c5c3_IsBuffer {
@@ -51,70 +101,118 @@ func LoginPage(googleEnabled bool, geminiScopeEnabled bool, authMode string, err
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mx-auto max-w-md py-6 sm:py-10\"><div class=\"rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 shadow-xl shadow-slate-950/60 space-y-6\"><div class=\"space-y-2 text-center\"><div class=\"mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl border border-indigo-400/30 bg-indigo-500/20 font-mono text-lg font-bold text-indigo-300\">A</div><h1 class=\"text-2xl font-semibold tracking-tight text-slate-100\">Sign in to Athena</h1><p class=\"text-sm text-slate-400\">Take an AI diagnostic exam, skip what you already know, and build your delta learning path.</p><div class=\"pt-1 flex items-center justify-center\"><span class=\"inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/90 px-3 py-1 font-mono text-[11px] text-slate-300\"><span class=\"h-1.5 w-1.5 rounded-full bg-cyan-400\"></span> <span>Runtime Mode: ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<!-- Top Clean White Navbar --> <header class=\"sticky top-0 z-40 w-full h-16 bg-surface-container-lowest border-b border-outline-variant\"><div class=\"max-w-7xl mx-auto px-6 h-full flex items-center justify-between\"><!-- Left: Logo + Brand Title --><a class=\"flex items-center gap-3 group focus:outline-none\" href=\"/login\"><div class=\"w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-sm transition-transform duration-150 group-hover:scale-95\"><span class=\"material-symbols-outlined text-xl\" data-icon=\"school\" data-weight=\"fill\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">school</span></div><span class=\"font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight\">Athena <span class=\"text-on-surface-variant font-normal mx-1\">·</span> <span class=\"font-medium text-on-surface-variant\">Technical Assessment &amp; Mastery</span></span></a></div></header><!-- Main Content: Centered Focused Auth Card --> <main class=\"flex-1 flex items-center justify-center p-6\"><div class=\"w-full max-w-md bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm p-8\"><!-- Top Header --><div class=\"flex flex-col items-center text-center\"><div class=\"w-12 h-12 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shadow-sm mb-5\"><span class=\"material-symbols-outlined text-2xl\" data-icon=\"school\" data-weight=\"fill\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">school</span></div><h1 class=\"font-headline-lg text-headline-lg font-bold text-on-surface\">Sign in to Athena</h1><p class=\"font-body-md text-body-md text-on-surface-variant mt-2 leading-relaxed\">Benchmark your engineering skills, verify mastery, and train on official documentation.</p><!-- Monospace Runtime Mode Pill --><div class=\"mt-5 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant\"><span class=\"w-2 h-2 rounded-full bg-primary-container\"></span> <span class=\"font-mono-code text-mono-code text-on-surface font-medium\">Runtime Mode: ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var3 string
-			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(formatAuthModeLabel(authMode))
+			var templ_7745c5c3_Var5 string
+			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(formatAuthModeLabel(authMode))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/auth.templ`, Line: 33, Col: 58}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/auth.templ`, Line: 57, Col: 123}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</span></span></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</span></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if errMsg != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div role=\"alert\" class=\"rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200\"><p class=\"font-semibold text-rose-300\">Authentication Notice</p><p class=\"mt-0.5\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div role=\"alert\" class=\"mt-6 flex items-start gap-2.5 rounded-lg border border-error/30 bg-error-container/60 px-4 py-3 font-body-sm text-body-sm text-on-error-container\"><span class=\"material-symbols-outlined text-lg text-error shrink-0 mt-0.5\" data-icon=\"error\" data-weight=\"fill\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">error</span><div><p class=\"font-semibold\">Authentication Notice</p><p class=\"mt-0.5 leading-relaxed\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var4 string
-				templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(errMsg)
+				var templ_7745c5c3_Var6 string
+				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(errMsg)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/auth.templ`, Line: 40, Col: 32}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/auth.templ`, Line: 65, Col: 49}
 				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</p></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</p></div></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<div class=\"space-y-3\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<!-- Primary Google OAuth Section --><div class=\"mt-7 flex flex-col items-center\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if googleEnabled {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<a href=\"/auth/google/login\" class=\"flex w-full items-center justify-center gap-2.5 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors\"><svg class=\"h-4 w-4 shrink-0\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M21.35 11.1h-9.18v2.98h5.27c-.23 1.48-1.73 4.35-5.27 4.35-3.17 0-5.76-2.62-5.76-5.85s2.59-5.85 5.76-5.85c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.79 4.2 14.69 3.3 12.17 3.3 7.09 3.3 3 7.42 3 12.58s4.09 9.28 9.17 9.28c5.29 0 8.8-3.72 8.8-8.95 0-.6-.06-1.06-.14-1.81z\"></path></svg> <span>Continue with Google</span></a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<a class=\"w-full py-2.5 px-4 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-semibold flex items-center justify-center gap-2.5 shadow-sm transition-all duration-150 active:scale-98\" href=\"/auth/google/login\" id=\"google-signin-btn\"><svg aria-hidden=\"true\" class=\"w-4 h-4 shrink-0\" viewBox=\"0 0 24 24\"><path d=\"M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z\" fill=\"currentColor\"></path></svg> <span>Continue with Google</span></a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
+				}
+				if geminiScopeEnabled {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<!-- Subtle Emerald Status Badge --> <div class=\"mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/30 border border-secondary-fixed-dim/50 text-secondary\"><span class=\"material-symbols-outlined text-sm\" data-icon=\"check_circle\" data-weight=\"fill\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span> <span class=\"font-label-sm text-label-sm\">Gemini AI access included with Google Sign-In</span></div>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div class=\"space-y-2\"><a href=\"/auth/google/login\" aria-disabled=\"true\" class=\"flex w-full items-center justify-center gap-2.5 rounded-lg border border-slate-700 bg-slate-800/70 px-4 py-2.5 text-sm font-semibold text-slate-300 hover:bg-slate-800 transition-colors\"><svg class=\"h-4 w-4 shrink-0 text-slate-400\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M21.35 11.1h-9.18v2.98h5.27c-.23 1.48-1.73 4.35-5.27 4.35-3.17 0-5.76-2.62-5.76-5.85s2.59-5.85 5.76-5.85c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.79 4.2 14.69 3.3 12.17 3.3 7.09 3.3 3 7.42 3 12.58s4.09 9.28 9.17 9.28c5.29 0 8.8-3.72 8.8-8.95 0-.6-.06-1.06-.14-1.81z\"></path></svg> <span>Continue with Google</span></a><p class=\"text-center text-[11px] text-slate-500\">Google OAuth credentials are not configured in this environment. Use Local / Demo Developer Sign-In below.</p></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<div class=\"w-full space-y-2.5\"><a aria-disabled=\"true\" class=\"w-full py-2.5 px-4 rounded-lg border border-outline-variant bg-surface-container-low/60 text-on-surface-variant/60 hover:bg-surface-container-low font-label-lg text-label-lg font-semibold flex items-center justify-center gap-2.5 transition-colors\" href=\"/auth/google/login\" id=\"google-signin-btn\"><svg aria-hidden=\"true\" class=\"w-4 h-4 shrink-0\" viewBox=\"0 0 24 24\"><path d=\"M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z\" fill=\"currentColor\"></path></svg> <span>Continue with Google</span></a><p class=\"text-center font-body-sm text-body-sm text-on-surface-variant\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				if allowDemoLogin {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "Google OAuth is not configured locally. Use Local / Demo Developer Sign-In below.")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "Google OAuth is not configured locally (set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET).")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</p></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			if geminiScopeEnabled {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<div class=\"flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-300\"><span class=\"h-1.5 w-1.5 rounded-full bg-emerald-400\"></span> <span>Gemini AI access included with Google Sign-In</span></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if allowDemoLogin {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<!-- Hairline Divider --> <div class=\"relative my-7\"><div aria-hidden=\"true\" class=\"absolute inset-0 flex items-center\"><div class=\"w-full border-t border-outline-variant\"></div></div><div class=\"relative flex justify-center\"><span class=\"bg-surface-container-lowest px-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider\">Local / Demo Developer Sign-In</span></div></div><!-- Developer Sign-In Form --> <form method=\"POST\" action=\"/auth/demo\" hx-boost=\"false\" class=\"space-y-4\" id=\"demo-signin-form\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				if nextPath != "" {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<input type=\"hidden\" name=\"next\" value=\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var7 string
+					templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(nextPath).Resolve(ctx)
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/auth.templ`, Line: 127, Col: 56}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "\">")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<div><label class=\"block font-label-md text-label-md text-on-surface mb-1.5\" for=\"developer-name\">Developer Name</label> <input class=\"w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 focus:outline-none transition-colors\" id=\"developer-name\" name=\"name\" placeholder=\"Ada Lovelace\" required type=\"text\" value=\"Ada Lovelace\"></div><div><label class=\"block font-label-md text-label-md text-on-surface mb-1.5\" for=\"developer-email\">Developer Email</label> <input class=\"w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 focus:outline-none transition-colors\" id=\"developer-email\" name=\"email\" placeholder=\"ada@athena.dev\" required type=\"email\" value=\"ada@athena.dev\"></div><button class=\"w-full mt-2 py-2.5 px-4 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-semibold shadow-sm transition-all duration-150 active:scale-98 flex items-center justify-center gap-2\" id=\"submit-btn\" type=\"submit\"><span>Sign In to Assessment Portal</span> <span class=\"material-symbols-outlined text-lg\" data-icon=\"arrow_forward\" aria-hidden=\"true\">arrow_forward</span></button></form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</div><div class=\"relative\"><div class=\"absolute inset-0 flex items-center\" aria-hidden=\"true\"><div class=\"w-full border-t border-slate-800\"></div></div><div class=\"relative flex justify-center text-[11px] uppercase tracking-wider\"><span class=\"bg-slate-900 px-2.5 text-slate-500\">Local / Demo Developer Sign-In</span></div></div><form method=\"POST\" action=\"/auth/demo\" class=\"space-y-3.5\"><div><label for=\"demo-name\" class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1\">Developer Name</label> <input id=\"demo-name\" type=\"text\" name=\"name\" value=\"Demo Engineer\" required placeholder=\"Ada Lovelace\" class=\"w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"></div><div><label for=\"demo-email\" class=\"block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1\">Developer Email</label> <input id=\"demo-email\" type=\"email\" name=\"email\" value=\"demo@athena.dev\" required placeholder=\"ada@athena.dev\" class=\"w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500\"></div><button type=\"submit\" class=\"w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-100 hover:border-indigo-500/60 hover:bg-slate-700/80 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors\">Local / Demo Developer Sign-In</button></form></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</div></main>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Layout("Sign In — Athena").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = StitchDocument("Sign In — Athena", "bg-background text-on-background font-body-md antialiased min-h-screen flex flex-col").Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -1,6 +1,7 @@
 package http
 
 import (
+	"encoding/json"
 	"errors"
 	"log/slog"
 	stdhttp "net/http"
@@ -18,7 +19,7 @@ func (s *Server) currentUser(r *stdhttp.Request) *domain.User {
 	if s.authMgr == nil {
 		return nil
 	}
-	userID, ok := s.authMgr.VerifySessionCookie(r)
+	userID, ok := s.authMgr.VerifyRequestAuth(r)
 	if !ok {
 		return nil
 	}
@@ -30,6 +31,87 @@ func (s *Server) currentUser(r *stdhttp.Request) *domain.User {
 		return nil
 	}
 	return &u
+}
+
+func sanitizeNextPath(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || !strings.HasPrefix(raw, "/") {
+		return ""
+	}
+	if strings.HasPrefix(raw, "//") || strings.HasPrefix(raw, `/\`) || strings.ContainsAny(raw, "\r\n") {
+		return ""
+	}
+	if raw == "/login" || strings.HasPrefix(raw, "/login?") || strings.HasPrefix(raw, "/auth/") {
+		return ""
+	}
+	return raw
+}
+
+func loginRedirectURL(r *stdhttp.Request) string {
+	if r == nil || r.URL == nil {
+		return "/login"
+	}
+	next := sanitizeNextPath(r.URL.RequestURI())
+	if next == "" || next == "/" {
+		return "/login"
+	}
+	return "/login?next=" + url.QueryEscape(next)
+}
+
+// requireAuth guards page and API handlers using Athena's HS256 JWT (either
+// Authorization: Bearer <jwt> or the HttpOnly athena_session JWT cookie).
+func (s *Server) requireAuth(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
+	return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if s.currentUser(r) == nil {
+			if strings.EqualFold(strings.TrimSpace(r.Header.Get("HX-Request")), "true") {
+				w.Header().Set("HX-Redirect", loginRedirectURL(r))
+				w.WriteHeader(stdhttp.StatusUnauthorized)
+				return
+			}
+			if wantsJSON(r) || strings.HasPrefix(r.URL.Path, "/api/") {
+				w.Header().Set("WWW-Authenticate", `Bearer realm="athena"`)
+				writeExamJSONError(w, stdhttp.StatusUnauthorized, "unauthorized")
+				return
+			}
+			stdhttp.Redirect(w, r, loginRedirectURL(r), stdhttp.StatusSeeOther)
+			return
+		}
+		next(w, r)
+	}
+}
+
+// guestOnly redirects already-authenticated users away from /login.
+func (s *Server) guestOnly(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
+	return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		if s.currentUser(r) != nil {
+			target := sanitizeNextPath(r.URL.Query().Get("next"))
+			if target == "" {
+				target = "/"
+			}
+			stdhttp.Redirect(w, r, target, stdhttp.StatusSeeOther)
+			return
+		}
+		next(w, r)
+	}
+}
+
+func (s *Server) handleAuthMe(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	u := s.currentUser(r)
+	if u == nil {
+		w.Header().Set("WWW-Authenticate", `Bearer realm="athena"`)
+		writeExamJSONError(w, stdhttp.StatusUnauthorized, "unauthorized")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(stdhttp.StatusOK)
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"id":            u.ID,
+		"name":          u.Name,
+		"email":         u.Email,
+		"gemini_access": u.GeminiAccess,
+		"auth_scheme":   "jwt",
+	})
 }
 
 func (s *Server) requireOwner(w stdhttp.ResponseWriter, r *stdhttp.Request, resourceUserID string) bool {
@@ -70,14 +152,20 @@ func (s *Server) requireProfileOwner(w stdhttp.ResponseWriter, r *stdhttp.Reques
 
 func (s *Server) handleLoginPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	errMsg := strings.TrimSpace(r.URL.Query().Get("error"))
+	nextPath := sanitizeNextPath(r.URL.Query().Get("next"))
 	googleEnabled := s.authMgr != nil && s.authMgr.Enabled()
 	geminiScope := s.authMgr != nil && s.authMgr.IncludeGeminiScope
-	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LoginPage(googleEnabled, geminiScope, s.authMode, errMsg))
+	w.Header().Set("Cache-Control", "no-store")
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LoginPageWithOptions(googleEnabled, geminiScope, s.allowDemoLogin, s.getAuthMode(), errMsg, nextPath))
 }
 
 func (s *Server) handleGoogleLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	if s.authMgr == nil || !s.authMgr.Enabled() {
-		stdhttp.Redirect(w, r, "/login?error="+url.QueryEscape("Google OAuth is not configured (set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET), or use Local Demo Sign-In below."), stdhttp.StatusSeeOther)
+		msg := "Google OAuth is not configured (set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)."
+		if s.allowDemoLogin {
+			msg = "Google OAuth is not configured (set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET), or use Local Demo Sign-In below."
+		}
+		stdhttp.Redirect(w, r, "/login?error="+url.QueryEscape(msg), stdhttp.StatusSeeOther)
 		return
 	}
 
@@ -123,6 +211,9 @@ func (s *Server) handleGoogleCallback(w stdhttp.ResponseWriter, r *stdhttp.Reque
 		u.ID = newID("usr")
 	}
 
+	_, existingErr := s.repo.GetUserByEmail(r.Context(), u.Email)
+	isNewUser := errors.Is(existingErr, repo.ErrNotFound)
+
 	saved, err := s.repo.UpsertUser(r.Context(), u)
 	if err != nil {
 		slog.Error("upsert google user", "email", u.Email, "err", err)
@@ -130,14 +221,18 @@ func (s *Server) handleGoogleCallback(w stdhttp.ResponseWriter, r *stdhttp.Reque
 		return
 	}
 
-	slog.Info("user_signed_in", "provider", "google", "user_id", saved.ID, "gemini_access", saved.GeminiAccess)
+	slog.Info("user_signed_in", "provider", "google", "user_id", saved.ID, "gemini_access", saved.GeminiAccess, "is_new_user", isNewUser)
 	stdhttp.SetCookie(w, s.authMgr.SignSessionCookie(saved.ID))
-	stdhttp.Redirect(w, r, "/", stdhttp.StatusSeeOther)
+	target := "/"
+	if isNewUser {
+		target = "/settings/agy-auth?onboarding=1"
+	}
+	stdhttp.Redirect(w, r, target, stdhttp.StatusSeeOther)
 }
 
 func (s *Server) handleDemoLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	if !s.allowDemoLogin {
-		stdhttp.Error(w, "demo login is disabled when Google OAuth is active", stdhttp.StatusForbidden)
+		stdhttp.Error(w, "developer demo login is disabled", stdhttp.StatusForbidden)
 		return
 	}
 	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
@@ -156,10 +251,15 @@ func (s *Server) handleDemoLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	}
 
 	// Never allow demo login to adopt an existing Google OAuth user account.
-	if existing, err := s.repo.GetUserByEmail(r.Context(), email); err == nil && existing.GoogleSub != "" {
-		slog.Warn("blocked demo login takeover attempt on google account", "email", existing.Email)
-		stdhttp.Error(w, "this email is linked to Google Sign-In; please continue with Google", stdhttp.StatusForbidden)
-		return
+	isNewUser := false
+	if existing, err := s.repo.GetUserByEmail(r.Context(), email); err == nil {
+		if existing.GoogleSub != "" {
+			slog.Warn("blocked demo login takeover attempt on google account", "email", existing.Email)
+			stdhttp.Error(w, "this email is linked to Google Sign-In; please continue with Google", stdhttp.StatusForbidden)
+			return
+		}
+	} else if errors.Is(err, repo.ErrNotFound) {
+		isNewUser = true
 	}
 
 	now := time.Now().UTC()
@@ -177,9 +277,34 @@ func (s *Server) handleDemoLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		return
 	}
 
-	slog.Info("user_signed_in", "provider", "demo", "user_id", saved.ID)
-	stdhttp.SetCookie(w, s.authMgr.SignSessionCookie(saved.ID))
-	stdhttp.Redirect(w, r, "/", stdhttp.StatusSeeOther)
+	slog.Info("user_signed_in", "provider", "demo", "user_id", saved.ID, "is_new_user", isNewUser)
+	cookie := s.authMgr.SignSessionCookie(saved.ID)
+	stdhttp.SetCookie(w, cookie)
+	if wantsJSON(r) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(stdhttp.StatusOK)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"token":       cookie.Value,
+			"token_type":  "Bearer",
+			"is_new_user": isNewUser,
+			"user": map[string]any{
+				"id":    saved.ID,
+				"name":  saved.Name,
+				"email": saved.Email,
+			},
+		})
+		return
+	}
+	target := sanitizeNextPath(r.FormValue("next"))
+	if target == "" {
+		if isNewUser {
+			target = "/settings/agy-auth?onboarding=1"
+		} else {
+			target = "/"
+		}
+	}
+	stdhttp.Redirect(w, r, target, stdhttp.StatusSeeOther)
 }
 
 func (s *Server) handleLogout(w stdhttp.ResponseWriter, r *stdhttp.Request) {

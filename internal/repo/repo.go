@@ -339,8 +339,9 @@ ON CONFLICT(id) DO UPDATE SET
 	const insertStepQ = `
 INSERT INTO learning_steps (
 	path_id, id, step_order, title, duration_mins, step_type,
-	prerequisites_json, mental_model_note, kata_prompt, feynman_question, status
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+	prerequisites_json, mental_model_note, kata_prompt, feynman_question, status,
+	study_sections_json, mastery_questions_json
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 `
 	for _, step := range lp.Steps {
 		prereqs := step.Prerequisites
@@ -350,6 +351,22 @@ INSERT INTO learning_steps (
 		prereqsJSON, err := json.Marshal(prereqs)
 		if err != nil {
 			return fmt.Errorf("marshal prerequisites for step %s: %w", step.ID, err)
+		}
+		studySections := step.StudySections
+		if studySections == nil {
+			studySections = []domain.ChapterSection{}
+		}
+		studySectionsJSON, err := json.Marshal(studySections)
+		if err != nil {
+			return fmt.Errorf("marshal study_sections for step %s: %w", step.ID, err)
+		}
+		masteryQuestions := step.MasteryQuestions
+		if masteryQuestions == nil {
+			masteryQuestions = []domain.ChapterQuestion{}
+		}
+		masteryQuestionsJSON, err := json.Marshal(masteryQuestions)
+		if err != nil {
+			return fmt.Errorf("marshal mastery_questions for step %s: %w", step.ID, err)
 		}
 
 		if _, err := tx.ExecContext(
@@ -365,6 +382,8 @@ INSERT INTO learning_steps (
 			step.KataPrompt,
 			step.FeynmanQuestion,
 			string(step.Status),
+			string(studySectionsJSON),
+			string(masteryQuestionsJSON),
 		); err != nil {
 			return fmt.Errorf("insert step %s for path %s: %w", step.ID, lp.ID, err)
 		}
@@ -791,7 +810,8 @@ func scanPath(s rowScanner) (domain.LearningPath, error) {
 func loadStepsForPath(ctx context.Context, q queryExecer, pathID string) (steps []domain.LearningStep, retErr error) {
 	const sqlQ = `
 SELECT id, step_order, title, duration_mins, step_type,
-       prerequisites_json, mental_model_note, kata_prompt, feynman_question, status
+       prerequisites_json, mental_model_note, kata_prompt, feynman_question, status,
+       study_sections_json, mastery_questions_json
 FROM learning_steps
 WHERE path_id = ?
 ORDER BY step_order ASC, id ASC;
@@ -822,7 +842,8 @@ ORDER BY step_order ASC, id ASC;
 func loadAllStepsByPath(ctx context.Context, q queryExecer) (byPath map[string][]domain.LearningStep, retErr error) {
 	const sqlQ = `
 SELECT path_id, id, step_order, title, duration_mins, step_type,
-       prerequisites_json, mental_model_note, kata_prompt, feynman_question, status
+       prerequisites_json, mental_model_note, kata_prompt, feynman_question, status,
+       study_sections_json, mastery_questions_json
 FROM learning_steps
 ORDER BY path_id ASC, step_order ASC, id ASC;
 `
@@ -839,11 +860,13 @@ ORDER BY path_id ASC, step_order ASC, id ASC;
 	byPath = make(map[string][]domain.LearningStep)
 	for rows.Next() {
 		var (
-			pathID      string
-			step        domain.LearningStep
-			stepType    string
-			prereqsJSON string
-			status      string
+			pathID               string
+			step                 domain.LearningStep
+			stepType             string
+			prereqsJSON          string
+			status               string
+			studySectionsJSON    string
+			masteryQuestionsJSON string
 		)
 		if err := rows.Scan(
 			&pathID,
@@ -857,6 +880,8 @@ ORDER BY path_id ASC, step_order ASC, id ASC;
 			&step.KataPrompt,
 			&step.FeynmanQuestion,
 			&status,
+			&studySectionsJSON,
+			&masteryQuestionsJSON,
 		); err != nil {
 			return nil, fmt.Errorf("scan step row: %w", err)
 		}
@@ -864,6 +889,16 @@ ORDER BY path_id ASC, step_order ASC, id ASC;
 		step.Status = domain.StepStatus(status)
 		if err := json.Unmarshal([]byte(prereqsJSON), &step.Prerequisites); err != nil {
 			return nil, fmt.Errorf("unmarshal prerequisites for step %s: %w", step.ID, err)
+		}
+		if strings.TrimSpace(studySectionsJSON) != "" && studySectionsJSON != "[]" {
+			if err := json.Unmarshal([]byte(studySectionsJSON), &step.StudySections); err != nil {
+				return nil, fmt.Errorf("unmarshal study_sections for step %s: %w", step.ID, err)
+			}
+		}
+		if strings.TrimSpace(masteryQuestionsJSON) != "" && masteryQuestionsJSON != "[]" {
+			if err := json.Unmarshal([]byte(masteryQuestionsJSON), &step.MasteryQuestions); err != nil {
+				return nil, fmt.Errorf("unmarshal mastery_questions for step %s: %w", step.ID, err)
+			}
 		}
 		byPath[pathID] = append(byPath[pathID], step)
 	}
@@ -875,10 +910,12 @@ ORDER BY path_id ASC, step_order ASC, id ASC;
 
 func scanStep(s rowScanner) (domain.LearningStep, error) {
 	var (
-		step        domain.LearningStep
-		stepType    string
-		prereqsJSON string
-		status      string
+		step                 domain.LearningStep
+		stepType             string
+		prereqsJSON          string
+		status               string
+		studySectionsJSON    string
+		masteryQuestionsJSON string
 	)
 	if err := s.Scan(
 		&step.ID,
@@ -891,6 +928,8 @@ func scanStep(s rowScanner) (domain.LearningStep, error) {
 		&step.KataPrompt,
 		&step.FeynmanQuestion,
 		&status,
+		&studySectionsJSON,
+		&masteryQuestionsJSON,
 	); err != nil {
 		return domain.LearningStep{}, err
 	}
@@ -898,6 +937,16 @@ func scanStep(s rowScanner) (domain.LearningStep, error) {
 	step.Status = domain.StepStatus(status)
 	if err := json.Unmarshal([]byte(prereqsJSON), &step.Prerequisites); err != nil {
 		return domain.LearningStep{}, fmt.Errorf("unmarshal prerequisites for step %s: %w", step.ID, err)
+	}
+	if strings.TrimSpace(studySectionsJSON) != "" && studySectionsJSON != "[]" {
+		if err := json.Unmarshal([]byte(studySectionsJSON), &step.StudySections); err != nil {
+			return domain.LearningStep{}, fmt.Errorf("unmarshal study_sections for step %s: %w", step.ID, err)
+		}
+	}
+	if strings.TrimSpace(masteryQuestionsJSON) != "" && masteryQuestionsJSON != "[]" {
+		if err := json.Unmarshal([]byte(masteryQuestionsJSON), &step.MasteryQuestions); err != nil {
+			return domain.LearningStep{}, fmt.Errorf("unmarshal mastery_questions for step %s: %w", step.ID, err)
+		}
 	}
 	return step, nil
 }
