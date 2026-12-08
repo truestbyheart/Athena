@@ -2,7 +2,6 @@ package ui
 
 import (
 	"fmt"
-	"strconv"
 
 	"athena/internal/domain"
 )
@@ -243,8 +242,30 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 										</div>
 									</div>
 								</div>
-								<!-- Repeatable Programming Languages Section -->
-								<div class="space-y-3 pt-5 border-t border-outline-variant">
+								<!-- Step 1 Footer Actions -->
+								<div class="pt-4 border-t border-outline-variant flex items-center justify-end">
+									<button
+										type="button"
+										id="wizard-next-step-1"
+										data-wizard-goto="2"
+										disabled
+										class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-primary-container disabled:active:scale-100"
+									>
+										<span>Next: Current Stack</span>
+										<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+									</button>
+								</div>
+							</div>
+							<!-- Step 2: Current Stack -->
+							<div data-wizard-step="2" class="hidden space-y-6">
+								<div>
+									<h1 class="font-headline-lg text-2xl font-semibold tracking-tight text-on-surface">Current Stack</h1>
+									<p class="font-body-md text-sm text-on-surface-variant mt-1">
+										Record the programming languages and technologies you already know so Athena skips redundant fundamentals and bridges from familiar idioms.
+									</p>
+								</div>
+								<!-- Repeatable Programming Languages Section (moved from Profile Info) -->
+								<div class="space-y-3">
 									<div class="flex flex-wrap items-center justify-between gap-3">
 										<div>
 											<span class="block font-label-lg text-sm font-semibold text-on-surface">
@@ -257,7 +278,7 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 										<button
 											type="button"
 											id="add-lang-exp-btn"
-											class="inline-flex items-center gap-1.5 rounded-lg border border-primary-fixed bg-surface-container-low px-3 py-1.5 font-label-md text-xs font-semibold text-primary hover:bg-primary-container hover:border-primary-container hover:text-on-primary transition-colors"
+											class="inline-flex items-center gap-1.5 rounded-full bg-primary-container hover:bg-primary px-4 py-2 font-label-md text-xs font-semibold text-on-primary shadow-sm transition-colors"
 										>
 											<span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
 											<span>Add Language</span>
@@ -271,13 +292,19 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 									</div>
 									<div id="lang-exp-rows" class="space-y-2.5">
 										<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-lg border border-outline-variant bg-surface-container-low/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
-											<input
-												type="text"
-												name="lang_exp_name"
-												value="Python"
-												placeholder="Language (e.g. Python, Go)"
-												class="sm:col-span-5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
-											/>
+											<div class="sm:col-span-5 relative flex items-center">
+												<span data-lang-logo-slot="true" class="pointer-events-none absolute left-3 flex items-center justify-center">
+													@LanguageLogo("Python")
+												</span>
+												<input
+													type="text"
+													name="lang_exp_name"
+													list="target-language-options"
+													value="Python"
+													placeholder="Language (e.g. Python, Go)"
+													class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-9 pr-3.5 py-2 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+												/>
+											</div>
 											<input
 												type="number"
 												name="lang_exp_years"
@@ -309,13 +336,19 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 											</div>
 										</div>
 										<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-lg border border-outline-variant bg-surface-container-low/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
-											<input
-												type="text"
-												name="lang_exp_name"
-												value="TypeScript"
-												placeholder="Language (e.g. Python, Go)"
-												class="sm:col-span-5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
-											/>
+											<div class="sm:col-span-5 relative flex items-center">
+												<span data-lang-logo-slot="true" class="pointer-events-none absolute left-3 flex items-center justify-center">
+													@LanguageLogo("TypeScript")
+												</span>
+												<input
+													type="text"
+													name="lang_exp_name"
+													list="target-language-options"
+													value="TypeScript"
+													placeholder="Language (e.g. Python, Go)"
+													class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-9 pr-3.5 py-2 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+												/>
+											</div>
 											<input
 												type="number"
 												name="lang_exp_years"
@@ -349,12 +382,18 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 									</div>
 									<template id="lang-exp-row-template">
 										<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-lg border border-outline-variant bg-surface-container-low/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
-											<input
-												type="text"
-												name="lang_exp_name"
-												placeholder="Language (e.g. Rust, Java, C++)"
-												class="sm:col-span-5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
-											/>
+											<div class="sm:col-span-5 relative flex items-center">
+												<span data-lang-logo-slot="true" class="pointer-events-none absolute left-3 flex items-center justify-center">
+													@LanguageLogo("")
+												</span>
+												<input
+													type="text"
+													name="lang_exp_name"
+													list="target-language-options"
+													placeholder="Language (e.g. Rust, Java, C++)"
+													class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-9 pr-3.5 py-2 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+												/>
+											</div>
 											<input
 												type="number"
 												name="lang_exp_years"
@@ -386,78 +425,21 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 											</div>
 										</div>
 									</template>
-								</div>
-								<!-- Step 1 Footer Actions -->
-								<div class="pt-4 border-t border-outline-variant flex items-center justify-end">
-									<button
-										type="button"
-										id="wizard-next-step-1"
-										data-wizard-goto="2"
-										disabled
-										class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-primary-container disabled:active:scale-100"
-									>
-										<span>Next: Current Stack</span>
-										<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
-									</button>
-								</div>
-							</div>
-							<!-- Step 2: Current Stack -->
-							<div data-wizard-step="2" class="hidden space-y-6">
-								<div>
-									<h1 class="font-headline-lg text-2xl font-semibold tracking-tight text-on-surface">Current Stack</h1>
-									<p class="font-body-md text-sm text-on-surface-variant mt-1">
-										Select technologies you already know so Athena skips redundant fundamentals and maps mental models cleanly.
+									<p id="lang-exp-empty" class="hidden rounded-lg border border-dashed border-outline-variant bg-surface-container-low/40 px-4 py-5 text-center font-body-sm text-[13px] text-on-surface-variant">
+										No programming languages added yet. Click <strong class="font-semibold text-on-surface">+ Add Language</strong> above to configure your stack.
 									</p>
 								</div>
-								<div class="space-y-4">
-									if len(skills) > 0 {
-										<div class="flex flex-wrap items-center justify-between gap-3">
-											<div class="relative flex-1 min-w-[200px]">
-												<span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]" aria-hidden="true">search</span>
-												<input
-													id="skill-filter-input"
-													type="search"
-													placeholder="Filter skills &amp; tools..."
-													aria-label="Filter skills and tools"
-													class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-10 pr-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
-												/>
-											</div>
-											<span id="skill-filter-count" class="rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 font-mono-code text-xs font-medium tabular-nums text-on-surface-variant">
-												{ strconv.Itoa(len(skills)) } skills
-											</span>
-										</div>
-										<div id="skill-chip-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-low/50 p-3">
-											for _, skill := range skills {
-												<label data-skill-chip="true" data-skill-name={ skill.Name } class="relative cursor-pointer select-none">
-													<input
-														type="checkbox"
-														name="current_stack"
-														value={ skill.Name }
-														class="sr-only peer"
-													/>
-													<span class="flex items-center justify-between gap-2 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs font-medium text-on-surface-variant hover:border-primary-container hover:bg-surface-container-low hover:text-on-surface peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:text-primary peer-checked:font-semibold peer-checked:shadow-sm peer-checked:[&>.skill-dot]:border-primary-container peer-checked:[&>.skill-dot]:bg-primary-container peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-colors">
-														<span class="truncate">{ skill.Name }</span>
-														<span class="skill-dot h-2 w-2 shrink-0 rounded-full border border-outline-variant bg-surface-container-low transition-colors"></span>
-													</span>
-												</label>
-											}
-											<p id="skill-filter-empty" class="hidden col-span-full py-4 text-center font-body-sm text-[13px] text-on-surface-variant">
-												No matching skills in catalog. Add custom tools below.
-											</p>
-										</div>
-									}
-									<div>
-										<label for="custom_stack" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
-											Additional Stack &amp; Tools <span class="text-on-surface-variant font-normal">(optional)</span>
-										</label>
-										<input
-											id="custom_stack"
-											type="text"
-											name="custom_stack"
-											placeholder="Comma-separated tools not listed above (e.g. FastAPI, Kafka, Terraform)"
-											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
-										/>
-									</div>
+								<div class="pt-5 border-t border-outline-variant">
+									<label for="custom_stack" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
+										Additional Stack &amp; Tools <span class="text-on-surface-variant font-normal">(optional)</span>
+									</label>
+									<input
+										id="custom_stack"
+										type="text"
+										name="custom_stack"
+										placeholder="e.g., Terraform, GraphQL, gRPC, Kafka, Prometheus..."
+										class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+									/>
 								</div>
 								<!-- Step 2 Footer Actions -->
 								<div class="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-4">
@@ -514,15 +496,20 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 										<label for="target_language" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
 											Target Language
 										</label>
-										<input
-											id="target_language"
-											type="text"
-											name="target_language"
-											list="target-language-options"
-											required
-											placeholder="e.g. Go, Rust, TypeScript"
-											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
-										/>
+										<div class="relative flex items-center">
+											<span data-lang-logo-slot="true" id="target-lang-logo-slot" class="pointer-events-none absolute left-3 flex items-center justify-center">
+												@LanguageLogo("")
+											</span>
+											<input
+												id="target_language"
+												type="text"
+												name="target_language"
+												list="target-language-options"
+												required
+												placeholder="e.g. Go, Rust, TypeScript"
+												class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-9 pr-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											/>
+										</div>
 										<datalist id="target-language-options">
 											for _, skill := range skills {
 												<option value={ skill.Name }></option>
@@ -674,6 +661,93 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 				</div>
 			</div>
 		</main>
+		<!-- Add Programming Language Modal Dialog (Stitch Step 2) -->
+		<dialog
+			id="add-lang-modal"
+			aria-labelledby="add-lang-modal-title"
+			class="m-auto w-full max-w-md rounded-xl border border-outline-variant bg-surface-container-lowest p-0 shadow-[0_10px_25px_-5px_rgba(15,23,42,0.16)] backdrop:bg-on-surface/40"
+		>
+			<div class="p-6 flex flex-col gap-5">
+				<div class="flex items-center justify-between">
+					<h3 id="add-lang-modal-title" class="font-headline-sm text-base font-semibold text-on-surface">
+						Add Programming Language
+					</h3>
+					<button
+						type="button"
+						id="close-lang-modal-btn"
+						aria-label="Close dialog"
+						class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors"
+					>
+						<span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+					</button>
+				</div>
+				<div class="flex flex-col gap-2">
+					<label for="lang-search-input" class="font-label-sm text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+						Search Language
+					</label>
+					<div class="relative flex items-center">
+						<span class="material-symbols-outlined pointer-events-none absolute left-3 text-[18px] text-on-surface-variant" aria-hidden="true">search</span>
+						<input
+							id="lang-search-input"
+							type="search"
+							placeholder="Filter languages (e.g., Rust, Java, SQL)..."
+							class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-9 pr-3 py-2 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+						/>
+					</div>
+				</div>
+				<div
+					id="lang-search-results"
+					class="max-h-48 overflow-y-auto flex flex-col gap-1.5 rounded-lg border border-outline-variant bg-surface-container-low/40 p-2"
+				></div>
+				<div id="lang-details-section" class="hidden grid-cols-2 gap-3 pt-1">
+					<div class="flex flex-col gap-1.5">
+						<label for="modal-years-used" class="font-label-sm text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+							Years Used
+						</label>
+						<input
+							id="modal-years-used"
+							type="number"
+							min="0"
+							max="50"
+							step="0.5"
+							value="1"
+							class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 font-mono-code tabular-nums text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+						/>
+					</div>
+					<div class="flex flex-col gap-1.5">
+						<label for="modal-proficiency" class="font-label-sm text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+							Proficiency
+						</label>
+						<select
+							id="modal-proficiency"
+							class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body-md text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+						>
+							<option value="foundational">Foundational</option>
+							<option value="working" selected>Working</option>
+							<option value="production">Production</option>
+							<option value="expert">Expert</option>
+						</select>
+					</div>
+				</div>
+				<div class="pt-3 border-t border-outline-variant flex items-center justify-end gap-2.5">
+					<button
+						type="button"
+						id="cancel-lang-modal-btn"
+						class="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low font-label-md text-xs font-semibold text-on-surface transition-colors"
+					>
+						Cancel
+					</button>
+					<button
+						type="button"
+						id="confirm-add-lang-btn"
+						disabled
+						class="px-4 py-2 rounded-lg bg-primary-container hover:bg-primary disabled:opacity-40 disabled:pointer-events-none font-label-md text-xs font-semibold text-on-primary transition-colors"
+					>
+						Add to Stack
+					</button>
+				</div>
+			</div>
+		</dialog>
 		<script>
 			(function () {
 				var wizardForm = document.getElementById("onboarding-wizard-form");
@@ -794,10 +868,17 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 						}
 					}
 					if (stepNum === 2) {
-						var checkedStack = panel.querySelectorAll('input[name="current_stack"]:checked').length;
+						var langInputs = panel.querySelectorAll('input[name="lang_exp_name"]');
+						var hasLang = false;
+						for (var j = 0; j < langInputs.length; j++) {
+							if ((langInputs[j].value || "").trim().length > 0) {
+								hasLang = true;
+								break;
+							}
+						}
 						var customEl = panel.querySelector('input[name="custom_stack"]');
 						var hasCustom = customEl && (customEl.value || "").trim().length > 0;
-						return checkedStack > 0 || hasCustom;
+						return hasLang || hasCustom;
 					}
 					if (stepNum === 3) {
 						var langEl = panel.querySelector('input[name="target_language"]');
@@ -863,55 +944,263 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 					}, true);
 				}
 
+				var langLogoSVGs = {
+					python: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><path fill="#3776AB" d="M11.9 2C7.4 2 7.7 3.9 7.7 3.9l.01 2.04h4.3v.6H6.01S3 6.2 3 10.7c0 4.5 2.6 4.3 2.6 4.3h1.55v-2.1s-.08-2.6 2.55-2.6h4.4s2.47.04 2.47-2.4V4.4S16.95 2 11.9 2zm-2.45 1.4a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6z"></path><path fill="#FFD43B" d="M12.1 22c4.5 0 4.2-1.9 4.2-1.9l-.01-2.04h-4.3v-.6h6S21 17.8 21 13.3c0-4.5-2.6-4.3-2.6-4.3h-1.55v2.1s.08 2.6-2.55 2.6H9.9s-2.47-.04-2.47 2.4v3.5S7.05 22 12.1 22zm2.45-1.4a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6z"></path></svg>',
+					typescript: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3.5" fill="#3178C6"></rect><text x="12.5" y="17.2" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="800" fill="#FFFFFF">TS</text></svg>',
+					javascript: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3.5" fill="#F7DF1E"></rect><text x="13" y="17.2" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="800" fill="#1E293B">JS</text></svg>',
+					go: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="8" fill="#00ADD8"></rect><text x="12" y="15.5" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="800" fill="#FFFFFF">GO</text></svg>',
+					rust: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#1E293B" stroke="#DEA584" stroke-width="1.6"></circle><text x="12" y="15.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" font-weight="800" fill="#DEA584">R</text></svg>',
+					java: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4" fill="#EA2D2E"></rect><path fill="#FFFFFF" d="M8.5 14.5h6.5a2 2 0 0 0 0-4H8.5v4zm0 2h7v1.5h-7V16.5zm3-9.5c.7 1-.7 1.7 0 2.7h-1.3c-.7-1 .7-1.7 0-2.7h1.3z"></path></svg>',
+					csharp: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#512BD4"></polygon><text x="12" y="15.5" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="800" fill="#FFFFFF">C#</text></svg>',
+					cpp: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#00599C"></polygon><text x="12" y="15.2" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" font-weight="800" fill="#FFFFFF">C++</text></svg>',
+					c: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#283593"></polygon><text x="12" y="15.5" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="800" fill="#FFFFFF">C</text></svg>',
+					php: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><ellipse cx="12" cy="12" rx="10.5" ry="7" fill="#777BB4"></ellipse><text x="12" y="14.8" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="7.8" font-weight="800" fill="#FFFFFF">php</text></svg>',
+					ruby: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><polygon points="6,4 18,4 22,9 12,21 2,9" fill="#CC342D"></polygon><polygon points="6,4 18,4 15,9 9,9" fill="#F87171" opacity="0.55"></polygon></svg>',
+					swift: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#F05138"></rect><path fill="#FFFFFF" d="M17.2 15.8c.9-1.8.6-4.5-1.3-6.6 1 2.2.3 4-.7 4.7-2.2-1.2-4.6-3.1-6.4-5.2 1.2 2.2 3 4.3 5 5.6-1.9.3-4.1-.4-6.1-1.9 1.6 2.5 4.8 4.4 8 3.6.7-.2 1.4.2 1.9.8.2-.4.1-.7-.4-1z"></path></svg>',
+					kotlin: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><polygon points="3,3 21,3 12,12 21,21 3,21" fill="#7F52FF"></polygon><polygon points="3,3 13,3 3,13" fill="#C711E1"></polygon></svg>',
+					scala: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4" fill="#DC322F"></rect><text x="12" y="15.5" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="800" fill="#FFFFFF">SC</text></svg>',
+					elixir: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><path fill="#4B275F" d="M12.3 2.2C9.1 6.3 6.2 10.6 6.2 14.8c0 3.7 2.6 6.7 5.8 6.7s5.8-3 5.8-6.7c0-4.2-2.6-8.3-5.5-12.6z"></path><path fill="#9B6FB0" opacity="0.55" d="M12.2 5.4c-1.8 2.9-3.4 5.8-3.4 8.7 0 2.3 1.4 4.1 3.2 4.1 1.1 0 2-.6 2.6-1.5-1.9.1-3.3-1.4-3.3-3.6 0-2.4.9-5.1 1.8-7.2-.3-.2-.6-.4-.9-.5z"></path></svg>',
+					sql: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3" fill="#336791"></ellipse><path fill="#336791" d="M4 6v12c0 1.66 3.58 3 8 3s8-1.34 8-3V6c0 1.66-3.58 3-8 3S4 7.66 4 6z" opacity="0.88"></path></svg>',
+					docker: '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><rect x="6" y="7" width="3" height="2.6" rx="0.4" fill="#2496ED"></rect><rect x="9.6" y="7" width="3" height="2.6" rx="0.4" fill="#2496ED"></rect><rect x="13.2" y="7" width="3" height="2.6" rx="0.4" fill="#2496ED"></rect><path fill="#2496ED" d="M21 12.2c-.8-.5-2-.6-2.9-.3-.2-.9-.8-1.7-1.5-2.2l-.3-.2-.2.3c-.4.7-.5 1.8-.1 2.6-.5.3-1.4.6-2.5.6H3.2c-.2 1.7.2 3.8 1.6 5.2 1.3 1.3 3.2 2 5.7 2 5.4 0 9.4-2.5 11.2-7 .7 0 2.1 0 2.8-1.4l.1-.2-.6-.4z"></path></svg>'
+				};
+				function resolveLangLogoKey(val) {
+					var s = (val || "").trim().toLowerCase();
+					if (s === "python" || s === "py" || s === "python3") return "python";
+					if (s === "typescript" || s === "ts") return "typescript";
+					if (s === "javascript" || s === "js" || s === "ecmascript") return "javascript";
+					if (s === "go" || s === "golang") return "go";
+					if (s === "rust" || s === "rs") return "rust";
+					if (s === "java") return "java";
+					if (s === "c#" || s === "csharp" || s === ".net" || s === "dotnet") return "csharp";
+					if (s === "c++" || s === "cpp") return "cpp";
+					if (s === "c") return "c";
+					if (s === "php") return "php";
+					if (s === "ruby" || s === "rb" || s === "rails") return "ruby";
+					if (s === "swift") return "swift";
+					if (s === "kotlin" || s === "kt") return "kotlin";
+					if (s === "scala") return "scala";
+					if (s === "elixir" || s === "ex") return "elixir";
+					if (s === "sql" || s === "postgresql" || s === "postgres" || s === "mysql" || s === "sqlite") return "sql";
+					if (s === "docker") return "docker";
+					return "";
+				}
+				function renderLangLogoInto(slot, val) {
+					if (!slot) return;
+					var key = resolveLangLogoKey(val);
+					if (key && langLogoSVGs[key]) {
+						slot.innerHTML = langLogoSVGs[key];
+						return;
+					}
+					var trimmed = (val || "").trim();
+					var abbrev = trimmed ? trimmed.slice(0, 2).toUpperCase() : "</>";
+					var badge = document.createElement("span");
+					badge.className = "inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-surface-container-high border border-outline-variant font-mono text-[8px] font-bold text-on-surface-variant";
+					badge.setAttribute("aria-hidden", "true");
+					badge.textContent = abbrev;
+					slot.innerHTML = "";
+					slot.appendChild(badge);
+				}
+
+				var LANGUAGE_CATALOG = [
+					"Python", "TypeScript", "Go", "Rust", "Java", "JavaScript",
+					"C#", "C++", "C", "SQL", "PHP", "Swift", "Kotlin", "Ruby", "Scala", "Elixir"
+				];
 				var addBtn = document.getElementById("add-lang-exp-btn");
 				var rows = document.getElementById("lang-exp-rows");
 				var tpl = document.getElementById("lang-exp-row-template");
+				var emptyRowsEl = document.getElementById("lang-exp-empty");
+				var modal = document.getElementById("add-lang-modal");
+				var closeModalBtn = document.getElementById("close-lang-modal-btn");
+				var cancelModalBtn = document.getElementById("cancel-lang-modal-btn");
+				var confirmModalBtn = document.getElementById("confirm-add-lang-btn");
+				var modalSearchInput = document.getElementById("lang-search-input");
+				var modalResultsEl = document.getElementById("lang-search-results");
+				var modalDetailsEl = document.getElementById("lang-details-section");
+				var modalYearsInput = document.getElementById("modal-years-used");
+				var modalProfSelect = document.getElementById("modal-proficiency");
+				var selectedModalLang = "";
+
+				function syncEmptyLangNotice() {
+					if (!rows || !emptyRowsEl) return;
+					emptyRowsEl.classList.toggle("hidden", rows.querySelectorAll(".lang-exp-row").length > 0);
+				}
+
+				function existingLanguageSet() {
+					var set = {};
+					if (!rows) return set;
+					rows.querySelectorAll('input[name="lang_exp_name"]').forEach(function (inp) {
+						var v = (inp.value || "").trim().toLowerCase();
+						if (v) set[v] = true;
+					});
+					return set;
+				}
+
+				function selectModalLanguage(name) {
+					selectedModalLang = (name || "").trim();
+					if (modalDetailsEl) {
+						modalDetailsEl.classList.toggle("hidden", !selectedModalLang);
+						modalDetailsEl.classList.toggle("grid", !!selectedModalLang);
+					}
+					if (confirmModalBtn) {
+						confirmModalBtn.disabled = !selectedModalLang;
+					}
+					if (modalResultsEl) {
+						modalResultsEl.querySelectorAll("[data-catalog-lang]").forEach(function (el) {
+							var active = el.getAttribute("data-catalog-lang") === selectedModalLang;
+							el.className = active
+								? "w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg border border-primary-container bg-primary-fixed/40 text-left text-sm font-semibold text-primary transition-colors"
+								: "w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg border border-transparent hover:border-outline-variant hover:bg-surface-container-lowest text-left text-sm font-medium text-on-surface transition-colors";
+						});
+					}
+				}
+
+				function renderModalCatalog() {
+					if (!modalResultsEl) return;
+					var q = modalSearchInput ? (modalSearchInput.value || "").trim() : "";
+					var qLower = q.toLowerCase();
+					var existing = existingLanguageSet();
+					var matches = LANGUAGE_CATALOG.filter(function (name) {
+						if (existing[name.toLowerCase()]) return false;
+						return qLower === "" || name.toLowerCase().indexOf(qLower) !== -1;
+					});
+					modalResultsEl.innerHTML = "";
+					var exactInCatalog = false;
+					matches.forEach(function (name) {
+						if (name.toLowerCase() === qLower) exactInCatalog = true;
+						var btn = document.createElement("button");
+						btn.type = "button";
+						btn.setAttribute("data-catalog-lang", name);
+						var left = document.createElement("span");
+						left.className = "flex items-center gap-2.5 min-w-0";
+						var logoSlot = document.createElement("span");
+						logoSlot.className = "flex items-center justify-center shrink-0";
+						renderLangLogoInto(logoSlot, name);
+						var label = document.createElement("span");
+						label.className = "truncate";
+						label.textContent = name;
+						left.appendChild(logoSlot);
+						left.appendChild(label);
+						btn.appendChild(left);
+						btn.addEventListener("click", function () {
+							selectModalLanguage(name);
+						});
+						modalResultsEl.appendChild(btn);
+					});
+					if (q && !exactInCatalog && !existing[qLower]) {
+						var customBtn = document.createElement("button");
+						customBtn.type = "button";
+						customBtn.setAttribute("data-catalog-lang", q);
+						var customLeft = document.createElement("span");
+						customLeft.className = "flex items-center gap-2.5 min-w-0";
+						var customLogo = document.createElement("span");
+						customLogo.className = "flex items-center justify-center shrink-0";
+						renderLangLogoInto(customLogo, q);
+						var customLabel = document.createElement("span");
+						customLabel.className = "truncate";
+						customLabel.textContent = 'Add "' + q + '"';
+						customLeft.appendChild(customLogo);
+						customLeft.appendChild(customLabel);
+						customBtn.appendChild(customLeft);
+						customBtn.addEventListener("click", function () {
+							selectModalLanguage(q);
+						});
+						modalResultsEl.appendChild(customBtn);
+					}
+					if (modalResultsEl.children.length === 0) {
+						var empty = document.createElement("p");
+						empty.className = "py-4 text-center font-body-sm text-xs text-on-surface-variant";
+						empty.textContent = "All catalog languages are already in your stack. Type any custom language name above.";
+						modalResultsEl.appendChild(empty);
+					}
+					selectModalLanguage(selectedModalLang && !existing[selectedModalLang.toLowerCase()] ? selectedModalLang : "");
+				}
+
+				function openAddLangModal() {
+					if (!modal) return;
+					selectedModalLang = "";
+					if (modalSearchInput) modalSearchInput.value = "";
+					if (modalYearsInput) modalYearsInput.value = "1";
+					if (modalProfSelect) modalProfSelect.value = "working";
+					renderModalCatalog();
+					if (typeof modal.showModal === "function") {
+						modal.showModal();
+					} else {
+						modal.setAttribute("open", "open");
+					}
+					if (modalSearchInput) modalSearchInput.focus();
+				}
+
+				function closeAddLangModal() {
+					if (!modal) return;
+					if (typeof modal.close === "function") {
+						modal.close();
+					} else {
+						modal.removeAttribute("open");
+					}
+				}
+
+				function appendLanguageRow(name, years, level) {
+					if (!rows || !tpl) return;
+					var frag = tpl.content.cloneNode(true);
+					var nameInp = frag.querySelector('input[name="lang_exp_name"]');
+					var yrsInp = frag.querySelector('input[name="lang_exp_years"]');
+					var lvlSel = frag.querySelector('select[name="lang_exp_level"]');
+					var slot = frag.querySelector('[data-lang-logo-slot="true"]');
+					if (nameInp) nameInp.value = name;
+					if (yrsInp) yrsInp.value = years || "1";
+					if (lvlSel) lvlSel.value = level || "working";
+					renderLangLogoInto(slot, name);
+					rows.appendChild(frag);
+					syncEmptyLangNotice();
+					updateStepButtons();
+				}
+
 				if (addBtn && rows && tpl) {
-					addBtn.addEventListener("click", function () {
-						var frag = tpl.content.cloneNode(true);
-						rows.appendChild(frag);
-						var inputs = rows.querySelectorAll('input[name="lang_exp_name"]');
-						if (inputs.length > 0) {
-							inputs[inputs.length - 1].focus();
-						}
+					addBtn.addEventListener("click", openAddLangModal);
+					rows.addEventListener("input", function (ev) {
+						var inp = ev.target.closest('input[name="lang_exp_name"]');
+						if (!inp) return;
+						var slot = inp.parentElement && inp.parentElement.querySelector('[data-lang-logo-slot="true"]');
+						renderLangLogoInto(slot, inp.value);
 					});
 					rows.addEventListener("click", function (ev) {
 						var btn = ev.target.closest('[data-remove-lang-row="true"]');
 						if (!btn) return;
 						var row = btn.closest(".lang-exp-row");
 						if (!row) return;
-						if (rows.querySelectorAll(".lang-exp-row").length > 1) {
-							row.remove();
-						} else {
-							row.querySelectorAll("input").forEach(function (inp) {
-								inp.value = inp.type === "number" ? "0" : "";
-							});
-						}
+						row.remove();
+						syncEmptyLangNotice();
+						updateStepButtons();
+					});
+					syncEmptyLangNotice();
+				}
+				if (modalSearchInput) {
+					modalSearchInput.addEventListener("input", function () {
+						selectedModalLang = "";
+						renderModalCatalog();
 					});
 				}
-
-				var filterInput = document.getElementById("skill-filter-input");
-				var chipGrid = document.getElementById("skill-chip-grid");
-				var countBadge = document.getElementById("skill-filter-count");
-				var emptyMsg = document.getElementById("skill-filter-empty");
-				if (filterInput && chipGrid) {
-					var chips = Array.prototype.slice.call(chipGrid.querySelectorAll('[data-skill-chip="true"]'));
-					var totalCount = chips.length;
-					filterInput.addEventListener("input", function () {
-						var q = (filterInput.value || "").trim().toLowerCase();
-						var shown = 0;
-						chips.forEach(function (chip) {
-							var name = (chip.getAttribute("data-skill-name") || "").toLowerCase();
-							var match = q === "" || name.indexOf(q) !== -1;
-							chip.classList.toggle("hidden", !match);
-							if (match) shown++;
-						});
-						if (countBadge) {
-							countBadge.textContent = q === "" ? (totalCount + " skills") : (shown + " / " + totalCount);
-						}
-						if (emptyMsg) {
-							emptyMsg.classList.toggle("hidden", shown > 0);
-						}
+				if (closeModalBtn) closeModalBtn.addEventListener("click", closeAddLangModal);
+				if (cancelModalBtn) cancelModalBtn.addEventListener("click", closeAddLangModal);
+				if (modal) {
+					modal.addEventListener("click", function (ev) {
+						if (ev.target === modal) closeAddLangModal();
+					});
+				}
+				if (confirmModalBtn) {
+					confirmModalBtn.addEventListener("click", function () {
+						if (!selectedModalLang) return;
+						var yrs = modalYearsInput ? modalYearsInput.value : "1";
+						var lvl = modalProfSelect ? modalProfSelect.value : "working";
+						appendLanguageRow(selectedModalLang, yrs, lvl);
+						closeAddLangModal();
+					});
+				}
+				var targetLangInput = document.getElementById("target_language");
+				var targetLangSlot = document.getElementById("target-lang-logo-slot");
+				if (targetLangInput && targetLangSlot) {
+					targetLangInput.addEventListener("input", function () {
+						renderLangLogoInto(targetLangSlot, targetLangInput.value);
 					});
 				}
 			})();

@@ -365,7 +365,7 @@ func TestOnboardingPageForUserAndExamStream(t *testing.T) {
 		`name="industry"`,
 		"FinTech",
 		"AI / Developer Tools",
-		`name="current_stack"`,
+		`id="add-lang-modal"`,
 		`name="custom_stack"`,
 		`name="target_language"`,
 		`id="target-language-options"`,
@@ -953,4 +953,46 @@ func TestCertificatePageAndFinalExamMilestoneCard(t *testing.T) {
 		return ui.LearningTimeline(lp).Render(ctx, w)
 	})
 	assertContainsAll(t, unlockedHTML, `data-final-exam-locked="false"`, `hx-post="/api/paths/path-final/final-exam"`, "Start 30-Min Final Exam")
+}
+
+func TestOnboardingLanguageExperienceOnStackStepWithLogos(t *testing.T) {
+	skills := []domain.SkillNode{
+		{ID: 1, Name: "Python"},
+		{ID: 2, Name: "Go"},
+		{ID: 3, Name: "TypeScript"},
+		{ID: 4, Name: "Docker"},
+	}
+	html := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.OnboardingPage(skills, nil).Render(ctx, w)
+	})
+
+	step1Idx := strings.Index(html, `data-wizard-step="1"`)
+	step2Idx := strings.Index(html, `data-wizard-step="2"`)
+	step3Idx := strings.Index(html, `data-wizard-step="3"`)
+	langRowsIdx := strings.Index(html, `id="lang-exp-rows"`)
+	if step1Idx < 0 || step2Idx < 0 || step3Idx < 0 || langRowsIdx < 0 {
+		t.Fatalf("expected all 3 wizard steps and lang-exp-rows in onboarding HTML")
+	}
+	if langRowsIdx < step2Idx || langRowsIdx > step3Idx {
+		t.Fatalf("expected lang-exp-rows inside Step 2 (Current Stack), got indices step1=%d step2=%d langRows=%d step3=%d", step1Idx, step2Idx, langRowsIdx, step3Idx)
+	}
+
+	if strings.Contains(html, `id="skill-chip-grid"`) {
+		t.Fatalf("did not expect redundant skill-chip-grid in Step 2 onboarding HTML")
+	}
+
+	assertContainsAll(t, html,
+		`data-lang-logo-slot="true"`,
+		`id="target-lang-logo-slot"`,
+		`id="add-lang-modal"`,
+		`id="lang-search-input"`,
+		`id="lang-search-results"`,
+		`id="lang-details-section"`,
+		`id="confirm-add-lang-btn"`,
+		"Add Programming Language",
+		"Add to Stack",
+		`<svg viewBox="0 0 24 24"`,
+		`#3776AB`,
+		`#3178C6`,
+	)
 }
