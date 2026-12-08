@@ -632,6 +632,23 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 							</div>
 						</div>
 						<div id="athena-mic-actions" class="flex flex-wrap items-center gap-2 shrink-0">
+							<select
+								id="athena-mic-device-select"
+								aria-label="Microphone input device"
+								class="hidden max-w-[210px] rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-xs font-medium text-on-surface focus:border-primary-container focus:outline-none focus:ring-1 focus:ring-primary-container"
+							></select>
+							<label
+								id="athena-mic-stt-wrap"
+								class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-low/60 px-2.5 py-2 text-[11px] font-medium text-on-surface-variant cursor-pointer select-none"
+								title="Optional live browser speech-to-text (off by default to prevent macOS/Bluetooth mic contention)"
+							>
+								<input
+									type="checkbox"
+									id="athena-mic-stt-toggle"
+									class="h-3.5 w-3.5 rounded border-outline-variant text-primary-container focus:ring-primary-fixed"
+								/>
+								<span>Live Speech-to-Text</span>
+							</label>
 							<button
 								type="button"
 								id="athena-mic-check-btn"
@@ -1206,6 +1223,7 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 				});
 			}
 			window.addEventListener("pagehide", cleanupAllRecorders);
+			document.addEventListener("htmx:beforeSwap", cleanupAllRecorders);
 
 			var examForm = document.getElementById("athena-exam-form");
 			var gradingOverlay = document.getElementById("athena-grading-overlay");
@@ -1612,11 +1630,70 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 			var micCheckBtn = document.getElementById("athena-mic-check-btn");
 			var micCheckLabel = document.getElementById("athena-mic-check-label");
 			var micSkipBtn = document.getElementById("athena-mic-skip-btn");
+			var micDeviceSelect = document.getElementById("athena-mic-device-select");
+			var micSttToggle = document.getElementById("athena-mic-stt-toggle");
+
+			function pickSupportedAudioMimeType() {
+				if (typeof window.MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+					return "";
+				}
+				var candidates = [
+					"audio/webm;codecs=opus",
+					"audio/webm",
+					"audio/mp4;codecs=mp4a.40.2",
+					"audio/mp4",
+					"audio/ogg;codecs=opus"
+				];
+				for (var i = 0; i < candidates.length; i++) {
+					try {
+						if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
+					} catch (_) {}
+				}
+				return "";
+			}
+
+			async function populateMicDevices() {
+				if (!micDeviceSelect || !navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== "function") {
+					return;
+				}
+				try {
+					var devices = await navigator.mediaDevices.enumerateDevices();
+					var inputs = devices.filter(function (d) { return d.kind === "audioinput"; });
+					if (inputs.length === 0) return;
+					var prev = micDeviceSelect.value;
+					micDeviceSelect.innerHTML = "";
+					inputs.forEach(function (dev, idx) {
+						var opt = document.createElement("option");
+						opt.value = dev.deviceId;
+						opt.textContent = dev.label || ("Microphone " + (idx + 1));
+						micDeviceSelect.appendChild(opt);
+					});
+					if (prev && inputs.some(function (d) { return d.deviceId === prev; })) {
+						micDeviceSelect.value = prev;
+					}
+					micDeviceSelect.classList.remove("hidden");
+				} catch (_) {}
+			}
 
 			async function openMicrophone() {
-				return navigator.mediaDevices.getUserMedia({
-					audio: { channelCount: { ideal: 1 }, echoCancellation: true, noiseSuppression: true }
-				});
+				var selectedID = micDeviceSelect && !micDeviceSelect.classList.contains("hidden") ? micDeviceSelect.value : "";
+				var audioConstraints = {
+					channelCount: { ideal: 1 },
+					echoCancellation: false,
+					noiseSuppression: true,
+					autoGainControl: true
+				};
+				if (selectedID) {
+					audioConstraints.deviceId = { exact: selectedID };
+				}
+				try {
+					return await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+				} catch (err) {
+					if (err && (err.name === "OverconstrainedError" || err.name === "ConstraintNotSatisfiedError")) {
+						return navigator.mediaDevices.getUserMedia({ audio: true });
+					}
+					throw err;
+				}
 			}
 
 			function microphoneErrorMessage(err) {
@@ -1704,6 +1781,7 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 						if (micCheckLabel) micCheckLabel.textContent = "Testing Microphone...";
 						openMicrophone().then(function (stream) {
 							stream.getTracks().forEach(function (track) { track.stop(); });
+							populateMicDevices();
 							setMicBannerState("granted");
 						}).catch(function (err) {
 							setMicBannerState("unavailable", microphoneErrorMessage(err));
@@ -1773,9 +1851,64 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					}
 				}
 
+				function stopLevelMeter(take) {
+					if (!take) return;
+					if (take.meterRafId) {
+						cancelAnimationFrame(take.meterRafId);
+						take.meterRafId = null;
+					}
+					if (take.audioCtx) {
+						try { take.audioCtx.close(); } catch (_) {}
+						take.audioCtx = null;
+					}
+					if (waveformEl) {
+						waveformEl.querySelectorAll("span").forEach(function (bar) {
+							bar.style.height = "";
+						});
+					}
+				}
+
+				function startLevelMeter(take, stream) {
+					var AudioCtx = window.AudioContext || window.webkitAudioContext;
+					if (!AudioCtx || !stream) return;
+					try {
+						var ctx = new AudioCtx();
+						var source = ctx.createMediaStreamSource(stream);
+						var analyser = ctx.createAnalyser();
+						analyser.fftSize = 512;
+						source.connect(analyser);
+						var buf = new Float32Array(analyser.fftSize);
+						var bars = waveformEl ? Array.prototype.slice.call(waveformEl.querySelectorAll("span")) : [];
+						take.audioCtx = ctx;
+						take.peakRMS = 0;
+						take.silenceWarned = false;
+						function sample() {
+							if (activeTake !== take) return;
+							analyser.getFloatTimeDomainData(buf);
+							var sumSq = 0;
+							for (var i = 0; i < buf.length; i++) sumSq += buf[i] * buf[i];
+							var rms = Math.sqrt(sumSq / buf.length);
+							if (rms > take.peakRMS) take.peakRMS = rms;
+							var norm = Math.min(1, rms * 10);
+							for (var b = 0; b < bars.length; b++) {
+								var wave = 0.45 + 0.55 * Math.sin(performance.now() / 120 + b * 0.9);
+								var px = Math.round(4 + norm * 16 * wave);
+								bars[b].style.height = px + "px";
+							}
+							if (!take.silenceWarned && take.startedAt && (performance.now() - take.startedAt) > 2500 && take.peakRMS < 0.004) {
+								take.silenceWarned = true;
+								showNotice("Very low or silent audio detected — check your selected microphone input or system mute.");
+							}
+							take.meterRafId = requestAnimationFrame(sample);
+						}
+						take.meterRafId = requestAnimationFrame(sample);
+					} catch (_) {}
+				}
+
 				function releaseTake(take) {
 					clearInterval(tickId);
 					tickId = null;
+					stopLevelMeter(take);
 					if (take.stream) take.stream.getTracks().forEach(function (track) { track.stop(); });
 					activeTake = null;
 					startBtn.disabled = false;
@@ -1880,9 +2013,17 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 							return;
 						}
 						setMicBannerState("granted");
+						populateMicDevices();
 
+						var preferredMime = pickSupportedAudioMimeType();
 						try {
-							var recorder = new MediaRecorder(take.stream);
+							var recOpts = preferredMime ? { mimeType: preferredMime, audioBitsPerSecond: 128000 } : { audioBitsPerSecond: 128000 };
+							var recorder;
+							try {
+								recorder = new MediaRecorder(take.stream, recOpts);
+							} catch (_) {
+								recorder = new MediaRecorder(take.stream);
+							}
 							take.recorder = recorder;
 							recorder.ondataavailable = function (ev) {
 								if (activeTake === take && ev.data && ev.data.size > 0) take.chunks.push(ev.data);
@@ -1894,27 +2035,34 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 								if (activeTake !== take) return;
 								if (!take.stoppedAt) stopRecognition();
 								var stoppedAt = take.stoppedAt || performance.now();
+								var peakRMS = take.peakRMS;
+								var hadMeter = !!take.audioCtx;
 								releaseTake(take);
 								if (take.failed || take.chunks.length === 0) {
 									showRecordingFailure(take.failed ? "The microphone stopped unexpectedly. Try recording again or use the transcript box." : "No audio was captured. Try recording again or use the transcript box.");
 									return;
 								}
 
-								var mimeType = take.chunks[0].type || recorder.mimeType;
+								var mimeType = (take.chunks[0] && take.chunks[0].type) || recorder.mimeType || preferredMime || "audio/webm";
 								clearPlayback();
 								if (playbackEl) {
 									objectURL = URL.createObjectURL(new Blob(take.chunks, { type: mimeType }));
 									playbackEl.src = objectURL;
+									playbackEl.load();
 									playbackEl.classList.remove("hidden");
 								}
-								elapsed = Math.min(maxSecs, Math.floor((stoppedAt - take.startedAt) / 1000));
+								elapsed = Math.min(maxSecs, Math.max(1, Math.round((stoppedAt - take.startedAt) / 1000)));
 								updateRecTimer();
 								if (durationEl) durationEl.value = String(elapsed);
 								if (mimeInput) mimeInput.value = mimeType;
 								if (resetBtn) resetBtn.classList.remove("hidden");
 								if (statusBadge) statusBadge.textContent = "Recorded";
+								if (hadMeter && peakRMS < 0.004) {
+									showNotice("Recorded audio appears silent. Switch the microphone dropdown at the top or check your system input volume, then re-record.");
+								}
+								updateNavigator();
 							};
-							recorder.start();
+							recorder.start(250);
 						} catch (_) {
 							releaseTake(take);
 							showRecordingFailure("Audio recording failed to start. Try again or use the transcript box.");
@@ -1922,6 +2070,7 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 						}
 
 						take.startedAt = performance.now();
+						startLevelMeter(take, take.stream);
 						elapsed = 0;
 						updateRecTimer();
 						if (stopBtn) stopBtn.disabled = false;
@@ -1934,7 +2083,8 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 							if (elapsed >= maxSecs) stopRecording();
 						}, 250);
 
-						if (SpeechRec && transcriptEl) {
+						var sttEnabled = !!(micSttToggle && micSttToggle.checked);
+						if (sttEnabled && SpeechRec && transcriptEl) {
 							try {
 								var recognizer = new SpeechRec();
 								recognition = recognizer;
@@ -1960,7 +2110,7 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 							} catch (_) {
 								showNotice("Live speech-to-text is unavailable in this browser. Your audio is recording; please type a brief transcript below for grading.");
 							}
-						} else {
+						} else if (sttEnabled) {
 							showNotice("Live speech-to-text is not supported in this browser. Your audio is recording; please type a brief transcript below so Athena can grade your answer.");
 						}
 					});

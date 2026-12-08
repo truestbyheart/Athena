@@ -619,6 +619,12 @@ func TestExamPage90MinMultiModal(t *testing.T) {
 		`id="athena-mic-banner"`,
 		`id="athena-mic-check-btn"`,
 		`id="athena-mic-skip-btn"`,
+		`id="athena-mic-device-select"`,
+		`id="athena-mic-stt-toggle"`,
+		"pickSupportedAudioMimeType",
+		"autoGainControl: true",
+		"echoCancellation: false",
+		"htmx:beforeSwap",
 		"Allow &amp; Test Microphone",
 	)
 }
