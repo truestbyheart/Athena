@@ -738,7 +738,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 			}
 		}
 		if examHasAudioQuestions(exam) {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<div id=\"athena-mic-banner\" class=\"flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-5 py-3.5 shadow-sm\"><div class=\"flex items-start gap-3 min-w-0\"><div id=\"athena-mic-icon-wrap\" class=\"w-9 h-9 rounded-lg bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0 mt-0.5\"><span id=\"athena-mic-icon\" class=\"material-symbols-outlined text-[20px]\" aria-hidden=\"true\">mic</span></div><div class=\"min-w-0\"><div class=\"flex flex-wrap items-center gap-2\"><span class=\"text-sm font-semibold text-on-surface\">Audio Questions Included</span> <span id=\"athena-mic-status-pill\" class=\"inline-flex items-center rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-0.5 text-[11px] font-semibold text-on-surface-variant\">Checking Microphone...</span></div><p id=\"athena-mic-status-detail\" class=\"mt-0.5 text-xs text-on-surface-variant leading-relaxed\">Grant microphone permission once before starting spoken questions, or switch to Text Mode (graded identically).</p></div></div><div id=\"athena-mic-actions\" class=\"flex flex-wrap items-center gap-2 shrink-0\"><select id=\"athena-mic-device-select\" aria-label=\"Microphone input device\" class=\"hidden max-w-[210px] rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-xs font-medium text-on-surface focus:border-primary-container focus:outline-none focus:ring-1 focus:ring-primary-container\"></select> <label id=\"athena-mic-stt-wrap\" class=\"inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-low/60 px-2.5 py-2 text-[11px] font-medium text-on-surface-variant cursor-pointer select-none\" title=\"Optional live browser speech-to-text (off by default to prevent macOS/Bluetooth mic contention)\"><input type=\"checkbox\" id=\"athena-mic-stt-toggle\" class=\"h-3.5 w-3.5 rounded border-outline-variant text-primary-container focus:ring-primary-fixed\"> <span>Live Speech-to-Text</span></label> <button type=\"button\" id=\"athena-mic-check-btn\" class=\"inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary px-3.5 py-2 text-xs font-semibold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">mic</span> <span id=\"athena-mic-check-label\">Allow &amp; Test Microphone</span></button> <button type=\"button\" id=\"athena-mic-skip-btn\" class=\"inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface-variant px-3 py-2 text-xs font-medium transition-colors\"><span>Use Text Mode</span></button></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<div id=\"athena-mic-banner\" class=\"flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-5 py-3.5 shadow-sm\"><div class=\"flex items-start gap-3 min-w-0\"><div id=\"athena-mic-icon-wrap\" class=\"w-9 h-9 rounded-lg bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0 mt-0.5\"><span id=\"athena-mic-icon\" class=\"material-symbols-outlined text-[20px]\" aria-hidden=\"true\">mic</span></div><div class=\"min-w-0\"><div class=\"flex flex-wrap items-center gap-2\"><span class=\"text-sm font-semibold text-on-surface\">Audio Questions Included</span> <span id=\"athena-mic-status-pill\" class=\"inline-flex items-center rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-0.5 text-[11px] font-semibold text-on-surface-variant\">Checking Microphone...</span></div><p id=\"athena-mic-status-detail\" class=\"mt-0.5 text-xs text-on-surface-variant leading-relaxed\">Grant microphone permission once before starting spoken questions, or switch to Text Mode (graded identically).</p><div id=\"athena-mic-test-meter\" class=\"hidden mt-2 flex items-center gap-2.5\"><canvas id=\"athena-mic-test-canvas\" width=\"180\" height=\"24\" class=\"h-6 w-44 rounded bg-surface-container-low border border-outline-variant\"></canvas><span id=\"athena-mic-test-level\" class=\"font-mono text-[11px] font-semibold text-primary\">Speak to test…</span></div></div></div><div id=\"athena-mic-actions\" class=\"flex flex-wrap items-center gap-2 shrink-0\"><select id=\"athena-mic-device-select\" aria-label=\"Microphone input device\" class=\"hidden max-w-[210px] rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-xs font-medium text-on-surface focus:border-primary-container focus:outline-none focus:ring-1 focus:ring-primary-container\"></select> <label id=\"athena-mic-noise-wrap\" class=\"inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-low/60 px-2.5 py-2 text-[11px] font-medium text-on-surface-variant cursor-pointer select-none\" title=\"Enable browser noise suppression &amp; echo cancellation (off by default for raw Bluetooth/USB fidelity without system audio ducking)\"><input type=\"checkbox\" id=\"athena-mic-noise-toggle\" class=\"h-3.5 w-3.5 rounded border-outline-variant text-primary-container focus:ring-primary-fixed\"> <span>Noise Filter</span></label> <label id=\"athena-mic-stt-wrap\" class=\"inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-low/60 px-2.5 py-2 text-[11px] font-medium text-on-surface-variant cursor-pointer select-none\" title=\"Optional live browser speech-to-text (off by default to prevent macOS/Bluetooth mic contention)\"><input type=\"checkbox\" id=\"athena-mic-stt-toggle\" class=\"h-3.5 w-3.5 rounded border-outline-variant text-primary-container focus:ring-primary-fixed\"> <span>Live Speech-to-Text</span></label> <button type=\"button\" id=\"athena-mic-check-btn\" class=\"inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary px-3.5 py-2 text-xs font-semibold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">mic</span> <span id=\"athena-mic-check-label\">Allow &amp; Test Microphone</span></button> <button type=\"button\" id=\"athena-mic-skip-btn\" class=\"inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface-variant px-3 py-2 text-xs font-medium transition-colors\"><span>Use Text Mode</span></button></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -750,7 +750,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 		var templ_7745c5c3_Var23 string
 		templ_7745c5c3_Var23, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/api/exams/%s/submit", exam.ID))).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 673, Col: 73}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 689, Col: 73}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var23)
 		if templ_7745c5c3_Err != nil {
@@ -772,7 +772,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var24 string
 				templ_7745c5c3_Var24, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("question-%s", q.ID)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 680, Col: 44}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 696, Col: 44}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var24)
 				if templ_7745c5c3_Err != nil {
@@ -785,7 +785,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var25 string
 				templ_7745c5c3_Var25, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 681, Col: 32}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 697, Col: 32}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var25)
 				if templ_7745c5c3_Err != nil {
@@ -798,7 +798,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var26 string
 				templ_7745c5c3_Var26, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.Itoa(idx)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 682, Col: 46}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 698, Col: 46}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var26)
 				if templ_7745c5c3_Err != nil {
@@ -811,7 +811,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var27 string
 				templ_7745c5c3_Var27, templ_7745c5c3_Err = templruntime.NewAttributeExpression(string(q.EffectiveQuestionType())).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 683, Col: 61}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 699, Col: 61}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var27)
 				if templ_7745c5c3_Err != nil {
@@ -856,7 +856,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 			var templ_7745c5c3_Var30 string
 			templ_7745c5c3_Var30, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(idx + 1))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 690, Col: 42}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 706, Col: 42}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var30))
 			if templ_7745c5c3_Err != nil {
@@ -869,7 +869,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 			var templ_7745c5c3_Var31 string
 			templ_7745c5c3_Var31, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(exam.Questions)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 690, Col: 83}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 706, Col: 83}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var31))
 			if templ_7745c5c3_Err != nil {
@@ -922,7 +922,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 			var templ_7745c5c3_Var34 string
 			templ_7745c5c3_Var34, templ_7745c5c3_Err = templ.JoinStringErrs(questionTypeIcon(q.EffectiveQuestionType()))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 693, Col: 126}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 709, Col: 126}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var34))
 			if templ_7745c5c3_Err != nil {
@@ -935,7 +935,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 			var templ_7745c5c3_Var35 string
 			templ_7745c5c3_Var35, templ_7745c5c3_Err = templ.JoinStringErrs(questionTypeFullLabel(q.EffectiveQuestionType()))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 694, Col: 66}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 710, Col: 66}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var35))
 			if templ_7745c5c3_Err != nil {
@@ -988,7 +988,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 			var templ_7745c5c3_Var38 string
 			templ_7745c5c3_Var38, templ_7745c5c3_Err = templ.JoinStringErrs(examCategoryLabel(q.Category))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 697, Col: 41}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 713, Col: 41}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var38))
 			if templ_7745c5c3_Err != nil {
@@ -1001,7 +1001,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 			var templ_7745c5c3_Var39 string
 			templ_7745c5c3_Var39, templ_7745c5c3_Err = templ.JoinStringErrs(q.Concept)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 700, Col: 21}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 716, Col: 21}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var39))
 			if templ_7745c5c3_Err != nil {
@@ -1019,7 +1019,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var40 string
 				templ_7745c5c3_Var40, templ_7745c5c3_Err = templ.JoinStringErrs(q.Difficulty)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 704, Col: 25}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 720, Col: 25}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var40))
 				if templ_7745c5c3_Err != nil {
@@ -1037,7 +1037,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 			var templ_7745c5c3_Var41 string
 			templ_7745c5c3_Var41, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(effectiveQuestionBudgetMins(q, durationMins, len(exam.Questions))))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 708, Col: 92}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 724, Col: 92}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var41))
 			if templ_7745c5c3_Err != nil {
@@ -1050,7 +1050,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 			var templ_7745c5c3_Var42 string
 			templ_7745c5c3_Var42, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(effectiveQuestionPoints(q)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 708, Col: 150}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 724, Col: 150}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var42))
 			if templ_7745c5c3_Err != nil {
@@ -1063,7 +1063,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 			var templ_7745c5c3_Var43 string
 			templ_7745c5c3_Var43, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 713, Col: 29}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 729, Col: 29}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var43)
 			if templ_7745c5c3_Err != nil {
@@ -1076,7 +1076,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 			var templ_7745c5c3_Var44 string
 			templ_7745c5c3_Var44, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 717, Col: 78}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 733, Col: 78}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var44)
 			if templ_7745c5c3_Err != nil {
@@ -1089,7 +1089,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 			var templ_7745c5c3_Var45 string
 			templ_7745c5c3_Var45, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 718, Col: 36}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 734, Col: 36}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var45)
 			if templ_7745c5c3_Err != nil {
@@ -1136,7 +1136,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 					var templ_7745c5c3_Var46 string
 					templ_7745c5c3_Var46, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("choice_%s_opt_%d", q.ID, optIdx)).Resolve(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 738, Col: 63}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 754, Col: 63}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var46)
 					if templ_7745c5c3_Err != nil {
@@ -1154,7 +1154,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 						var templ_7745c5c3_Var47 string
 						templ_7745c5c3_Var47, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("choice_%s_opt_%d", q.ID, optIdx)).Resolve(ctx)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 743, Col: 64}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 759, Col: 64}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var47)
 						if templ_7745c5c3_Err != nil {
@@ -1167,7 +1167,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 						var templ_7745c5c3_Var48 string
 						templ_7745c5c3_Var48, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("choice_%s", q.ID)).Resolve(ctx)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 745, Col: 51}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 761, Col: 51}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var48)
 						if templ_7745c5c3_Err != nil {
@@ -1180,7 +1180,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 						var templ_7745c5c3_Var49 string
 						templ_7745c5c3_Var49, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ch.Text).Resolve(ctx)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 746, Col: 29}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 762, Col: 29}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var49)
 						if templ_7745c5c3_Err != nil {
@@ -1193,7 +1193,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 						var templ_7745c5c3_Var50 string
 						templ_7745c5c3_Var50, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 747, Col: 38}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 763, Col: 38}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var50)
 						if templ_7745c5c3_Err != nil {
@@ -1211,7 +1211,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 						var templ_7745c5c3_Var51 string
 						templ_7745c5c3_Var51, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("choice_%s_opt_%d", q.ID, optIdx)).Resolve(ctx)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 752, Col: 64}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 768, Col: 64}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var51)
 						if templ_7745c5c3_Err != nil {
@@ -1224,7 +1224,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 						var templ_7745c5c3_Var52 string
 						templ_7745c5c3_Var52, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("choice_%s", q.ID)).Resolve(ctx)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 754, Col: 51}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 770, Col: 51}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var52)
 						if templ_7745c5c3_Err != nil {
@@ -1237,7 +1237,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 						var templ_7745c5c3_Var53 string
 						templ_7745c5c3_Var53, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ch.Text).Resolve(ctx)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 755, Col: 29}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 771, Col: 29}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var53)
 						if templ_7745c5c3_Err != nil {
@@ -1250,7 +1250,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 						var templ_7745c5c3_Var54 string
 						templ_7745c5c3_Var54, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 756, Col: 38}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 772, Col: 38}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var54)
 						if templ_7745c5c3_Err != nil {
@@ -1268,7 +1268,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 					var templ_7745c5c3_Var55 string
 					templ_7745c5c3_Var55, templ_7745c5c3_Err = templ.JoinStringErrs(ch.Label)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 762, Col: 24}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 778, Col: 24}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var55))
 					if templ_7745c5c3_Err != nil {
@@ -1294,7 +1294,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var56 string
 				templ_7745c5c3_Var56, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("notes_%s", q.ID)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 779, Col: 53}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 795, Col: 53}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var56)
 				if templ_7745c5c3_Err != nil {
@@ -1307,7 +1307,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var57 string
 				templ_7745c5c3_Var57, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("notes_%s", q.ID)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 783, Col: 46}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 799, Col: 46}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var57)
 				if templ_7745c5c3_Err != nil {
@@ -1320,7 +1320,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var58 string
 				templ_7745c5c3_Var58, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("notes_%s", q.ID)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 784, Col: 48}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 800, Col: 48}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var58)
 				if templ_7745c5c3_Err != nil {
@@ -1338,7 +1338,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var59 string
 				templ_7745c5c3_Var59, templ_7745c5c3_Err = templ.JoinStringErrs(q.Concept)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 799, Col: 25}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 815, Col: 25}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var59))
 				if templ_7745c5c3_Err != nil {
@@ -1387,7 +1387,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var60 string
 				templ_7745c5c3_Var60, templ_7745c5c3_Err = templ.JoinStringErrs(effectiveEditorLanguage(q, exam.TargetLanguage))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 822, Col: 115}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 838, Col: 115}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var60))
 				if templ_7745c5c3_Err != nil {
@@ -1400,7 +1400,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var61 string
 				templ_7745c5c3_Var61, templ_7745c5c3_Err = templ.JoinStringErrs(" for 2-space indentation.")
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 825, Col: 47}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 841, Col: 47}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var61))
 				if templ_7745c5c3_Err != nil {
@@ -1413,7 +1413,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var62 string
 				templ_7745c5c3_Var62, templ_7745c5c3_Err = templ.JoinStringErrs(editorFileName(q, exam.TargetLanguage))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 836, Col: 55}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 852, Col: 55}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var62))
 				if templ_7745c5c3_Err != nil {
@@ -1426,7 +1426,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var63 string
 				templ_7745c5c3_Var63, templ_7745c5c3_Err = templ.JoinStringErrs(effectiveEditorLanguage(q, exam.TargetLanguage))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 840, Col: 63}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 856, Col: 63}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var63))
 				if templ_7745c5c3_Err != nil {
@@ -1439,7 +1439,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var64 string
 				templ_7745c5c3_Var64, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("code_%s", q.ID)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 845, Col: 54}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 861, Col: 54}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var64)
 				if templ_7745c5c3_Err != nil {
@@ -1452,7 +1452,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var65 string
 				templ_7745c5c3_Var65, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 851, Col: 35}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 867, Col: 35}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var65)
 				if templ_7745c5c3_Err != nil {
@@ -1465,7 +1465,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var66 string
 				templ_7745c5c3_Var66, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 861, Col: 36}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 877, Col: 36}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var66)
 				if templ_7745c5c3_Err != nil {
@@ -1478,7 +1478,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var67 string
 				templ_7745c5c3_Var67, templ_7745c5c3_Err = templ.JoinStringErrs(starterLineNumbers(q.StarterCode))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 864, Col: 48}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 880, Col: 48}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var67))
 				if templ_7745c5c3_Err != nil {
@@ -1491,7 +1491,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var68 string
 				templ_7745c5c3_Var68, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("code_%s", q.ID)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 866, Col: 46}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 882, Col: 46}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var68)
 				if templ_7745c5c3_Err != nil {
@@ -1504,7 +1504,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var69 string
 				templ_7745c5c3_Var69, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("code_%s", q.ID)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 867, Col: 48}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 883, Col: 48}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var69)
 				if templ_7745c5c3_Err != nil {
@@ -1517,7 +1517,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var70 string
 				templ_7745c5c3_Var70, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 868, Col: 37}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 884, Col: 37}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var70)
 				if templ_7745c5c3_Err != nil {
@@ -1530,7 +1530,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var71 string
 				templ_7745c5c3_Var71, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.StarterCode).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 870, Col: 46}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 886, Col: 46}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var71)
 				if templ_7745c5c3_Err != nil {
@@ -1543,7 +1543,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var72 string
 				templ_7745c5c3_Var72, templ_7745c5c3_Err = templ.JoinStringErrs(q.StarterCode)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 875, Col: 28}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 891, Col: 28}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var72))
 				if templ_7745c5c3_Err != nil {
@@ -1569,7 +1569,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var73 string
 				templ_7745c5c3_Var73, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 884, Col: 36}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 900, Col: 36}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var73)
 				if templ_7745c5c3_Err != nil {
@@ -1582,7 +1582,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var74 string
 				templ_7745c5c3_Var74, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.Itoa(effectiveMaxAudioSecs(q))).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 885, Col: 64}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 901, Col: 64}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var74)
 				if templ_7745c5c3_Err != nil {
@@ -1595,7 +1595,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var75 string
 				templ_7745c5c3_Var75, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 893, Col: 36}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 909, Col: 36}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var75)
 				if templ_7745c5c3_Err != nil {
@@ -1608,7 +1608,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var76 string
 				templ_7745c5c3_Var76, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 901, Col: 35}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 917, Col: 35}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var76)
 				if templ_7745c5c3_Err != nil {
@@ -1621,7 +1621,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var77 string
 				templ_7745c5c3_Var77, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 910, Col: 36}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 926, Col: 36}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var77)
 				if templ_7745c5c3_Err != nil {
@@ -1634,7 +1634,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var78 string
 				templ_7745c5c3_Var78, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 920, Col: 34}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 936, Col: 34}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var78)
 				if templ_7745c5c3_Err != nil {
@@ -1647,7 +1647,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var79 string
 				templ_7745c5c3_Var79, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 925, Col: 36}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 941, Col: 36}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var79)
 				if templ_7745c5c3_Err != nil {
@@ -1660,7 +1660,7 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var80 string
 				templ_7745c5c3_Var80, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 933, Col: 36}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 949, Col: 36}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var80)
 				if templ_7745c5c3_Err != nil {
@@ -1673,270 +1673,309 @@ func examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durat
 				var templ_7745c5c3_Var81 string
 				templ_7745c5c3_Var81, templ_7745c5c3_Err = templ.JoinStringErrs(formatAudioLimitMMSS(effectiveMaxAudioSecs(q)))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 936, Col: 69}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 952, Col: 69}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var81))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 115, "</span></div></div><!-- Cobalt 16-Bar Waveform & Audio Playback Strip --><div data-audio-waveform=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 115, "</span></div></div><!-- Real-Time Studio Spectrum Visualizer & Audio Playback Strip --><div data-audio-waveform=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var82 string
 				templ_7745c5c3_Var82, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 942, Col: 37}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 958, Col: 37}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var82)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 116, "\" class=\"flex flex-wrap items-center gap-3 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2.5\"><div class=\"flex items-center gap-1.5 text-xs font-semibold text-primary shrink-0\"><span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">graphic_eq</span> <span>Audio Studio</span></div><div aria-hidden=\"true\" class=\"flex-1 min-w-[160px] flex items-center justify-between gap-1 h-7 px-2\"><span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-3\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-5\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-7\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-4\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-6\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-7\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-3\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-5\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-6\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-4\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-7\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-5\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-3\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-6\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-4\"></span> <span class=\"athena-wave-bar w-1 bg-primary-container rounded-full h-2.5\"></span></div><audio controls data-audio-playback=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 116, "\" class=\"flex flex-col gap-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl px-4 py-3\"><div class=\"flex flex-wrap items-center justify-between gap-2\"><div class=\"flex items-center gap-2 min-w-0\"><span class=\"material-symbols-outlined text-[18px] text-primary shrink-0\" aria-hidden=\"true\">graphic_eq</span> <span class=\"text-xs font-semibold text-on-surface shrink-0\">Audio Studio</span> <span data-audio-device=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var83 string
 				templ_7745c5c3_Var83, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 969, Col: 38}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 966, Col: 38}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var83)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 117, "\" class=\"hidden w-full sm:w-auto sm:min-w-[240px] h-9\"></audio></div><div data-audio-notice=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 117, "\" class=\"hidden sm:inline-block truncate max-w-[220px] font-mono text-[11px] text-on-surface-variant\"></span></div><span data-audio-signal=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var84 string
 				templ_7745c5c3_Var84, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 974, Col: 35}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 971, Col: 37}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var84)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 118, "\" role=\"status\" class=\"hidden flex items-start gap-2 rounded-lg border border-tertiary-fixed-dim bg-tertiary-fixed/50 px-3.5 py-2.5 text-xs text-on-tertiary-fixed\"><span class=\"material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5\" aria-hidden=\"true\">warning</span> <span data-audio-notice-text=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 118, "\" class=\"inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant\">Idle</span></div><div class=\"flex flex-wrap items-center gap-3\"><canvas data-audio-canvas=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var85 string
 				templ_7745c5c3_Var85, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 979, Col: 46}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 979, Col: 37}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var85)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 119, "\"></span></div><!-- Row 2: Live Speech-to-Text Transcript (Editable) --><div class=\"flex flex-col gap-2\"><div class=\"flex items-center justify-between gap-2\"><label for=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 119, "\" width=\"420\" height=\"44\" aria-hidden=\"true\" class=\"flex-1 min-w-[200px] h-11 rounded-lg bg-surface-container-low/70 border border-outline-variant/80\"></canvas><audio controls data-audio-playback=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var86 string
-				templ_7745c5c3_Var86, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("audio_transcript_%s", q.ID)).Resolve(ctx)
+				templ_7745c5c3_Var86, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 985, Col: 59}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 987, Col: 39}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var86)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 120, "\" class=\"text-sm font-medium text-on-surface\">Live Speech-to-Text Transcript (Editable)</label> <span class=\"text-[11px] font-semibold text-secondary flex items-center gap-1\"><span class=\"material-symbols-outlined text-[14px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span> <span>Transcript used for grading</span></span></div><textarea id=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 120, "\" class=\"hidden w-full sm:w-auto sm:min-w-[240px] h-10\"></audio></div></div><div data-audio-notice=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var87 string
-				templ_7745c5c3_Var87, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("audio_transcript_%s", q.ID)).Resolve(ctx)
+				templ_7745c5c3_Var87, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 996, Col: 57}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 993, Col: 35}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var87)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 121, "\" name=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 121, "\" role=\"status\" class=\"hidden flex items-start gap-2 rounded-lg border border-tertiary-fixed-dim bg-tertiary-fixed/50 px-3.5 py-2.5 text-xs text-on-tertiary-fixed\"><span class=\"material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5\" aria-hidden=\"true\">warning</span> <span data-audio-notice-text=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var88 string
-				templ_7745c5c3_Var88, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("audio_transcript_%s", q.ID)).Resolve(ctx)
+				templ_7745c5c3_Var88, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 997, Col: 59}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 998, Col: 46}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var88)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 122, "\" data-answer-input=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 122, "\"></span></div><!-- Row 2: Live Speech-to-Text Transcript (Editable) --><div class=\"flex flex-col gap-2\"><div class=\"flex items-center justify-between gap-2\"><label for=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var89 string
-				templ_7745c5c3_Var89, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
+				templ_7745c5c3_Var89, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("audio_transcript_%s", q.ID)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 998, Col: 36}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1004, Col: 59}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var89)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 123, "\" data-audio-transcript=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 123, "\" class=\"text-sm font-medium text-on-surface\">Live Speech-to-Text Transcript (Editable)</label> <span class=\"text-[11px] font-semibold text-secondary flex items-center gap-1\"><span class=\"material-symbols-outlined text-[14px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">check_circle</span> <span>Transcript used for grading</span></span></div><textarea id=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var90 string
-				templ_7745c5c3_Var90, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
+				templ_7745c5c3_Var90, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("audio_transcript_%s", q.ID)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 999, Col: 40}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1015, Col: 57}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var90)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 124, "\" rows=\"4\" placeholder=\"Click Start Recording to explain your reasoning aloud (live speech-to-text appears here), or type/edit your explanation directly...\" class=\"w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-4 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none resize-y\"></textarea></div><input type=\"hidden\" name=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 124, "\" name=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var91 string
-				templ_7745c5c3_Var91, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("audio_duration_%s", q.ID)).Resolve(ctx)
+				templ_7745c5c3_Var91, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("audio_transcript_%s", q.ID)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1007, Col: 56}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1016, Col: 59}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var91)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 125, "\" data-audio-duration=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 125, "\" data-answer-input=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var92 string
 				templ_7745c5c3_Var92, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1008, Col: 37}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1017, Col: 36}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var92)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 126, "\" value=\"0\"> <input type=\"hidden\" name=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 126, "\" data-audio-transcript=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var93 string
-				templ_7745c5c3_Var93, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("audio_mime_%s", q.ID)).Resolve(ctx)
+				templ_7745c5c3_Var93, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1013, Col: 52}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1018, Col: 40}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var93)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 127, "\" data-audio-mime=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 127, "\" rows=\"4\" placeholder=\"Click Start Recording to explain your reasoning aloud (live speech-to-text appears here), or type/edit your explanation directly...\" class=\"w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-4 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none resize-y\"></textarea></div><input type=\"hidden\" name=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var94 string
-				templ_7745c5c3_Var94, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
+				templ_7745c5c3_Var94, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("audio_duration_%s", q.ID)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1014, Col: 33}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1026, Col: 56}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var94)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 128, "\" value=\"\"></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 128, "\" data-audio-duration=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var95 string
+				templ_7745c5c3_Var95, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1027, Col: 37}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var95)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 129, "\" value=\"0\"> <input type=\"hidden\" name=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var96 string
+				templ_7745c5c3_Var96, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("audio_mime_%s", q.ID)).Resolve(ctx)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1032, Col: 52}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var96)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 130, "\" data-audio-mime=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var97 string
+				templ_7745c5c3_Var97, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q.ID).Resolve(ctx)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1033, Col: 33}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var97)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 131, "\" value=\"\"></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 129, "</article>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 132, "</article>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 130, "</form></div></div></main><!-- Pinned Full-Screen Bottom 64px Stepper Footer (never occludes workspace) --><footer id=\"exam-stepper-bar\" class=\"shrink-0 bg-surface-container-lowest border-t border-outline-variant z-30 h-16\"><div class=\"w-full max-w-[1600px] mx-auto px-6 h-full flex items-center justify-between\"><button type=\"button\" id=\"exam-prev-btn\" disabled class=\"flex items-center gap-1.5 px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-sm font-medium disabled:text-outline disabled:cursor-not-allowed disabled:opacity-60 transition-all duration-150\"><span class=\"material-symbols-outlined text-lg\" aria-hidden=\"true\">arrow_back</span> <span>Previous</span></button> <span id=\"exam-stepper-position\" class=\"font-mono text-[13px] text-on-surface-variant font-medium tabular-nums\">Question 1 of ")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var95 string
-		templ_7745c5c3_Var95, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(exam.Questions)))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1041, Col: 53}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var95))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 131, "</span> <button type=\"button\" id=\"exam-next-btn\" class=\"flex items-center gap-1.5 px-5 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-medium transition-all duration-150 active:scale-95 shadow-sm\"><span id=\"exam-next-btn-label\">Next Question</span> <span class=\"material-symbols-outlined text-lg\" aria-hidden=\"true\">arrow_forward</span></button></div></footer><!-- Full-Screen Exam Launch Overlay (prompts browser user-gesture fullscreen with live tracking notice) --><div id=\"exam-fullscreen-gate\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"exam-fullscreen-gate-title\" class=\"fixed inset-0 z-50 flex items-center justify-center bg-on-surface/55 backdrop-blur-xs p-4\"><div class=\"bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-lg w-full p-7 flex flex-col gap-5\"><div class=\"flex items-start gap-3.5\"><div class=\"w-11 h-11 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shrink-0 shadow-sm\"><span class=\"material-symbols-outlined text-2xl\" aria-hidden=\"true\">fullscreen</span></div><div><h2 id=\"exam-fullscreen-gate-title\" class=\"text-lg font-bold tracking-tight text-on-surface\">Full-Screen Tracked Assessment</h2><p class=\"mt-1 text-sm text-on-surface-variant leading-relaxed\">Your ")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var96 string
-		templ_7745c5c3_Var96, templ_7745c5c3_Err = templ.JoinStringErrs(exam.TargetLanguage)
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1071, Col: 32}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var96))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 132, " diagnostic exam runs in a distraction-free full-screen workspace. Athena tracks per-question timing, completion progress, and window focus.</p></div></div><div class=\"grid grid-cols-3 gap-2.5 text-center\"><div class=\"rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5\"><p class=\"text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant\">Questions</p><p class=\"mt-0.5 font-mono text-base font-bold tabular-nums text-on-surface\">")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var97 string
-		templ_7745c5c3_Var97, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(exam.Questions)))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1078, Col: 117}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var97))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 133, "</p></div><div class=\"rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5\"><p class=\"text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant\">Time Limit</p><p class=\"mt-0.5 font-mono text-base font-bold tabular-nums text-primary\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 133, "</form></div></div></main><!-- Pinned Full-Screen Bottom 64px Stepper Footer (never occludes workspace) --><footer id=\"exam-stepper-bar\" class=\"shrink-0 bg-surface-container-lowest border-t border-outline-variant z-30 h-16\"><div class=\"w-full max-w-[1600px] mx-auto px-6 h-full flex items-center justify-between\"><button type=\"button\" id=\"exam-prev-btn\" disabled class=\"flex items-center gap-1.5 px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-sm font-medium disabled:text-outline disabled:cursor-not-allowed disabled:opacity-60 transition-all duration-150\"><span class=\"material-symbols-outlined text-lg\" aria-hidden=\"true\">arrow_back</span> <span>Previous</span></button> <span id=\"exam-stepper-position\" class=\"font-mono text-[13px] text-on-surface-variant font-medium tabular-nums\">Question 1 of ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var98 string
-		templ_7745c5c3_Var98, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(durationMins))
+		templ_7745c5c3_Var98, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(exam.Questions)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1082, Col: 107}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1060, Col: 53}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var98))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 134, " min</p></div><div class=\"rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5\"><p class=\"text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant\">Tracking</p><p class=\"mt-0.5 font-mono text-xs font-semibold text-secondary\">Active</p></div></div><div class=\"flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-1\"><button type=\"button\" id=\"exam-gate-skip-btn\" class=\"px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface-variant text-xs font-medium transition-colors\">Continue in Window</button> <button type=\"button\" id=\"exam-gate-enter-btn\" class=\"inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold shadow-sm transition-all active:scale-95\"><span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">fullscreen</span> <span>Enter Full-Screen &amp; Begin Exam</span></button></div></div></div><!-- Guarded Submit Confirmation Modal --><div id=\"athena-submit-modal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"athena-submit-modal-title\" class=\"hidden fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 backdrop-blur-[2px] p-4\"><div class=\"bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl max-w-md w-full p-6 flex flex-col gap-4\"><div class=\"flex items-center gap-3\"><div class=\"w-10 h-10 rounded-full bg-surface-container-low text-primary flex items-center justify-center shrink-0\"><span class=\"material-symbols-outlined\" aria-hidden=\"true\">task_alt</span></div><div><h3 id=\"athena-submit-modal-title\" class=\"text-base font-semibold text-on-surface\">Submit Exam for AI Evaluation</h3><p class=\"text-[13px] text-on-surface-variant\">Review your progress before finishing your ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 134, "</span> <button type=\"button\" id=\"exam-next-btn\" class=\"flex items-center gap-1.5 px-5 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-medium transition-all duration-150 active:scale-95 shadow-sm\"><span id=\"exam-next-btn-label\">Next Question</span> <span class=\"material-symbols-outlined text-lg\" aria-hidden=\"true\">arrow_forward</span></button></div></footer><!-- Full-Screen Exam Launch Overlay (prompts browser user-gesture fullscreen with live tracking notice) --><div id=\"exam-fullscreen-gate\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"exam-fullscreen-gate-title\" class=\"fixed inset-0 z-50 flex items-center justify-center bg-on-surface/55 backdrop-blur-xs p-4\"><div class=\"bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-lg w-full p-7 flex flex-col gap-5\"><div class=\"flex items-start gap-3.5\"><div class=\"w-11 h-11 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shrink-0 shadow-sm\"><span class=\"material-symbols-outlined text-2xl\" aria-hidden=\"true\">fullscreen</span></div><div><h2 id=\"exam-fullscreen-gate-title\" class=\"text-lg font-bold tracking-tight text-on-surface\">Full-Screen Tracked Assessment</h2><p class=\"mt-1 text-sm text-on-surface-variant leading-relaxed\">Your ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var99 string
 		templ_7745c5c3_Var99, templ_7745c5c3_Err = templ.JoinStringErrs(exam.TargetLanguage)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1126, Col: 70}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1090, Col: 32}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var99))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 135, " Readiness Assessment.</p></div></div><div class=\"grid grid-cols-3 gap-2.5 text-center\"><div class=\"rounded-lg border border-secondary/30 bg-secondary-container/25 px-3 py-2.5\"><p class=\"text-[11px] font-semibold uppercase tracking-wider text-secondary\">Answered</p><p id=\"modal-answered-count\" class=\"mt-0.5 font-mono text-lg font-bold tabular-nums text-secondary\">0</p></div><div class=\"rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5\"><p class=\"text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant\">Unanswered</p><p id=\"modal-unanswered-count\" class=\"mt-0.5 font-mono text-lg font-bold tabular-nums text-on-surface\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 135, " diagnostic exam runs in a distraction-free full-screen workspace. Athena tracks per-question timing, completion progress, and window focus.</p></div></div><div class=\"grid grid-cols-3 gap-2.5 text-center\"><div class=\"rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5\"><p class=\"text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant\">Questions</p><p class=\"mt-0.5 font-mono text-base font-bold tabular-nums text-on-surface\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var100 string
 		templ_7745c5c3_Var100, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(exam.Questions)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1137, Col: 143}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1097, Col: 117}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var100))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 136, "</p></div><div class=\"rounded-lg border border-tertiary/30 bg-tertiary-fixed/40 px-3 py-2.5\"><p class=\"text-[11px] font-semibold uppercase tracking-wider text-tertiary\">Flagged</p><p id=\"modal-flagged-count\" class=\"mt-0.5 font-mono text-lg font-bold tabular-nums text-tertiary\">0</p></div></div><div class=\"grid grid-cols-3 gap-2 rounded-lg border border-outline-variant bg-surface-container-low/60 px-3 py-2 text-center\"><div><p class=\"text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant\">Elapsed</p><p id=\"modal-elapsed-time\" class=\"font-mono text-xs font-semibold tabular-nums text-on-surface\">00:00</p></div><div><p class=\"text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant\">Focus Switches</p><p id=\"modal-focus-switches\" class=\"font-mono text-xs font-semibold tabular-nums text-on-surface\">0</p></div><div><p class=\"text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant\">FS Exits</p><p id=\"modal-fs-exits\" class=\"font-mono text-xs font-semibold tabular-nums text-on-surface\">0</p></div></div><div id=\"modal-warning-banner\" class=\"hidden flex items-start gap-2 rounded-lg border border-tertiary-fixed-dim bg-tertiary-fixed/50 px-3.5 py-2.5 text-xs leading-relaxed text-on-tertiary-fixed\"><span class=\"material-symbols-outlined text-[18px] text-tertiary shrink-0 mt-0.5\" aria-hidden=\"true\">warning</span><div><p class=\"font-semibold text-tertiary\">Before you submit</p><p id=\"modal-warning-text\" class=\"mt-0.5 text-on-tertiary-fixed-variant\"></p></div></div><div class=\"flex items-center justify-end gap-3 pt-2\"><button type=\"button\" id=\"modal-cancel-btn\" class=\"px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-sm font-medium transition-colors\">Continue Exam</button> <button type=\"submit\" form=\"athena-exam-form\" id=\"modal-confirm-submit-btn\" class=\"px-4 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-medium transition-colors\">Confirm Submit</button></div></div></div><!-- Grading Progress Overlay --><div id=\"athena-grading-overlay\" role=\"status\" aria-live=\"polite\" class=\"hidden fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 backdrop-blur-[2px] px-4\"><div class=\"w-full max-w-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-6 text-center shadow-xl space-y-3\"><div class=\"mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary-container text-on-primary shadow-sm\"><span class=\"material-symbols-outlined text-[24px] animate-pulse\" aria-hidden=\"true\">auto_awesome</span></div><p class=\"text-base font-bold tracking-tight text-on-surface\">Athena is grading your responses...</p><p class=\"text-xs leading-relaxed text-on-surface-variant\">Evaluating concept mastery across your answers and preparing your readiness report.</p></div></div><script>\n\t\t(function () {\n\t\t\tfunction formatMMSS(secs) {\n\t\t\t\tvar safe = Math.max(0, Math.floor(secs));\n\t\t\t\tvar m = Math.floor(safe / 60);\n\t\t\t\tvar s = safe % 60;\n\t\t\t\treturn String(m).padStart(2, \"0\") + \":\" + String(s).padStart(2, \"0\");\n\t\t\t}\n\n\t\t\tfunction escSel(v) {\n\t\t\t\treturn (window.CSS && CSS.escape) ? CSS.escape(v) : String(v).replace(/[\"\\\\]/g, \"\\\\$&\");\n\t\t\t}\n\n\t\t\tvar recorderCleanups = [];\n\t\t\tfunction cleanupAllRecorders() {\n\t\t\t\trecorderCleanups.forEach(function (fn) {\n\t\t\t\t\ttry { fn(); } catch (_) {}\n\t\t\t\t});\n\t\t\t}\n\t\t\twindow.addEventListener(\"pagehide\", cleanupAllRecorders);\n\t\t\tdocument.addEventListener(\"htmx:beforeSwap\", cleanupAllRecorders);\n\n\t\t\tvar examForm = document.getElementById(\"athena-exam-form\");\n\t\t\tvar gradingOverlay = document.getElementById(\"athena-grading-overlay\");\n\t\t\tvar submitModal = document.getElementById(\"athena-submit-modal\");\n\t\t\tvar formSubmitting = false;\n\n\t\t\tif (examForm) {\n\t\t\t\texamForm.addEventListener(\"submit\", function (ev) {\n\t\t\t\t\tif (formSubmitting) {\n\t\t\t\t\t\tev.preventDefault();\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tformSubmitting = true;\n\t\t\t\t\tcleanupAllRecorders();\n\t\t\t\t\tif (submitModal) {\n\t\t\t\t\t\tsubmitModal.classList.add(\"hidden\");\n\t\t\t\t\t}\n\t\t\t\t\tif (gradingOverlay) {\n\t\t\t\t\t\tgradingOverlay.classList.remove(\"hidden\");\n\t\t\t\t\t}\n\t\t\t\t\tvar submitBtns = Array.prototype.slice.call(examForm.querySelectorAll('button[type=\"submit\"]'))\n\t\t\t\t\t\t.concat(Array.prototype.slice.call(document.querySelectorAll('button[type=\"submit\"][form=\"athena-exam-form\"]')));\n\t\t\t\t\tsubmitBtns.forEach(function (btn) {\n\t\t\t\t\t\tbtn.disabled = true;\n\t\t\t\t\t\tbtn.textContent = \"Grading Exam...\";\n\t\t\t\t\t});\n\t\t\t\t});\n\t\t\t}\n\n\t\t\t// 1. Countdown Timer (Date.now() deadline with pause/resume drift compensation)\n\t\t\tvar timerEl = document.getElementById(\"exam-countdown-timer\");\n\t\t\tvar timerPill = document.getElementById(\"exam-timer-pill\");\n\t\t\tvar timerToggle = document.getElementById(\"exam-timer-toggle\");\n\t\t\tvar timerToggleIcon = document.getElementById(\"exam-timer-toggle-icon\");\n\t\t\tvar timerToggleLabel = document.getElementById(\"exam-timer-toggle-label\");\n\t\t\tif (timerEl && timerPill && timerToggle) {\n\t\t\t\tvar remaining = parseInt(timerEl.getAttribute(\"data-duration-secs\") || \"3600\", 10);\n\t\t\t\tif (isNaN(remaining) || remaining <= 0) remaining = 3600;\n\t\t\t\tvar paused = false;\n\t\t\t\tvar deadlineMs = Date.now() + remaining * 1000;\n\t\t\t\tvar pausedAtMs = 0;\n\n\t\t\t\tfunction applyTimerTone() {\n\t\t\t\t\ttimerPill.classList.remove(\n\t\t\t\t\t\t\"border-outline-variant\", \"bg-surface-container-low\", \"text-on-surface\",\n\t\t\t\t\t\t\"border-tertiary-fixed-dim\", \"bg-tertiary-fixed/60\", \"text-tertiary\",\n\t\t\t\t\t\t\"border-error/40\", \"bg-error-container\", \"text-on-error-container\"\n\t\t\t\t\t);\n\t\t\t\t\tif (remaining < 5 * 60) {\n\t\t\t\t\t\ttimerPill.classList.add(\"border-error/40\", \"bg-error-container\", \"text-on-error-container\");\n\t\t\t\t\t} else if (remaining < 15 * 60) {\n\t\t\t\t\t\ttimerPill.classList.add(\"border-tertiary-fixed-dim\", \"bg-tertiary-fixed/60\", \"text-tertiary\");\n\t\t\t\t\t} else {\n\t\t\t\t\t\ttimerPill.classList.add(\"border-outline-variant\", \"bg-surface-container-low\", \"text-on-surface\");\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\tfunction renderTimer() {\n\t\t\t\t\ttimerEl.textContent = formatMMSS(remaining);\n\t\t\t\t\tapplyTimerTone();\n\t\t\t\t}\n\n\t\t\t\trenderTimer();\n\t\t\t\tvar countdownId = setInterval(function () {\n\t\t\t\t\tif (paused) return;\n\t\t\t\t\tremaining = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));\n\t\t\t\t\trenderTimer();\n\t\t\t\t\tif (remaining <= 0) {\n\t\t\t\t\t\tclearInterval(countdownId);\n\t\t\t\t\t\tif (timerToggleLabel) {\n\t\t\t\t\t\t\ttimerToggleLabel.textContent = \"Time Up\";\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\ttimerToggle.textContent = \"Time Up\";\n\t\t\t\t\t\t}\n\t\t\t\t\t\tif (timerToggleIcon) timerToggleIcon.textContent = \"warning\";\n\t\t\t\t\t\ttimerToggle.disabled = true;\n\t\t\t\t\t\tvar timedOutInput = document.getElementById(\"exam-timed-out-input\");\n\t\t\t\t\t\tif (timedOutInput) timedOutInput.value = \"true\";\n\t\t\t\t\t\tif (examForm && !formSubmitting) {\n\t\t\t\t\t\t\tif (typeof examForm.requestSubmit === \"function\") {\n\t\t\t\t\t\t\t\texamForm.requestSubmit();\n\t\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\t\texamForm.submit();\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}, 1000);\n\n\t\t\t\ttimerToggle.addEventListener(\"click\", function () {\n\t\t\t\t\tif (!paused) {\n\t\t\t\t\t\tremaining = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));\n\t\t\t\t\t\tpausedAtMs = Date.now();\n\t\t\t\t\t\tpaused = true;\n\t\t\t\t\t\trenderTimer();\n\t\t\t\t\t} else {\n\t\t\t\t\t\tdeadlineMs += Date.now() - pausedAtMs;\n\t\t\t\t\t\tpausedAtMs = 0;\n\t\t\t\t\t\tpaused = false;\n\t\t\t\t\t}\n\t\t\t\t\tif (timerToggleLabel) {\n\t\t\t\t\t\ttimerToggleLabel.textContent = paused ? \"Resume\" : \"Pause\";\n\t\t\t\t\t} else {\n\t\t\t\t\t\ttimerToggle.textContent = paused ? \"Resume\" : \"Pause\";\n\t\t\t\t\t}\n\t\t\t\t\tif (timerToggleIcon) {\n\t\t\t\t\t\ttimerToggleIcon.textContent = paused ? \"play_circle\" : \"pause_circle\";\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t}\n\n\t\t\t// 2. Single-Question Focus Runner, Navigator Tiles, Progress Bar & Stepper\n\t\t\tvar answeredCountEl = document.getElementById(\"exam-answered-count\");\n\t\t\tvar progressFillEl = document.getElementById(\"exam-progress-fill\");\n\t\t\tvar prevBtn = document.getElementById(\"exam-prev-btn\");\n\t\t\tvar nextBtn = document.getElementById(\"exam-next-btn\");\n\t\t\tvar nextBtnLabel = document.getElementById(\"exam-next-btn-label\");\n\t\t\tvar stepperPosEl = document.getElementById(\"exam-stepper-position\");\n\t\t\tvar cards = Array.prototype.slice.call(document.querySelectorAll(\"[data-question-card]\"));\n\t\t\tvar activeIndex = 0;\n\t\t\tvar flagged = {};\n\n\t\t\tfunction isQuestionAnswered(card) {\n\t\t\t\tvar qid = card.getAttribute(\"data-question-card\");\n\t\t\t\tvar qType = card.getAttribute(\"data-question-type\");\n\t\t\t\tif (qType === \"multiple_choice\") {\n\t\t\t\t\treturn card.querySelectorAll('input[data-answer-input=\"' + escSel(qid) + '\"]:checked').length > 0;\n\t\t\t\t}\n\t\t\t\tvar field = card.querySelector('textarea[data-answer-input=\"' + escSel(qid) + '\"]');\n\t\t\t\tif (!field) return false;\n\t\t\t\tvar val = field.value.trim();\n\t\t\t\tif (val === \"\") return false;\n\t\t\t\tif (qType === \"coding\") {\n\t\t\t\t\tvar starter = (field.getAttribute(\"data-starter-code\") || \"\").trim();\n\t\t\t\t\tif (starter !== \"\" && val === starter) return false;\n\t\t\t\t}\n\t\t\t\treturn true;\n\t\t\t}\n\n\t\t\tfunction computeCounts() {\n\t\t\t\tvar answered = 0;\n\t\t\t\tvar flaggedCount = 0;\n\t\t\t\tcards.forEach(function (card) {\n\t\t\t\t\tvar qid = card.getAttribute(\"data-question-card\");\n\t\t\t\t\tif (isQuestionAnswered(card)) answered++;\n\t\t\t\t\tif (flagged[qid]) flaggedCount++;\n\t\t\t\t});\n\t\t\t\treturn {\n\t\t\t\t\ttotal: cards.length,\n\t\t\t\t\tanswered: answered,\n\t\t\t\t\tunanswered: Math.max(0, cards.length - answered),\n\t\t\t\t\tflagged: flaggedCount\n\t\t\t\t};\n\t\t\t}\n\n\t\t\tfunction syncFlagButton(qid) {\n\t\t\t\tvar isFlagged = !!flagged[qid];\n\t\t\t\tvar safeQid = escSel(qid);\n\t\t\t\tvar cardBtn = document.querySelector('[data-flag-btn=\"' + safeQid + '\"]');\n\t\t\t\tif (!cardBtn) return;\n\t\t\t\tcardBtn.setAttribute(\"aria-pressed\", isFlagged ? \"true\" : \"false\");\n\t\t\t\tvar txt = cardBtn.querySelector('[data-flag-text=\"' + safeQid + '\"]');\n\t\t\t\tvar icon = cardBtn.querySelector('[data-flag-icon=\"' + safeQid + '\"]');\n\t\t\t\tif (txt) {\n\t\t\t\t\ttxt.textContent = isFlagged ? \"Flagged for Review\" : \"Flag for Review\";\n\t\t\t\t}\n\t\t\t\tif (icon) {\n\t\t\t\t\ticon.style.fontVariationSettings = isFlagged ? \"'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20\" : \"'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20\";\n\t\t\t\t}\n\t\t\t\tcardBtn.classList.toggle(\"border-tertiary/50\", isFlagged);\n\t\t\t\tcardBtn.classList.toggle(\"bg-tertiary-fixed/40\", isFlagged);\n\t\t\t\tcardBtn.classList.toggle(\"text-tertiary\", isFlagged);\n\t\t\t\tcardBtn.classList.toggle(\"border-outline-variant\", !isFlagged);\n\t\t\t\tcardBtn.classList.toggle(\"bg-surface-container-lowest\", !isFlagged);\n\t\t\t\tcardBtn.classList.toggle(\"text-on-surface-variant\", !isFlagged);\n\t\t\t}\n\n\t\t\tfunction toggleFlag(qid) {\n\t\t\t\tif (!qid) return;\n\t\t\t\tflagged[qid] = !flagged[qid];\n\t\t\t\tsyncFlagButton(qid);\n\t\t\t\tupdateNavigator();\n\t\t\t}\n\n\t\t\tfunction updateNavigator() {\n\t\t\t\tvar counts = computeCounts();\n\t\t\t\tcards.forEach(function (card, idx) {\n\t\t\t\t\tvar qid = card.getAttribute(\"data-question-card\");\n\t\t\t\t\tvar safeQid = escSel(qid);\n\t\t\t\t\tvar answered = isQuestionAnswered(card);\n\t\t\t\t\tvar pill = document.querySelector('[data-nav-qid=\"' + safeQid + '\"]');\n\t\t\t\t\tif (!pill) return;\n\t\t\t\t\tvar flagDot = pill.querySelector('[data-nav-flag-dot=\"' + safeQid + '\"]');\n\t\t\t\t\tif (flagDot) {\n\t\t\t\t\t\tflagDot.classList.toggle(\"hidden\", !flagged[qid] || idx === activeIndex);\n\t\t\t\t\t}\n\t\t\t\t\tpill.classList.remove(\n\t\t\t\t\t\t\"bg-surface-container-lowest\", \"border-outline-variant\", \"text-on-surface-variant\",\n\t\t\t\t\t\t\"bg-secondary-container/25\", \"border-secondary/40\", \"text-secondary\",\n\t\t\t\t\t\t\"bg-tertiary-fixed/40\", \"border-tertiary/40\", \"text-tertiary\",\n\t\t\t\t\t\t\"bg-primary-container\", \"border-primary-container\", \"text-on-primary\",\n\t\t\t\t\t\t\"ring-2\", \"ring-primary-container\", \"ring-offset-2\", \"ring-offset-surface-container-lowest\", \"shadow-sm\"\n\t\t\t\t\t);\n\t\t\t\t\tif (idx === activeIndex) {\n\t\t\t\t\t\tpill.classList.add(\n\t\t\t\t\t\t\t\"bg-primary-container\", \"border-primary-container\", \"text-on-primary\",\n\t\t\t\t\t\t\t\"ring-2\", \"ring-primary-container\", \"ring-offset-2\", \"ring-offset-surface-container-lowest\", \"shadow-sm\"\n\t\t\t\t\t\t);\n\t\t\t\t\t\tpill.setAttribute(\"aria-current\", \"step\");\n\t\t\t\t\t} else {\n\t\t\t\t\t\tpill.removeAttribute(\"aria-current\");\n\t\t\t\t\t\tif (flagged[qid]) {\n\t\t\t\t\t\t\tpill.classList.add(\"bg-tertiary-fixed/40\", \"border-tertiary/40\", \"text-tertiary\");\n\t\t\t\t\t\t} else if (answered) {\n\t\t\t\t\t\t\tpill.classList.add(\"bg-secondary-container/25\", \"border-secondary/40\", \"text-secondary\");\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\tpill.classList.add(\"bg-surface-container-lowest\", \"border-outline-variant\", \"text-on-surface-variant\");\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t\tif (answeredCountEl) {\n\t\t\t\t\tansweredCountEl.textContent = String(counts.answered);\n\t\t\t\t}\n\t\t\t\tif (progressFillEl) {\n\t\t\t\t\tvar pct = counts.total > 0 ? Math.round((counts.answered / counts.total) * 100) : 0;\n\t\t\t\t\tprogressFillEl.style.width = pct + \"%\";\n\t\t\t\t}\n\t\t\t}\n\n\t\t\tfunction showQuestion(index) {\n\t\t\t\tif (cards.length === 0) return;\n\t\t\t\tactiveIndex = Math.max(0, Math.min(index, cards.length - 1));\n\t\t\t\tcards.forEach(function (card, idx) {\n\t\t\t\t\tif (idx === activeIndex) {\n\t\t\t\t\t\tcard.classList.remove(\"hidden\");\n\t\t\t\t\t} else {\n\t\t\t\t\t\tcard.classList.add(\"hidden\");\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t\tif (stepperPosEl) {\n\t\t\t\t\tstepperPosEl.textContent = \"Question \" + String(activeIndex + 1) + \" of \" + String(cards.length);\n\t\t\t\t}\n\t\t\t\tif (prevBtn) {\n\t\t\t\t\tprevBtn.disabled = activeIndex === 0;\n\t\t\t\t}\n\t\t\t\tif (nextBtnLabel) {\n\t\t\t\t\tif (activeIndex === cards.length - 1) {\n\t\t\t\t\t\tnextBtnLabel.textContent = \"Review & Submit\";\n\t\t\t\t\t} else {\n\t\t\t\t\t\tnextBtnLabel.textContent = \"Next Question\";\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tvar activeQid = cards[activeIndex].getAttribute(\"data-question-card\");\n\t\t\t\tsyncFlagButton(activeQid);\n\t\t\t\tupdateNavigator();\n\t\t\t\twindow.scrollTo({ top: 0, behavior: \"smooth\" });\n\t\t\t}\n\n\t\t\t// 3. Guarded Submit Confirmation Modal\n\t\t\tvar modalAnsweredEl = document.getElementById(\"modal-answered-count\");\n\t\t\tvar modalUnansweredEl = document.getElementById(\"modal-unanswered-count\");\n\t\t\tvar modalFlaggedEl = document.getElementById(\"modal-flagged-count\");\n\t\t\tvar modalWarningBanner = document.getElementById(\"modal-warning-banner\");\n\t\t\tvar modalWarningText = document.getElementById(\"modal-warning-text\");\n\t\t\tvar modalCancelBtn = document.getElementById(\"modal-cancel-btn\");\n\n\t\t\tfunction openSubmitModal() {\n\t\t\t\tif (!submitModal || formSubmitting) return;\n\t\t\t\tvar counts = computeCounts();\n\t\t\t\tif (modalAnsweredEl) modalAnsweredEl.textContent = String(counts.answered);\n\t\t\t\tif (modalUnansweredEl) modalUnansweredEl.textContent = String(counts.unanswered);\n\t\t\t\tif (modalFlaggedEl) modalFlaggedEl.textContent = String(counts.flagged);\n\t\t\t\tif (modalWarningBanner && modalWarningText) {\n\t\t\t\t\tvar parts = [];\n\t\t\t\t\tif (counts.unanswered > 0) {\n\t\t\t\t\t\tparts.push(String(counts.unanswered) + \" unanswered \" + (counts.unanswered === 1 ? \"question\" : \"questions\"));\n\t\t\t\t\t}\n\t\t\t\t\tif (counts.flagged > 0) {\n\t\t\t\t\t\tparts.push(String(counts.flagged) + \" flagged for review\");\n\t\t\t\t\t}\n\t\t\t\t\tif (parts.length > 0) {\n\t\t\t\t\t\tmodalWarningText.textContent = \"You still have \" + parts.join(\" and \") + \". You can go back to complete them or submit now.\";\n\t\t\t\t\t\tmodalWarningBanner.classList.remove(\"hidden\");\n\t\t\t\t\t} else {\n\t\t\t\t\t\tmodalWarningBanner.classList.add(\"hidden\");\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tsubmitModal.classList.remove(\"hidden\");\n\t\t\t}\n\n\t\t\tfunction closeSubmitModal() {\n\t\t\t\tif (!submitModal || formSubmitting) return;\n\t\t\t\tsubmitModal.classList.add(\"hidden\");\n\t\t\t}\n\n\t\t\tdocument.querySelectorAll('[data-open-submit-modal=\"true\"]').forEach(function (btn) {\n\t\t\t\tbtn.addEventListener(\"click\", openSubmitModal);\n\t\t\t});\n\t\t\tif (modalCancelBtn) {\n\t\t\t\tmodalCancelBtn.addEventListener(\"click\", closeSubmitModal);\n\t\t\t}\n\t\t\tif (submitModal) {\n\t\t\t\tsubmitModal.addEventListener(\"click\", function (ev) {\n\t\t\t\t\tif (ev.target === submitModal) closeSubmitModal();\n\t\t\t\t});\n\t\t\t}\n\t\t\tdocument.addEventListener(\"keydown\", function (ev) {\n\t\t\t\tif (ev.key === \"Escape\" && submitModal && !submitModal.classList.contains(\"hidden\")) {\n\t\t\t\t\tcloseSubmitModal();\n\t\t\t\t}\n\t\t\t});\n\n\t\t\tdocument.querySelectorAll(\"[data-answer-input]\").forEach(function (el) {\n\t\t\t\tel.addEventListener(\"input\", updateNavigator);\n\t\t\t\tel.addEventListener(\"change\", updateNavigator);\n\t\t\t});\n\n\t\t\tdocument.querySelectorAll(\"[data-flag-btn]\").forEach(function (btn) {\n\t\t\t\tbtn.addEventListener(\"click\", function () {\n\t\t\t\t\ttoggleFlag(btn.getAttribute(\"data-flag-btn\"));\n\t\t\t\t});\n\t\t\t});\n\n\t\t\tdocument.querySelectorAll(\"[data-nav-btn]\").forEach(function (btn) {\n\t\t\t\tbtn.addEventListener(\"click\", function () {\n\t\t\t\t\tvar idx = parseInt(btn.getAttribute(\"data-nav-btn\") || \"0\", 10);\n\t\t\t\t\tif (!isNaN(idx)) showQuestion(idx);\n\t\t\t\t});\n\t\t\t});\n\n\t\t\tif (prevBtn) {\n\t\t\t\tprevBtn.addEventListener(\"click\", function () {\n\t\t\t\t\tif (activeIndex > 0) showQuestion(activeIndex - 1);\n\t\t\t\t});\n\t\t\t}\n\n\t\t\tif (nextBtn) {\n\t\t\t\tnextBtn.addEventListener(\"click\", function () {\n\t\t\t\t\tif (activeIndex < cards.length - 1) {\n\t\t\t\t\t\tshowQuestion(activeIndex + 1);\n\t\t\t\t\t} else {\n\t\t\t\t\t\topenSubmitModal();\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t}\n\n\t\t\tif (cards.length > 0) {\n\t\t\t\tshowQuestion(0);\n\t\t\t} else {\n\t\t\t\tupdateNavigator();\n\t\t\t}\n\n\t\t\t// 4. Tab-Key 2-Space Indentation, Line-Number Gutter Sync & Starter Reset for Coding Editors\n\t\t\tfunction syncGutter(ta) {\n\t\t\t\tvar qid = ta.getAttribute(\"data-answer-input\");\n\t\t\t\tif (!qid) return;\n\t\t\t\tvar gutter = document.querySelector('[data-code-gutter=\"' + escSel(qid) + '\"]');\n\t\t\t\tif (!gutter) return;\n\t\t\t\tvar lines = Math.max(18, (ta.value.match(/\\n/g) || []).length + 1);\n\t\t\t\tvar nums = [];\n\t\t\t\tfor (var i = 1; i <= lines; i++) {\n\t\t\t\t\tnums.push(String(i));\n\t\t\t\t}\n\t\t\t\tgutter.textContent = nums.join(\"\\n\");\n\t\t\t\tgutter.scrollTop = ta.scrollTop;\n\t\t\t}\n\n\t\t\tdocument.querySelectorAll('[data-code-editor=\"true\"]').forEach(function (ta) {\n\t\t\t\tsyncGutter(ta);\n\t\t\t\tta.addEventListener(\"input\", function () { syncGutter(ta); });\n\t\t\t\tta.addEventListener(\"scroll\", function () {\n\t\t\t\t\tvar qid = ta.getAttribute(\"data-answer-input\");\n\t\t\t\t\tif (!qid) return;\n\t\t\t\t\tvar gutter = document.querySelector('[data-code-gutter=\"' + escSel(qid) + '\"]');\n\t\t\t\t\tif (gutter) gutter.scrollTop = ta.scrollTop;\n\t\t\t\t});\n\t\t\t\tta.addEventListener(\"keydown\", function (ev) {\n\t\t\t\t\tif (ev.key !== \"Tab\") return;\n\t\t\t\t\tev.preventDefault();\n\t\t\t\t\tvar start = ta.selectionStart;\n\t\t\t\t\tvar end = ta.selectionEnd;\n\t\t\t\t\tta.value = ta.value.substring(0, start) + \"  \" + ta.value.substring(end);\n\t\t\t\t\tta.selectionStart = ta.selectionEnd = start + 2;\n\t\t\t\t\tta.dispatchEvent(new Event(\"input\", { bubbles: true }));\n\t\t\t\t});\n\t\t\t});\n\n\t\t\tdocument.querySelectorAll(\"[data-code-reset]\").forEach(function (btn) {\n\t\t\t\tbtn.addEventListener(\"click\", function () {\n\t\t\t\t\tvar qid = btn.getAttribute(\"data-code-reset\");\n\t\t\t\t\tvar ta = document.getElementById(\"code_\" + qid);\n\t\t\t\t\tif (!ta) return;\n\t\t\t\t\tta.value = ta.getAttribute(\"data-starter-code\") || \"\";\n\t\t\t\t\tta.dispatchEvent(new Event(\"input\", { bubbles: true }));\n\t\t\t\t\tta.focus();\n\t\t\t\t});\n\t\t\t});\n\n\t\t\t// 4b. Pre-Exam Microphone Permission Check Banner\n\t\t\tvar micBanner = document.getElementById(\"athena-mic-banner\");\n\t\t\tvar micPill = document.getElementById(\"athena-mic-status-pill\");\n\t\t\tvar micDetail = document.getElementById(\"athena-mic-status-detail\");\n\t\t\tvar micIconWrap = document.getElementById(\"athena-mic-icon-wrap\");\n\t\t\tvar micIcon = document.getElementById(\"athena-mic-icon\");\n\t\t\tvar micCheckBtn = document.getElementById(\"athena-mic-check-btn\");\n\t\t\tvar micCheckLabel = document.getElementById(\"athena-mic-check-label\");\n\t\t\tvar micSkipBtn = document.getElementById(\"athena-mic-skip-btn\");\n\t\t\tvar micDeviceSelect = document.getElementById(\"athena-mic-device-select\");\n\t\t\tvar micSttToggle = document.getElementById(\"athena-mic-stt-toggle\");\n\n\t\t\tfunction pickSupportedAudioMimeType() {\n\t\t\t\tif (typeof window.MediaRecorder === \"undefined\" || typeof MediaRecorder.isTypeSupported !== \"function\") {\n\t\t\t\t\treturn \"\";\n\t\t\t\t}\n\t\t\t\tvar candidates = [\n\t\t\t\t\t\"audio/webm;codecs=opus\",\n\t\t\t\t\t\"audio/webm\",\n\t\t\t\t\t\"audio/mp4;codecs=mp4a.40.2\",\n\t\t\t\t\t\"audio/mp4\",\n\t\t\t\t\t\"audio/ogg;codecs=opus\"\n\t\t\t\t];\n\t\t\t\tfor (var i = 0; i < candidates.length; i++) {\n\t\t\t\t\ttry {\n\t\t\t\t\t\tif (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];\n\t\t\t\t\t} catch (_) {}\n\t\t\t\t}\n\t\t\t\treturn \"\";\n\t\t\t}\n\n\t\t\tasync function populateMicDevices() {\n\t\t\t\tif (!micDeviceSelect || !navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== \"function\") {\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\ttry {\n\t\t\t\t\tvar devices = await navigator.mediaDevices.enumerateDevices();\n\t\t\t\t\tvar inputs = devices.filter(function (d) { return d.kind === \"audioinput\"; });\n\t\t\t\t\tif (inputs.length === 0) return;\n\t\t\t\t\tvar prev = micDeviceSelect.value;\n\t\t\t\t\tmicDeviceSelect.innerHTML = \"\";\n\t\t\t\t\tinputs.forEach(function (dev, idx) {\n\t\t\t\t\t\tvar opt = document.createElement(\"option\");\n\t\t\t\t\t\topt.value = dev.deviceId;\n\t\t\t\t\t\topt.textContent = dev.label || (\"Microphone \" + (idx + 1));\n\t\t\t\t\t\tmicDeviceSelect.appendChild(opt);\n\t\t\t\t\t});\n\t\t\t\t\tif (prev && inputs.some(function (d) { return d.deviceId === prev; })) {\n\t\t\t\t\t\tmicDeviceSelect.value = prev;\n\t\t\t\t\t}\n\t\t\t\t\tmicDeviceSelect.classList.remove(\"hidden\");\n\t\t\t\t} catch (_) {}\n\t\t\t}\n\n\t\t\tasync function openMicrophone() {\n\t\t\t\tvar selectedID = micDeviceSelect && !micDeviceSelect.classList.contains(\"hidden\") ? micDeviceSelect.value : \"\";\n\t\t\t\tvar audioConstraints = {\n\t\t\t\t\tchannelCount: { ideal: 1 },\n\t\t\t\t\techoCancellation: false,\n\t\t\t\t\tnoiseSuppression: true,\n\t\t\t\t\tautoGainControl: true\n\t\t\t\t};\n\t\t\t\tif (selectedID) {\n\t\t\t\t\taudioConstraints.deviceId = { exact: selectedID };\n\t\t\t\t}\n\t\t\t\ttry {\n\t\t\t\t\treturn await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });\n\t\t\t\t} catch (err) {\n\t\t\t\t\tif (err && (err.name === \"OverconstrainedError\" || err.name === \"ConstraintNotSatisfiedError\")) {\n\t\t\t\t\t\treturn navigator.mediaDevices.getUserMedia({ audio: true });\n\t\t\t\t\t}\n\t\t\t\t\tthrow err;\n\t\t\t\t}\n\t\t\t}\n\n\t\t\tfunction microphoneErrorMessage(err) {\n\t\t\t\tswitch (err.name) {\n\t\t\t\tcase \"NotAllowedError\":\n\t\t\t\t\tif (document.featurePolicy && !document.featurePolicy.allowsFeature(\"microphone\")) {\n\t\t\t\t\t\treturn \"This page's permissions policy blocks the microphone. If you're in a preview, open the exam directly in a browser tab.\";\n\t\t\t\t\t}\n\t\t\t\t\treturn \"Microphone access is blocked. Check this site's microphone permission and your system privacy settings. If you're in a preview, open the exam directly in a browser tab.\";\n\t\t\t\tcase \"NotFoundError\":\n\t\t\t\t\treturn \"No microphone was found. Connect or enable a microphone and retry.\";\n\t\t\t\tcase \"NotReadableError\":\n\t\t\t\tcase \"AbortError\":\n\t\t\t\t\treturn \"The microphone could not be opened. Check your input device and close other apps using it, then retry.\";\n\t\t\t\tdefault:\n\t\t\t\t\treturn \"The microphone could not be started. Check your microphone settings and retry.\";\n\t\t\t\t}\n\t\t\t}\n\n\t\t\tfunction setMicBannerState(state, detailMsg) {\n\t\t\t\tif (!micBanner || !micPill) return;\n\t\t\t\tif (state === \"granted\") {\n\t\t\t\t\tmicPill.textContent = \"Microphone Ready\";\n\t\t\t\t\tmicPill.className = \"inline-flex items-center rounded-full border border-secondary/30 bg-secondary-container px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container\";\n\t\t\t\t\tif (micIconWrap) micIconWrap.className = \"w-9 h-9 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 mt-0.5\";\n\t\t\t\t\tif (micIcon) micIcon.textContent = \"mic\";\n\t\t\t\t\tif (micDetail) micDetail.textContent = detailMsg || \"Microphone verified and ready. Click Start Recording when you reach an audio question.\";\n\t\t\t\t\tif (micCheckBtn) micCheckBtn.classList.add(\"hidden\");\n\t\t\t\t\tif (micSkipBtn) micSkipBtn.classList.add(\"hidden\");\n\t\t\t\t} else if (state === \"unavailable\") {\n\t\t\t\t\tmicPill.textContent = \"Microphone Unavailable\";\n\t\t\t\t\tmicPill.className = \"inline-flex items-center rounded-full border border-tertiary-fixed-dim bg-tertiary-fixed px-2.5 py-0.5 text-[11px] font-semibold text-on-tertiary-fixed\";\n\t\t\t\t\tif (micIconWrap) micIconWrap.className = \"w-9 h-9 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0 mt-0.5\";\n\t\t\t\t\tif (micIcon) micIcon.textContent = \"mic_off\";\n\t\t\t\t\tif (micDetail) micDetail.textContent = detailMsg || \"Microphone permission is blocked in your browser. Unlock it in the address bar or type your answers directly (graded identically).\";\n\t\t\t\t\tif (micCheckBtn) {\n\t\t\t\t\t\tmicCheckBtn.disabled = false;\n\t\t\t\t\t\tmicCheckBtn.classList.remove(\"hidden\");\n\t\t\t\t\t\tif (micCheckLabel) micCheckLabel.textContent = \"Retry Microphone\";\n\t\t\t\t\t}\n\t\t\t\t} else if (state === \"insecure\") {\n\t\t\t\t\tmicPill.textContent = \"HTTPS Required — Text Mode\";\n\t\t\t\t\tmicPill.className = \"inline-flex items-center rounded-full border border-tertiary-fixed-dim bg-tertiary-fixed px-2.5 py-0.5 text-[11px] font-semibold text-on-tertiary-fixed\";\n\t\t\t\t\tif (micIconWrap) micIconWrap.className = \"w-9 h-9 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0 mt-0.5\";\n\t\t\t\t\tif (micIcon) micIcon.textContent = \"mic_off\";\n\t\t\t\t\tif (micDetail) micDetail.textContent = detailMsg || \"Browsers require HTTPS or localhost for microphone access. Type your spoken responses in the transcript box — they are graded identically.\";\n\t\t\t\t\tif (micCheckBtn) micCheckBtn.classList.add(\"hidden\");\n\t\t\t\t\tif (micSkipBtn) micSkipBtn.classList.add(\"hidden\");\n\t\t\t\t} else if (state === \"text_mode\") {\n\t\t\t\t\tmicPill.textContent = \"Text Mode Active\";\n\t\t\t\t\tmicPill.className = \"inline-flex items-center rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-0.5 text-[11px] font-semibold text-on-surface-variant\";\n\t\t\t\t\tif (micIconWrap) micIconWrap.className = \"w-9 h-9 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center shrink-0 mt-0.5\";\n\t\t\t\t\tif (micIcon) micIcon.textContent = \"keyboard\";\n\t\t\t\t\tif (micDetail) micDetail.textContent = detailMsg || \"You can type your explanations directly in the transcript box (graded identically), or enable your mic anytime.\";\n\t\t\t\t\tif (micSkipBtn) micSkipBtn.classList.add(\"hidden\");\n\t\t\t\t\tif (micCheckBtn && micCheckLabel) micCheckLabel.textContent = \"Enable Microphone\";\n\t\t\t\t} else {\n\t\t\t\t\tmicPill.textContent = \"Permission Needed\";\n\t\t\t\t\tmicPill.className = \"inline-flex items-center rounded-full border border-primary-fixed bg-primary-fixed/60 px-2.5 py-0.5 text-[11px] font-semibold text-on-primary-fixed-variant\";\n\t\t\t\t\tif (micIconWrap) micIconWrap.className = \"w-9 h-9 rounded-lg bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0 mt-0.5\";\n\t\t\t\t\tif (micIcon) micIcon.textContent = \"mic\";\n\t\t\t\t\tif (micDetail) micDetail.textContent = detailMsg || \"Grant microphone permission once before starting spoken questions, or switch to Text Mode (graded identically).\";\n\t\t\t\t\tif (micCheckBtn) {\n\t\t\t\t\t\tmicCheckBtn.disabled = false;\n\t\t\t\t\t\tmicCheckBtn.classList.remove(\"hidden\");\n\t\t\t\t\t}\n\t\t\t\t\tif (micCheckLabel) micCheckLabel.textContent = \"Allow & Test Microphone\";\n\t\t\t\t\tif (micSkipBtn) micSkipBtn.classList.remove(\"hidden\");\n\t\t\t\t}\n\t\t\t}\n\n\t\t\tif (micBanner) {\n\t\t\t\tif (!window.isSecureContext) {\n\t\t\t\t\tsetMicBannerState(\"insecure\");\n\t\t\t\t} else if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {\n\t\t\t\t\tsetMicBannerState(\"unavailable\", \"Microphone capture is unavailable in this browser. You can type your answer in the transcript box.\");\n\t\t\t\t\tif (micCheckBtn) micCheckBtn.classList.add(\"hidden\");\n\t\t\t\t} else {\n\t\t\t\t\tsetMicBannerState(\"prompt\");\n\t\t\t\t}\n\n\t\t\t\tif (micCheckBtn) {\n\t\t\t\t\tmicCheckBtn.addEventListener(\"click\", function () {\n\t\t\t\t\t\tmicCheckBtn.disabled = true;\n\t\t\t\t\t\tif (micCheckLabel) micCheckLabel.textContent = \"Testing Microphone...\";\n\t\t\t\t\t\topenMicrophone().then(function (stream) {\n\t\t\t\t\t\t\tstream.getTracks().forEach(function (track) { track.stop(); });\n\t\t\t\t\t\t\tpopulateMicDevices();\n\t\t\t\t\t\t\tsetMicBannerState(\"granted\");\n\t\t\t\t\t\t}).catch(function (err) {\n\t\t\t\t\t\t\tsetMicBannerState(\"unavailable\", microphoneErrorMessage(err));\n\t\t\t\t\t\t});\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tif (micSkipBtn) {\n\t\t\t\t\tmicSkipBtn.addEventListener(\"click\", function () {\n\t\t\t\t\t\tsetMicBannerState(\"text_mode\");\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t}\n\n\t\t\t// 5. Audio Response Recorders (MediaRecorder + SpeechRecognition fallback)\n\t\t\tvar SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;\n\t\t\tdocument.querySelectorAll(\"[data-audio-recorder]\").forEach(function (box) {\n\t\t\t\tvar qid = box.getAttribute(\"data-audio-recorder\");\n\t\t\t\tvar safeQid = escSel(qid);\n\t\t\t\tvar maxSecs = parseInt(box.getAttribute(\"data-max-secs\") || \"180\", 10);\n\t\t\t\tif (isNaN(maxSecs) || maxSecs <= 0) maxSecs = 180;\n\n\t\t\t\tvar startBtn = box.querySelector('[data-audio-start=\"' + safeQid + '\"]');\n\t\t\t\tvar stopBtn = box.querySelector('[data-audio-stop=\"' + safeQid + '\"]');\n\t\t\t\tvar resetBtn = box.querySelector('[data-audio-reset=\"' + safeQid + '\"]');\n\t\t\t\tvar timerLabel = box.querySelector('[data-audio-timer=\"' + safeQid + '\"]');\n\t\t\t\tvar statusBadge = box.querySelector('[data-audio-status=\"' + safeQid + '\"]');\n\t\t\t\tvar recDot = box.querySelector('[data-audio-dot=\"' + safeQid + '\"]');\n\t\t\t\tvar waveformEl = box.querySelector('[data-audio-waveform=\"' + safeQid + '\"]');\n\t\t\t\tvar noticeEl = box.querySelector('[data-audio-notice=\"' + safeQid + '\"]');\n\t\t\t\tvar noticeTextEl = box.querySelector('[data-audio-notice-text=\"' + safeQid + '\"]');\n\t\t\t\tvar playbackEl = box.querySelector('[data-audio-playback=\"' + safeQid + '\"]');\n\t\t\t\tvar transcriptEl = box.querySelector('[data-audio-transcript=\"' + safeQid + '\"]');\n\t\t\t\tvar durationEl = box.querySelector('[data-audio-duration=\"' + safeQid + '\"]');\n\t\t\t\tvar mimeInput = box.querySelector('[data-audio-mime=\"' + safeQid + '\"]');\n\n\t\t\t\tvar activeTake = null;\n\t\t\t\tvar recognition = null;\n\t\t\t\tvar elapsed = 0;\n\t\t\t\tvar tickId = null;\n\t\t\t\tvar objectURL = null;\n\n\t\t\t\tfunction showNotice(msg) {\n\t\t\t\t\tif (!noticeEl) return;\n\t\t\t\t\tif (noticeTextEl) {\n\t\t\t\t\t\tnoticeTextEl.textContent = msg;\n\t\t\t\t\t} else {\n\t\t\t\t\t\tnoticeEl.textContent = msg;\n\t\t\t\t\t}\n\t\t\t\t\tnoticeEl.classList.remove(\"hidden\");\n\t\t\t\t}\n\n\t\t\t\tfunction setRecordingVisual(active) {\n\t\t\t\t\tif (recDot) {\n\t\t\t\t\t\trecDot.classList.toggle(\"bg-error\", active);\n\t\t\t\t\t\trecDot.classList.toggle(\"animate-pulse\", active);\n\t\t\t\t\t\trecDot.classList.toggle(\"bg-outline-variant\", !active);\n\t\t\t\t\t}\n\t\t\t\t\tif (waveformEl) {\n\t\t\t\t\t\twaveformEl.classList.toggle(\"athena-wave-active\", active);\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\tfunction updateRecTimer() {\n\t\t\t\t\tif (timerLabel) {\n\t\t\t\t\t\ttimerLabel.textContent = formatMMSS(elapsed) + \" / \" + formatMMSS(maxSecs);\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\tfunction stopLevelMeter(take) {\n\t\t\t\t\tif (!take) return;\n\t\t\t\t\tif (take.meterRafId) {\n\t\t\t\t\t\tcancelAnimationFrame(take.meterRafId);\n\t\t\t\t\t\ttake.meterRafId = null;\n\t\t\t\t\t}\n\t\t\t\t\tif (take.audioCtx) {\n\t\t\t\t\t\ttry { take.audioCtx.close(); } catch (_) {}\n\t\t\t\t\t\ttake.audioCtx = null;\n\t\t\t\t\t}\n\t\t\t\t\tif (waveformEl) {\n\t\t\t\t\t\twaveformEl.querySelectorAll(\"span\").forEach(function (bar) {\n\t\t\t\t\t\t\tbar.style.height = \"\";\n\t\t\t\t\t\t});\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\tfunction startLevelMeter(take, stream) {\n\t\t\t\t\tvar AudioCtx = window.AudioContext || window.webkitAudioContext;\n\t\t\t\t\tif (!AudioCtx || !stream) return;\n\t\t\t\t\ttry {\n\t\t\t\t\t\tvar ctx = new AudioCtx();\n\t\t\t\t\t\tvar source = ctx.createMediaStreamSource(stream);\n\t\t\t\t\t\tvar analyser = ctx.createAnalyser();\n\t\t\t\t\t\tanalyser.fftSize = 512;\n\t\t\t\t\t\tsource.connect(analyser);\n\t\t\t\t\t\tvar buf = new Float32Array(analyser.fftSize);\n\t\t\t\t\t\tvar bars = waveformEl ? Array.prototype.slice.call(waveformEl.querySelectorAll(\"span\")) : [];\n\t\t\t\t\t\ttake.audioCtx = ctx;\n\t\t\t\t\t\ttake.peakRMS = 0;\n\t\t\t\t\t\ttake.silenceWarned = false;\n\t\t\t\t\t\tfunction sample() {\n\t\t\t\t\t\t\tif (activeTake !== take) return;\n\t\t\t\t\t\t\tanalyser.getFloatTimeDomainData(buf);\n\t\t\t\t\t\t\tvar sumSq = 0;\n\t\t\t\t\t\t\tfor (var i = 0; i < buf.length; i++) sumSq += buf[i] * buf[i];\n\t\t\t\t\t\t\tvar rms = Math.sqrt(sumSq / buf.length);\n\t\t\t\t\t\t\tif (rms > take.peakRMS) take.peakRMS = rms;\n\t\t\t\t\t\t\tvar norm = Math.min(1, rms * 10);\n\t\t\t\t\t\t\tfor (var b = 0; b < bars.length; b++) {\n\t\t\t\t\t\t\t\tvar wave = 0.45 + 0.55 * Math.sin(performance.now() / 120 + b * 0.9);\n\t\t\t\t\t\t\t\tvar px = Math.round(4 + norm * 16 * wave);\n\t\t\t\t\t\t\t\tbars[b].style.height = px + \"px\";\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (!take.silenceWarned && take.startedAt && (performance.now() - take.startedAt) > 2500 && take.peakRMS < 0.004) {\n\t\t\t\t\t\t\t\ttake.silenceWarned = true;\n\t\t\t\t\t\t\t\tshowNotice(\"Very low or silent audio detected — check your selected microphone input or system mute.\");\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\ttake.meterRafId = requestAnimationFrame(sample);\n\t\t\t\t\t\t}\n\t\t\t\t\t\ttake.meterRafId = requestAnimationFrame(sample);\n\t\t\t\t\t} catch (_) {}\n\t\t\t\t}\n\n\t\t\t\tfunction releaseTake(take) {\n\t\t\t\t\tclearInterval(tickId);\n\t\t\t\t\ttickId = null;\n\t\t\t\t\tstopLevelMeter(take);\n\t\t\t\t\tif (take.stream) take.stream.getTracks().forEach(function (track) { track.stop(); });\n\t\t\t\t\tactiveTake = null;\n\t\t\t\t\tstartBtn.disabled = false;\n\t\t\t\t\tif (stopBtn) stopBtn.disabled = true;\n\t\t\t\t\tsetRecordingVisual(false);\n\t\t\t\t}\n\n\t\t\t\tfunction stopRecognition() {\n\t\t\t\t\tif (recognition) {\n\t\t\t\t\t\ttry { recognition.stop(); } catch (_) {}\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\tfunction stopRecording() {\n\t\t\t\t\tvar take = activeTake;\n\t\t\t\t\tif (!take || !take.recorder || take.recorder.state === \"inactive\") return;\n\t\t\t\t\ttake.stoppedAt = performance.now();\n\t\t\t\t\tclearInterval(tickId);\n\t\t\t\t\ttickId = null;\n\t\t\t\t\tstopRecognition();\n\t\t\t\t\tif (stopBtn) stopBtn.disabled = true;\n\t\t\t\t\tsetRecordingVisual(false);\n\t\t\t\t\tif (statusBadge) statusBadge.textContent = \"Finalizing…\";\n\t\t\t\t\ttake.recorder.stop();\n\t\t\t\t}\n\n\t\t\t\tfunction clearPlayback() {\n\t\t\t\t\tif (playbackEl && objectURL) {\n\t\t\t\t\t\tplaybackEl.pause();\n\t\t\t\t\t\tplaybackEl.removeAttribute(\"src\");\n\t\t\t\t\t\tplaybackEl.load();\n\t\t\t\t\t\tplaybackEl.classList.add(\"hidden\");\n\t\t\t\t\t}\n\t\t\t\t\tif (objectURL) URL.revokeObjectURL(objectURL);\n\t\t\t\t\tobjectURL = null;\n\t\t\t\t}\n\n\t\t\t\trecorderCleanups.push(function () {\n\t\t\t\t\tstopRecognition();\n\t\t\t\t\trecognition = null;\n\t\t\t\t\tif (activeTake) releaseTake(activeTake);\n\t\t\t\t\tclearPlayback();\n\t\t\t\t});\n\n\t\t\t\tif (playbackEl) {\n\t\t\t\t\tplaybackEl.addEventListener(\"error\", function () {\n\t\t\t\t\t\tif (!objectURL || playbackEl.getAttribute(\"src\") !== objectURL) return;\n\t\t\t\t\t\tclearPlayback();\n\t\t\t\t\t\tif (mimeInput) mimeInput.value = \"\";\n\t\t\t\t\t\tif (durationEl) durationEl.value = \"0\";\n\t\t\t\t\t\tif (!activeTake) {\n\t\t\t\t\t\t\telapsed = 0;\n\t\t\t\t\t\t\tupdateRecTimer();\n\t\t\t\t\t\t\tif (statusBadge) statusBadge.textContent = \"Ready\";\n\t\t\t\t\t\t}\n\t\t\t\t\t\tshowNotice(\"This recording could not be played. Try recording again or use the transcript box.\");\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tif (startBtn) {\n\t\t\t\t\tstartBtn.addEventListener(\"click\", async function () {\n\t\t\t\t\t\tif (activeTake) return;\n\t\t\t\t\t\tif (!window.isSecureContext) {\n\t\t\t\t\t\t\tshowNotice(\"Microphone access requires HTTPS or localhost. You can type your answer below.\");\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\t\t\t\t\t\tif (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof window.MediaRecorder === \"undefined\") {\n\t\t\t\t\t\t\tshowNotice(\"Microphone recording is unavailable in this browser. You can type your answer below.\");\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\t\t\t\t\t\tstartBtn.disabled = true;\n\t\t\t\t\t\tif (playbackEl && objectURL) playbackEl.pause();\n\t\t\t\t\t\tif (resetBtn) resetBtn.classList.add(\"hidden\");\n\t\t\t\t\t\tif (noticeEl) noticeEl.classList.add(\"hidden\");\n\t\t\t\t\t\tif (statusBadge) statusBadge.textContent = \"Opening microphone…\";\n\t\t\t\t\t\trecognition = null;\n\t\t\t\t\t\tvar take = { chunks: [] };\n\t\t\t\t\t\tactiveTake = take;\n\t\t\t\t\t\tvar captureError;\n\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\ttake.stream = await openMicrophone();\n\t\t\t\t\t\t} catch (err) {\n\t\t\t\t\t\t\tcaptureError = microphoneErrorMessage(err);\n\t\t\t\t\t\t}\n\t\t\t\t\t\tif (activeTake !== take) {\n\t\t\t\t\t\t\tif (take.stream) take.stream.getTracks().forEach(function (track) { track.stop(); });\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\n\t\t\t\t\t\tfunction showRecordingFailure(message) {\n\t\t\t\t\t\t\telapsed = Number(durationEl && durationEl.value) || 0;\n\t\t\t\t\t\t\tupdateRecTimer();\n\t\t\t\t\t\t\tif (statusBadge) statusBadge.textContent = objectURL ? \"Recorded\" : \"Ready\";\n\t\t\t\t\t\t\tif (resetBtn && objectURL) resetBtn.classList.remove(\"hidden\");\n\t\t\t\t\t\t\tshowNotice(message);\n\t\t\t\t\t\t}\n\n\t\t\t\t\t\tif (captureError) {\n\t\t\t\t\t\t\treleaseTake(take);\n\t\t\t\t\t\t\tsetMicBannerState(\"unavailable\", captureError);\n\t\t\t\t\t\t\tshowRecordingFailure(captureError);\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\t\t\t\t\t\tsetMicBannerState(\"granted\");\n\t\t\t\t\t\tpopulateMicDevices();\n\n\t\t\t\t\t\tvar preferredMime = pickSupportedAudioMimeType();\n\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\tvar recOpts = preferredMime ? { mimeType: preferredMime, audioBitsPerSecond: 128000 } : { audioBitsPerSecond: 128000 };\n\t\t\t\t\t\t\tvar recorder;\n\t\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\t\trecorder = new MediaRecorder(take.stream, recOpts);\n\t\t\t\t\t\t\t} catch (_) {\n\t\t\t\t\t\t\t\trecorder = new MediaRecorder(take.stream);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\ttake.recorder = recorder;\n\t\t\t\t\t\t\trecorder.ondataavailable = function (ev) {\n\t\t\t\t\t\t\t\tif (activeTake === take && ev.data && ev.data.size > 0) take.chunks.push(ev.data);\n\t\t\t\t\t\t\t};\n\t\t\t\t\t\t\trecorder.onerror = function () {\n\t\t\t\t\t\t\t\ttake.failed = true;\n\t\t\t\t\t\t\t};\n\t\t\t\t\t\t\trecorder.onstop = function () {\n\t\t\t\t\t\t\t\tif (activeTake !== take) return;\n\t\t\t\t\t\t\t\tif (!take.stoppedAt) stopRecognition();\n\t\t\t\t\t\t\t\tvar stoppedAt = take.stoppedAt || performance.now();\n\t\t\t\t\t\t\t\tvar peakRMS = take.peakRMS;\n\t\t\t\t\t\t\t\tvar hadMeter = !!take.audioCtx;\n\t\t\t\t\t\t\t\treleaseTake(take);\n\t\t\t\t\t\t\t\tif (take.failed || take.chunks.length === 0) {\n\t\t\t\t\t\t\t\t\tshowRecordingFailure(take.failed ? \"The microphone stopped unexpectedly. Try recording again or use the transcript box.\" : \"No audio was captured. Try recording again or use the transcript box.\");\n\t\t\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t\t\t}\n\n\t\t\t\t\t\t\t\tvar mimeType = (take.chunks[0] && take.chunks[0].type) || recorder.mimeType || preferredMime || \"audio/webm\";\n\t\t\t\t\t\t\t\tclearPlayback();\n\t\t\t\t\t\t\t\tif (playbackEl) {\n\t\t\t\t\t\t\t\t\tobjectURL = URL.createObjectURL(new Blob(take.chunks, { type: mimeType }));\n\t\t\t\t\t\t\t\t\tplaybackEl.src = objectURL;\n\t\t\t\t\t\t\t\t\tplaybackEl.load();\n\t\t\t\t\t\t\t\t\tplaybackEl.classList.remove(\"hidden\");\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\telapsed = Math.min(maxSecs, Math.max(1, Math.round((stoppedAt - take.startedAt) / 1000)));\n\t\t\t\t\t\t\t\tupdateRecTimer();\n\t\t\t\t\t\t\t\tif (durationEl) durationEl.value = String(elapsed);\n\t\t\t\t\t\t\t\tif (mimeInput) mimeInput.value = mimeType;\n\t\t\t\t\t\t\t\tif (resetBtn) resetBtn.classList.remove(\"hidden\");\n\t\t\t\t\t\t\t\tif (statusBadge) statusBadge.textContent = \"Recorded\";\n\t\t\t\t\t\t\t\tif (hadMeter && peakRMS < 0.004) {\n\t\t\t\t\t\t\t\t\tshowNotice(\"Recorded audio appears silent. Switch the microphone dropdown at the top or check your system input volume, then re-record.\");\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\tupdateNavigator();\n\t\t\t\t\t\t\t};\n\t\t\t\t\t\t\trecorder.start(250);\n\t\t\t\t\t\t} catch (_) {\n\t\t\t\t\t\t\treleaseTake(take);\n\t\t\t\t\t\t\tshowRecordingFailure(\"Audio recording failed to start. Try again or use the transcript box.\");\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\n\t\t\t\t\t\ttake.startedAt = performance.now();\n\t\t\t\t\t\tstartLevelMeter(take, take.stream);\n\t\t\t\t\t\telapsed = 0;\n\t\t\t\t\t\tupdateRecTimer();\n\t\t\t\t\t\tif (stopBtn) stopBtn.disabled = false;\n\t\t\t\t\t\tsetRecordingVisual(true);\n\t\t\t\t\t\tif (statusBadge) statusBadge.textContent = \"Recording…\";\n\n\t\t\t\t\t\ttickId = setInterval(function () {\n\t\t\t\t\t\t\telapsed = Math.min(maxSecs, Math.floor((performance.now() - take.startedAt) / 1000));\n\t\t\t\t\t\t\tupdateRecTimer();\n\t\t\t\t\t\t\tif (elapsed >= maxSecs) stopRecording();\n\t\t\t\t\t\t}, 250);\n\n\t\t\t\t\t\tvar sttEnabled = !!(micSttToggle && micSttToggle.checked);\n\t\t\t\t\t\tif (sttEnabled && SpeechRec && transcriptEl) {\n\t\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\t\tvar recognizer = new SpeechRec();\n\t\t\t\t\t\t\t\trecognition = recognizer;\n\t\t\t\t\t\t\t\trecognizer.continuous = true;\n\t\t\t\t\t\t\t\trecognizer.interimResults = false;\n\t\t\t\t\t\t\t\trecognizer.onresult = function (ev) {\n\t\t\t\t\t\t\t\t\tif (recognition !== recognizer) return;\n\t\t\t\t\t\t\t\t\tfor (var i = ev.resultIndex; i < ev.results.length; i++) {\n\t\t\t\t\t\t\t\t\t\tif (ev.results[i].isFinal) {\n\t\t\t\t\t\t\t\t\t\t\tvar text = ev.results[i][0].transcript.trim();\n\t\t\t\t\t\t\t\t\t\t\tif (text) {\n\t\t\t\t\t\t\t\t\t\t\t\ttranscriptEl.value = (transcriptEl.value ? transcriptEl.value.trimEnd() + \" \" : \"\") + text;\n\t\t\t\t\t\t\t\t\t\t\t\ttranscriptEl.dispatchEvent(new Event(\"input\", { bubbles: true }));\n\t\t\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t};\n\t\t\t\t\t\t\t\trecognizer.onerror = function () {\n\t\t\t\t\t\t\t\t\tif (recognition !== recognizer || activeTake !== take || take.stoppedAt) return;\n\t\t\t\t\t\t\t\t\tshowNotice(\"Live speech-to-text paused or unavailable. Your audio is still recording; you can review or type your transcript below.\");\n\t\t\t\t\t\t\t\t};\n\t\t\t\t\t\t\t\trecognizer.start();\n\t\t\t\t\t\t\t} catch (_) {\n\t\t\t\t\t\t\t\tshowNotice(\"Live speech-to-text is unavailable in this browser. Your audio is recording; please type a brief transcript below for grading.\");\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t} else if (sttEnabled) {\n\t\t\t\t\t\t\tshowNotice(\"Live speech-to-text is not supported in this browser. Your audio is recording; please type a brief transcript below so Athena can grade your answer.\");\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tif (stopBtn) {\n\t\t\t\t\tstopBtn.addEventListener(\"click\", stopRecording);\n\t\t\t\t}\n\n\t\t\t\tif (resetBtn) {\n\t\t\t\t\tresetBtn.addEventListener(\"click\", function () {\n\t\t\t\t\t\tif (activeTake) return;\n\t\t\t\t\t\tstopRecognition();\n\t\t\t\t\t\trecognition = null;\n\t\t\t\t\t\tclearPlayback();\n\t\t\t\t\t\telapsed = 0;\n\t\t\t\t\t\tupdateRecTimer();\n\t\t\t\t\t\tif (durationEl) durationEl.value = \"0\";\n\t\t\t\t\t\tif (mimeInput) mimeInput.value = \"\";\n\t\t\t\t\t\tif (transcriptEl) transcriptEl.value = \"\";\n\t\t\t\t\t\tif (noticeEl) noticeEl.classList.add(\"hidden\");\n\t\t\t\t\t\tresetBtn.classList.add(\"hidden\");\n\t\t\t\t\t\tif (statusBadge) statusBadge.textContent = \"Ready\";\n\t\t\t\t\t\tupdateNavigator();\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t});\n\n\t\t\t// --- Full-Screen Exam Mode & Live Session Tracking ---\n\t\t\tvar fsGate = document.getElementById(\"exam-fullscreen-gate\");\n\t\t\tvar fsGateEnter = document.getElementById(\"exam-gate-enter-btn\");\n\t\t\tvar fsGateSkip = document.getElementById(\"exam-gate-skip-btn\");\n\t\t\tvar fsBtn = document.getElementById(\"exam-fullscreen-btn\");\n\t\t\tvar fsIcon = document.getElementById(\"exam-fullscreen-icon\");\n\t\t\tvar fsLabel = document.getElementById(\"exam-fullscreen-label\");\n\t\t\tvar qTimerEl = document.getElementById(\"exam-q-timer\");\n\t\t\tvar focusStatusEl = document.getElementById(\"exam-focus-status\");\n\t\t\tvar trackingDotEl = document.getElementById(\"exam-tracking-dot\");\n\t\t\tvar modalElapsedEl = document.getElementById(\"modal-elapsed-time\");\n\t\t\tvar modalFocusEl = document.getElementById(\"modal-focus-switches\");\n\t\t\tvar modalFsExitsEl = document.getElementById(\"modal-fs-exits\");\n\n\t\t\tvar totalElapsedSecs = 0;\n\t\t\tvar questionTimeSecs = {};\n\t\t\tvar focusSwitches = 0;\n\t\t\tvar fsExits = 0;\n\t\t\tvar wasInFullscreen = false;\n\n\t\t\tfunction fmtMMSS(secs) {\n\t\t\t\tvar m = Math.floor(secs / 60);\n\t\t\t\tvar s = secs % 60;\n\t\t\t\treturn String(m).padStart(2, \"0\") + \":\" + String(s).padStart(2, \"0\");\n\t\t\t}\n\n\t\t\tfunction activeQuestionID() {\n\t\t\t\tfor (var i = 0; i < cards.length; i++) {\n\t\t\t\t\tif (!cards[i].classList.contains(\"hidden\")) {\n\t\t\t\t\t\treturn { idx: i, qid: cards[i].getAttribute(\"data-question-card\") || String(i) };\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\treturn { idx: 0, qid: \"0\" };\n\t\t\t}\n\n\t\t\tfunction syncTrackingUI() {\n\t\t\t\tvar cur = activeQuestionID();\n\t\t\t\tvar qSecs = questionTimeSecs[cur.qid] || 0;\n\t\t\t\tif (qTimerEl) qTimerEl.textContent = \"Q\" + (cur.idx + 1) + \" \" + fmtMMSS(qSecs);\n\t\t\t\tif (focusStatusEl) {\n\t\t\t\t\tfocusStatusEl.textContent = focusSwitches === 0 ? \"Focus OK\" : (\"Switched x\" + focusSwitches);\n\t\t\t\t}\n\t\t\t\tif (trackingDotEl) {\n\t\t\t\t\ttrackingDotEl.className = focusSwitches === 0 ? \"w-2 h-2 rounded-full bg-secondary\" : \"w-2 h-2 rounded-full bg-tertiary\";\n\t\t\t\t}\n\t\t\t\tif (modalElapsedEl) modalElapsedEl.textContent = fmtMMSS(totalElapsedSecs);\n\t\t\t\tif (modalFocusEl) modalFocusEl.textContent = String(focusSwitches);\n\t\t\t\tif (modalFsExitsEl) modalFsExitsEl.textContent = String(fsExits);\n\t\t\t}\n\n\t\t\tfunction updateFullscreenButton() {\n\t\t\t\tvar active = !!document.fullscreenElement;\n\t\t\t\tif (wasInFullscreen && !active) {\n\t\t\t\t\tfsExits++;\n\t\t\t\t\tsyncTrackingUI();\n\t\t\t\t}\n\t\t\t\twasInFullscreen = active;\n\t\t\t\tif (fsIcon) fsIcon.textContent = active ? \"fullscreen_exit\" : \"fullscreen\";\n\t\t\t\tif (fsLabel) fsLabel.textContent = active ? \"Full-Screen Active\" : \"Full-Screen\";\n\t\t\t}\n\n\t\t\tfunction requestExamFullscreen() {\n\t\t\t\tif (document.documentElement && document.documentElement.requestFullscreen) {\n\t\t\t\t\tdocument.documentElement.requestFullscreen().catch(function () {});\n\t\t\t\t}\n\t\t\t}\n\n\t\t\tif (fsGateEnter) {\n\t\t\t\tfsGateEnter.addEventListener(\"click\", function () {\n\t\t\t\t\trequestExamFullscreen();\n\t\t\t\t\tif (fsGate) fsGate.classList.add(\"hidden\");\n\t\t\t\t});\n\t\t\t}\n\t\t\tif (fsGateSkip) {\n\t\t\t\tfsGateSkip.addEventListener(\"click\", function () {\n\t\t\t\t\tif (fsGate) fsGate.classList.add(\"hidden\");\n\t\t\t\t});\n\t\t\t}\n\t\t\tif (fsBtn) {\n\t\t\t\tfsBtn.addEventListener(\"click\", function () {\n\t\t\t\t\tif (document.fullscreenElement) {\n\t\t\t\t\t\tif (document.exitFullscreen) document.exitFullscreen().catch(function () {});\n\t\t\t\t\t} else {\n\t\t\t\t\t\trequestExamFullscreen();\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t}\n\n\t\t\tdocument.addEventListener(\"fullscreenchange\", updateFullscreenButton);\n\t\t\tdocument.addEventListener(\"visibilitychange\", function () {\n\t\t\t\tif (document.hidden && (!fsGate || fsGate.classList.contains(\"hidden\"))) {\n\t\t\t\t\tfocusSwitches++;\n\t\t\t\t\tsyncTrackingUI();\n\t\t\t\t}\n\t\t\t});\n\t\t\twindow.setInterval(function () {\n\t\t\t\tif (fsGate && !fsGate.classList.contains(\"hidden\")) return;\n\t\t\t\tvar cur = activeQuestionID();\n\t\t\t\ttotalElapsedSecs++;\n\t\t\t\tquestionTimeSecs[cur.qid] = (questionTimeSecs[cur.qid] || 0) + 1;\n\t\t\t\tsyncTrackingUI();\n\t\t\t}, 1000);\n\t\t\tsyncTrackingUI();\n\t\t})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 136, "</p></div><div class=\"rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5\"><p class=\"text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant\">Time Limit</p><p class=\"mt-0.5 font-mono text-base font-bold tabular-nums text-primary\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var101 string
+		templ_7745c5c3_Var101, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(durationMins))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1101, Col: 107}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var101))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 137, " min</p></div><div class=\"rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5\"><p class=\"text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant\">Tracking</p><p class=\"mt-0.5 font-mono text-xs font-semibold text-secondary\">Active</p></div></div><div class=\"flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-1\"><button type=\"button\" id=\"exam-gate-skip-btn\" class=\"px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface-variant text-xs font-medium transition-colors\">Continue in Window</button> <button type=\"button\" id=\"exam-gate-enter-btn\" class=\"inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold shadow-sm transition-all active:scale-95\"><span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">fullscreen</span> <span>Enter Full-Screen &amp; Begin Exam</span></button></div></div></div><!-- Guarded Submit Confirmation Modal --><div id=\"athena-submit-modal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"athena-submit-modal-title\" class=\"hidden fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 backdrop-blur-[2px] p-4\"><div class=\"bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl max-w-md w-full p-6 flex flex-col gap-4\"><div class=\"flex items-center gap-3\"><div class=\"w-10 h-10 rounded-full bg-surface-container-low text-primary flex items-center justify-center shrink-0\"><span class=\"material-symbols-outlined\" aria-hidden=\"true\">task_alt</span></div><div><h3 id=\"athena-submit-modal-title\" class=\"text-base font-semibold text-on-surface\">Submit Exam for AI Evaluation</h3><p class=\"text-[13px] text-on-surface-variant\">Review your progress before finishing your ")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var102 string
+		templ_7745c5c3_Var102, templ_7745c5c3_Err = templ.JoinStringErrs(exam.TargetLanguage)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1145, Col: 70}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var102))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 138, " Readiness Assessment.</p></div></div><div class=\"grid grid-cols-3 gap-2.5 text-center\"><div class=\"rounded-lg border border-secondary/30 bg-secondary-container/25 px-3 py-2.5\"><p class=\"text-[11px] font-semibold uppercase tracking-wider text-secondary\">Answered</p><p id=\"modal-answered-count\" class=\"mt-0.5 font-mono text-lg font-bold tabular-nums text-secondary\">0</p></div><div class=\"rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5\"><p class=\"text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant\">Unanswered</p><p id=\"modal-unanswered-count\" class=\"mt-0.5 font-mono text-lg font-bold tabular-nums text-on-surface\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var103 string
+		templ_7745c5c3_Var103, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(exam.Questions)))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1156, Col: 143}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var103))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 139, "</p></div><div class=\"rounded-lg border border-tertiary/30 bg-tertiary-fixed/40 px-3 py-2.5\"><p class=\"text-[11px] font-semibold uppercase tracking-wider text-tertiary\">Flagged</p><p id=\"modal-flagged-count\" class=\"mt-0.5 font-mono text-lg font-bold tabular-nums text-tertiary\">0</p></div></div><div class=\"grid grid-cols-3 gap-2 rounded-lg border border-outline-variant bg-surface-container-low/60 px-3 py-2 text-center\"><div><p class=\"text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant\">Elapsed</p><p id=\"modal-elapsed-time\" class=\"font-mono text-xs font-semibold tabular-nums text-on-surface\">00:00</p></div><div><p class=\"text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant\">Focus Switches</p><p id=\"modal-focus-switches\" class=\"font-mono text-xs font-semibold tabular-nums text-on-surface\">0</p></div><div><p class=\"text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant\">FS Exits</p><p id=\"modal-fs-exits\" class=\"font-mono text-xs font-semibold tabular-nums text-on-surface\">0</p></div></div><div id=\"modal-warning-banner\" class=\"hidden flex items-start gap-2 rounded-lg border border-tertiary-fixed-dim bg-tertiary-fixed/50 px-3.5 py-2.5 text-xs leading-relaxed text-on-tertiary-fixed\"><span class=\"material-symbols-outlined text-[18px] text-tertiary shrink-0 mt-0.5\" aria-hidden=\"true\">warning</span><div><p class=\"font-semibold text-tertiary\">Before you submit</p><p id=\"modal-warning-text\" class=\"mt-0.5 text-on-tertiary-fixed-variant\"></p></div></div><div class=\"flex items-center justify-end gap-3 pt-2\"><button type=\"button\" id=\"modal-cancel-btn\" class=\"px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-sm font-medium transition-colors\">Continue Exam</button> <button type=\"submit\" form=\"athena-exam-form\" id=\"modal-confirm-submit-btn\" class=\"px-4 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-medium transition-colors\">Confirm Submit</button></div></div></div><!-- Grading Progress Overlay --><div id=\"athena-grading-overlay\" role=\"status\" aria-live=\"polite\" class=\"hidden fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 backdrop-blur-[2px] px-4\"><div class=\"w-full max-w-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-6 text-center shadow-xl space-y-3\"><div class=\"mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary-container text-on-primary shadow-sm\"><span class=\"material-symbols-outlined text-[24px] animate-pulse\" aria-hidden=\"true\">auto_awesome</span></div><p class=\"text-base font-bold tracking-tight text-on-surface\">Athena is grading your responses...</p><p class=\"text-xs leading-relaxed text-on-surface-variant\">Evaluating concept mastery across your answers and preparing your readiness report.</p></div></div><script>\n\t\t(function () {\n\t\t\tfunction formatMMSS(secs) {\n\t\t\t\tvar safe = Math.max(0, Math.floor(secs));\n\t\t\t\tvar m = Math.floor(safe / 60);\n\t\t\t\tvar s = safe % 60;\n\t\t\t\treturn String(m).padStart(2, \"0\") + \":\" + String(s).padStart(2, \"0\");\n\t\t\t}\n\n\t\t\tfunction escSel(v) {\n\t\t\t\treturn (window.CSS && CSS.escape) ? CSS.escape(v) : String(v).replace(/[\"\\\\]/g, \"\\\\$&\");\n\t\t\t}\n\n\t\t\tvar recorderCleanups = [];\n\t\t\tfunction cleanupAllRecorders() {\n\t\t\t\trecorderCleanups.forEach(function (fn) {\n\t\t\t\t\ttry { fn(); } catch (_) {}\n\t\t\t\t});\n\t\t\t}\n\t\t\twindow.addEventListener(\"pagehide\", cleanupAllRecorders);\n\t\t\tdocument.addEventListener(\"htmx:beforeSwap\", cleanupAllRecorders);\n\n\t\t\tvar examForm = document.getElementById(\"athena-exam-form\");\n\t\t\tvar gradingOverlay = document.getElementById(\"athena-grading-overlay\");\n\t\t\tvar submitModal = document.getElementById(\"athena-submit-modal\");\n\t\t\tvar formSubmitting = false;\n\n\t\t\tif (examForm) {\n\t\t\t\texamForm.addEventListener(\"submit\", function (ev) {\n\t\t\t\t\tif (formSubmitting) {\n\t\t\t\t\t\tev.preventDefault();\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tformSubmitting = true;\n\t\t\t\t\tcleanupAllRecorders();\n\t\t\t\t\tif (submitModal) {\n\t\t\t\t\t\tsubmitModal.classList.add(\"hidden\");\n\t\t\t\t\t}\n\t\t\t\t\tif (gradingOverlay) {\n\t\t\t\t\t\tgradingOverlay.classList.remove(\"hidden\");\n\t\t\t\t\t}\n\t\t\t\t\tvar submitBtns = Array.prototype.slice.call(examForm.querySelectorAll('button[type=\"submit\"]'))\n\t\t\t\t\t\t.concat(Array.prototype.slice.call(document.querySelectorAll('button[type=\"submit\"][form=\"athena-exam-form\"]')));\n\t\t\t\t\tsubmitBtns.forEach(function (btn) {\n\t\t\t\t\t\tbtn.disabled = true;\n\t\t\t\t\t\tbtn.textContent = \"Grading Exam...\";\n\t\t\t\t\t});\n\t\t\t\t});\n\t\t\t}\n\n\t\t\t// 1. Countdown Timer (Date.now() deadline with pause/resume drift compensation)\n\t\t\tvar timerEl = document.getElementById(\"exam-countdown-timer\");\n\t\t\tvar timerPill = document.getElementById(\"exam-timer-pill\");\n\t\t\tvar timerToggle = document.getElementById(\"exam-timer-toggle\");\n\t\t\tvar timerToggleIcon = document.getElementById(\"exam-timer-toggle-icon\");\n\t\t\tvar timerToggleLabel = document.getElementById(\"exam-timer-toggle-label\");\n\t\t\tif (timerEl && timerPill && timerToggle) {\n\t\t\t\tvar remaining = parseInt(timerEl.getAttribute(\"data-duration-secs\") || \"3600\", 10);\n\t\t\t\tif (isNaN(remaining) || remaining <= 0) remaining = 3600;\n\t\t\t\tvar paused = false;\n\t\t\t\tvar deadlineMs = Date.now() + remaining * 1000;\n\t\t\t\tvar pausedAtMs = 0;\n\n\t\t\t\tfunction applyTimerTone() {\n\t\t\t\t\ttimerPill.classList.remove(\n\t\t\t\t\t\t\"border-outline-variant\", \"bg-surface-container-low\", \"text-on-surface\",\n\t\t\t\t\t\t\"border-tertiary-fixed-dim\", \"bg-tertiary-fixed/60\", \"text-tertiary\",\n\t\t\t\t\t\t\"border-error/40\", \"bg-error-container\", \"text-on-error-container\"\n\t\t\t\t\t);\n\t\t\t\t\tif (remaining < 5 * 60) {\n\t\t\t\t\t\ttimerPill.classList.add(\"border-error/40\", \"bg-error-container\", \"text-on-error-container\");\n\t\t\t\t\t} else if (remaining < 15 * 60) {\n\t\t\t\t\t\ttimerPill.classList.add(\"border-tertiary-fixed-dim\", \"bg-tertiary-fixed/60\", \"text-tertiary\");\n\t\t\t\t\t} else {\n\t\t\t\t\t\ttimerPill.classList.add(\"border-outline-variant\", \"bg-surface-container-low\", \"text-on-surface\");\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\tfunction renderTimer() {\n\t\t\t\t\ttimerEl.textContent = formatMMSS(remaining);\n\t\t\t\t\tapplyTimerTone();\n\t\t\t\t}\n\n\t\t\t\trenderTimer();\n\t\t\t\tvar countdownId = setInterval(function () {\n\t\t\t\t\tif (paused) return;\n\t\t\t\t\tremaining = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));\n\t\t\t\t\trenderTimer();\n\t\t\t\t\tif (remaining <= 0) {\n\t\t\t\t\t\tclearInterval(countdownId);\n\t\t\t\t\t\tif (timerToggleLabel) {\n\t\t\t\t\t\t\ttimerToggleLabel.textContent = \"Time Up\";\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\ttimerToggle.textContent = \"Time Up\";\n\t\t\t\t\t\t}\n\t\t\t\t\t\tif (timerToggleIcon) timerToggleIcon.textContent = \"warning\";\n\t\t\t\t\t\ttimerToggle.disabled = true;\n\t\t\t\t\t\tvar timedOutInput = document.getElementById(\"exam-timed-out-input\");\n\t\t\t\t\t\tif (timedOutInput) timedOutInput.value = \"true\";\n\t\t\t\t\t\tif (examForm && !formSubmitting) {\n\t\t\t\t\t\t\tif (typeof examForm.requestSubmit === \"function\") {\n\t\t\t\t\t\t\t\texamForm.requestSubmit();\n\t\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\t\texamForm.submit();\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}, 1000);\n\n\t\t\t\ttimerToggle.addEventListener(\"click\", function () {\n\t\t\t\t\tif (!paused) {\n\t\t\t\t\t\tremaining = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));\n\t\t\t\t\t\tpausedAtMs = Date.now();\n\t\t\t\t\t\tpaused = true;\n\t\t\t\t\t\trenderTimer();\n\t\t\t\t\t} else {\n\t\t\t\t\t\tdeadlineMs += Date.now() - pausedAtMs;\n\t\t\t\t\t\tpausedAtMs = 0;\n\t\t\t\t\t\tpaused = false;\n\t\t\t\t\t}\n\t\t\t\t\tif (timerToggleLabel) {\n\t\t\t\t\t\ttimerToggleLabel.textContent = paused ? \"Resume\" : \"Pause\";\n\t\t\t\t\t} else {\n\t\t\t\t\t\ttimerToggle.textContent = paused ? \"Resume\" : \"Pause\";\n\t\t\t\t\t}\n\t\t\t\t\tif (timerToggleIcon) {\n\t\t\t\t\t\ttimerToggleIcon.textContent = paused ? \"play_circle\" : \"pause_circle\";\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t}\n\n\t\t\t// 2. Single-Question Focus Runner, Navigator Tiles, Progress Bar & Stepper\n\t\t\tvar answeredCountEl = document.getElementById(\"exam-answered-count\");\n\t\t\tvar progressFillEl = document.getElementById(\"exam-progress-fill\");\n\t\t\tvar prevBtn = document.getElementById(\"exam-prev-btn\");\n\t\t\tvar nextBtn = document.getElementById(\"exam-next-btn\");\n\t\t\tvar nextBtnLabel = document.getElementById(\"exam-next-btn-label\");\n\t\t\tvar stepperPosEl = document.getElementById(\"exam-stepper-position\");\n\t\t\tvar cards = Array.prototype.slice.call(document.querySelectorAll(\"[data-question-card]\"));\n\t\t\tvar activeIndex = 0;\n\t\t\tvar flagged = {};\n\n\t\t\tfunction isQuestionAnswered(card) {\n\t\t\t\tvar qid = card.getAttribute(\"data-question-card\");\n\t\t\t\tvar qType = card.getAttribute(\"data-question-type\");\n\t\t\t\tif (qType === \"multiple_choice\") {\n\t\t\t\t\treturn card.querySelectorAll('input[data-answer-input=\"' + escSel(qid) + '\"]:checked').length > 0;\n\t\t\t\t}\n\t\t\t\tvar field = card.querySelector('textarea[data-answer-input=\"' + escSel(qid) + '\"]');\n\t\t\t\tif (!field) return false;\n\t\t\t\tvar val = field.value.trim();\n\t\t\t\tif (val === \"\") return false;\n\t\t\t\tif (qType === \"coding\") {\n\t\t\t\t\tvar starter = (field.getAttribute(\"data-starter-code\") || \"\").trim();\n\t\t\t\t\tif (starter !== \"\" && val === starter) return false;\n\t\t\t\t}\n\t\t\t\treturn true;\n\t\t\t}\n\n\t\t\tfunction computeCounts() {\n\t\t\t\tvar answered = 0;\n\t\t\t\tvar flaggedCount = 0;\n\t\t\t\tcards.forEach(function (card) {\n\t\t\t\t\tvar qid = card.getAttribute(\"data-question-card\");\n\t\t\t\t\tif (isQuestionAnswered(card)) answered++;\n\t\t\t\t\tif (flagged[qid]) flaggedCount++;\n\t\t\t\t});\n\t\t\t\treturn {\n\t\t\t\t\ttotal: cards.length,\n\t\t\t\t\tanswered: answered,\n\t\t\t\t\tunanswered: Math.max(0, cards.length - answered),\n\t\t\t\t\tflagged: flaggedCount\n\t\t\t\t};\n\t\t\t}\n\n\t\t\tfunction syncFlagButton(qid) {\n\t\t\t\tvar isFlagged = !!flagged[qid];\n\t\t\t\tvar safeQid = escSel(qid);\n\t\t\t\tvar cardBtn = document.querySelector('[data-flag-btn=\"' + safeQid + '\"]');\n\t\t\t\tif (!cardBtn) return;\n\t\t\t\tcardBtn.setAttribute(\"aria-pressed\", isFlagged ? \"true\" : \"false\");\n\t\t\t\tvar txt = cardBtn.querySelector('[data-flag-text=\"' + safeQid + '\"]');\n\t\t\t\tvar icon = cardBtn.querySelector('[data-flag-icon=\"' + safeQid + '\"]');\n\t\t\t\tif (txt) {\n\t\t\t\t\ttxt.textContent = isFlagged ? \"Flagged for Review\" : \"Flag for Review\";\n\t\t\t\t}\n\t\t\t\tif (icon) {\n\t\t\t\t\ticon.style.fontVariationSettings = isFlagged ? \"'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20\" : \"'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20\";\n\t\t\t\t}\n\t\t\t\tcardBtn.classList.toggle(\"border-tertiary/50\", isFlagged);\n\t\t\t\tcardBtn.classList.toggle(\"bg-tertiary-fixed/40\", isFlagged);\n\t\t\t\tcardBtn.classList.toggle(\"text-tertiary\", isFlagged);\n\t\t\t\tcardBtn.classList.toggle(\"border-outline-variant\", !isFlagged);\n\t\t\t\tcardBtn.classList.toggle(\"bg-surface-container-lowest\", !isFlagged);\n\t\t\t\tcardBtn.classList.toggle(\"text-on-surface-variant\", !isFlagged);\n\t\t\t}\n\n\t\t\tfunction toggleFlag(qid) {\n\t\t\t\tif (!qid) return;\n\t\t\t\tflagged[qid] = !flagged[qid];\n\t\t\t\tsyncFlagButton(qid);\n\t\t\t\tupdateNavigator();\n\t\t\t}\n\n\t\t\tfunction updateNavigator() {\n\t\t\t\tvar counts = computeCounts();\n\t\t\t\tcards.forEach(function (card, idx) {\n\t\t\t\t\tvar qid = card.getAttribute(\"data-question-card\");\n\t\t\t\t\tvar safeQid = escSel(qid);\n\t\t\t\t\tvar answered = isQuestionAnswered(card);\n\t\t\t\t\tvar pill = document.querySelector('[data-nav-qid=\"' + safeQid + '\"]');\n\t\t\t\t\tif (!pill) return;\n\t\t\t\t\tvar flagDot = pill.querySelector('[data-nav-flag-dot=\"' + safeQid + '\"]');\n\t\t\t\t\tif (flagDot) {\n\t\t\t\t\t\tflagDot.classList.toggle(\"hidden\", !flagged[qid] || idx === activeIndex);\n\t\t\t\t\t}\n\t\t\t\t\tpill.classList.remove(\n\t\t\t\t\t\t\"bg-surface-container-lowest\", \"border-outline-variant\", \"text-on-surface-variant\",\n\t\t\t\t\t\t\"bg-secondary-container/25\", \"border-secondary/40\", \"text-secondary\",\n\t\t\t\t\t\t\"bg-tertiary-fixed/40\", \"border-tertiary/40\", \"text-tertiary\",\n\t\t\t\t\t\t\"bg-primary-container\", \"border-primary-container\", \"text-on-primary\",\n\t\t\t\t\t\t\"ring-2\", \"ring-primary-container\", \"ring-offset-2\", \"ring-offset-surface-container-lowest\", \"shadow-sm\"\n\t\t\t\t\t);\n\t\t\t\t\tif (idx === activeIndex) {\n\t\t\t\t\t\tpill.classList.add(\n\t\t\t\t\t\t\t\"bg-primary-container\", \"border-primary-container\", \"text-on-primary\",\n\t\t\t\t\t\t\t\"ring-2\", \"ring-primary-container\", \"ring-offset-2\", \"ring-offset-surface-container-lowest\", \"shadow-sm\"\n\t\t\t\t\t\t);\n\t\t\t\t\t\tpill.setAttribute(\"aria-current\", \"step\");\n\t\t\t\t\t} else {\n\t\t\t\t\t\tpill.removeAttribute(\"aria-current\");\n\t\t\t\t\t\tif (flagged[qid]) {\n\t\t\t\t\t\t\tpill.classList.add(\"bg-tertiary-fixed/40\", \"border-tertiary/40\", \"text-tertiary\");\n\t\t\t\t\t\t} else if (answered) {\n\t\t\t\t\t\t\tpill.classList.add(\"bg-secondary-container/25\", \"border-secondary/40\", \"text-secondary\");\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\tpill.classList.add(\"bg-surface-container-lowest\", \"border-outline-variant\", \"text-on-surface-variant\");\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t\tif (answeredCountEl) {\n\t\t\t\t\tansweredCountEl.textContent = String(counts.answered);\n\t\t\t\t}\n\t\t\t\tif (progressFillEl) {\n\t\t\t\t\tvar pct = counts.total > 0 ? Math.round((counts.answered / counts.total) * 100) : 0;\n\t\t\t\t\tprogressFillEl.style.width = pct + \"%\";\n\t\t\t\t}\n\t\t\t}\n\n\t\t\tfunction showQuestion(index) {\n\t\t\t\tif (cards.length === 0) return;\n\t\t\t\tactiveIndex = Math.max(0, Math.min(index, cards.length - 1));\n\t\t\t\tcards.forEach(function (card, idx) {\n\t\t\t\t\tif (idx === activeIndex) {\n\t\t\t\t\t\tcard.classList.remove(\"hidden\");\n\t\t\t\t\t} else {\n\t\t\t\t\t\tcard.classList.add(\"hidden\");\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t\tif (stepperPosEl) {\n\t\t\t\t\tstepperPosEl.textContent = \"Question \" + String(activeIndex + 1) + \" of \" + String(cards.length);\n\t\t\t\t}\n\t\t\t\tif (prevBtn) {\n\t\t\t\t\tprevBtn.disabled = activeIndex === 0;\n\t\t\t\t}\n\t\t\t\tif (nextBtnLabel) {\n\t\t\t\t\tif (activeIndex === cards.length - 1) {\n\t\t\t\t\t\tnextBtnLabel.textContent = \"Review & Submit\";\n\t\t\t\t\t} else {\n\t\t\t\t\t\tnextBtnLabel.textContent = \"Next Question\";\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tvar activeQid = cards[activeIndex].getAttribute(\"data-question-card\");\n\t\t\t\tsyncFlagButton(activeQid);\n\t\t\t\tupdateNavigator();\n\t\t\t\twindow.scrollTo({ top: 0, behavior: \"smooth\" });\n\t\t\t}\n\n\t\t\t// 3. Guarded Submit Confirmation Modal\n\t\t\tvar modalAnsweredEl = document.getElementById(\"modal-answered-count\");\n\t\t\tvar modalUnansweredEl = document.getElementById(\"modal-unanswered-count\");\n\t\t\tvar modalFlaggedEl = document.getElementById(\"modal-flagged-count\");\n\t\t\tvar modalWarningBanner = document.getElementById(\"modal-warning-banner\");\n\t\t\tvar modalWarningText = document.getElementById(\"modal-warning-text\");\n\t\t\tvar modalCancelBtn = document.getElementById(\"modal-cancel-btn\");\n\n\t\t\tfunction openSubmitModal() {\n\t\t\t\tif (!submitModal || formSubmitting) return;\n\t\t\t\tvar counts = computeCounts();\n\t\t\t\tif (modalAnsweredEl) modalAnsweredEl.textContent = String(counts.answered);\n\t\t\t\tif (modalUnansweredEl) modalUnansweredEl.textContent = String(counts.unanswered);\n\t\t\t\tif (modalFlaggedEl) modalFlaggedEl.textContent = String(counts.flagged);\n\t\t\t\tif (modalWarningBanner && modalWarningText) {\n\t\t\t\t\tvar parts = [];\n\t\t\t\t\tif (counts.unanswered > 0) {\n\t\t\t\t\t\tparts.push(String(counts.unanswered) + \" unanswered \" + (counts.unanswered === 1 ? \"question\" : \"questions\"));\n\t\t\t\t\t}\n\t\t\t\t\tif (counts.flagged > 0) {\n\t\t\t\t\t\tparts.push(String(counts.flagged) + \" flagged for review\");\n\t\t\t\t\t}\n\t\t\t\t\tif (parts.length > 0) {\n\t\t\t\t\t\tmodalWarningText.textContent = \"You still have \" + parts.join(\" and \") + \". You can go back to complete them or submit now.\";\n\t\t\t\t\t\tmodalWarningBanner.classList.remove(\"hidden\");\n\t\t\t\t\t} else {\n\t\t\t\t\t\tmodalWarningBanner.classList.add(\"hidden\");\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tsubmitModal.classList.remove(\"hidden\");\n\t\t\t}\n\n\t\t\tfunction closeSubmitModal() {\n\t\t\t\tif (!submitModal || formSubmitting) return;\n\t\t\t\tsubmitModal.classList.add(\"hidden\");\n\t\t\t}\n\n\t\t\tdocument.querySelectorAll('[data-open-submit-modal=\"true\"]').forEach(function (btn) {\n\t\t\t\tbtn.addEventListener(\"click\", openSubmitModal);\n\t\t\t});\n\t\t\tif (modalCancelBtn) {\n\t\t\t\tmodalCancelBtn.addEventListener(\"click\", closeSubmitModal);\n\t\t\t}\n\t\t\tif (submitModal) {\n\t\t\t\tsubmitModal.addEventListener(\"click\", function (ev) {\n\t\t\t\t\tif (ev.target === submitModal) closeSubmitModal();\n\t\t\t\t});\n\t\t\t}\n\t\t\tdocument.addEventListener(\"keydown\", function (ev) {\n\t\t\t\tif (ev.key === \"Escape\" && submitModal && !submitModal.classList.contains(\"hidden\")) {\n\t\t\t\t\tcloseSubmitModal();\n\t\t\t\t}\n\t\t\t});\n\n\t\t\tdocument.querySelectorAll(\"[data-answer-input]\").forEach(function (el) {\n\t\t\t\tel.addEventListener(\"input\", updateNavigator);\n\t\t\t\tel.addEventListener(\"change\", updateNavigator);\n\t\t\t});\n\n\t\t\tdocument.querySelectorAll(\"[data-flag-btn]\").forEach(function (btn) {\n\t\t\t\tbtn.addEventListener(\"click\", function () {\n\t\t\t\t\ttoggleFlag(btn.getAttribute(\"data-flag-btn\"));\n\t\t\t\t});\n\t\t\t});\n\n\t\t\tdocument.querySelectorAll(\"[data-nav-btn]\").forEach(function (btn) {\n\t\t\t\tbtn.addEventListener(\"click\", function () {\n\t\t\t\t\tvar idx = parseInt(btn.getAttribute(\"data-nav-btn\") || \"0\", 10);\n\t\t\t\t\tif (!isNaN(idx)) showQuestion(idx);\n\t\t\t\t});\n\t\t\t});\n\n\t\t\tif (prevBtn) {\n\t\t\t\tprevBtn.addEventListener(\"click\", function () {\n\t\t\t\t\tif (activeIndex > 0) showQuestion(activeIndex - 1);\n\t\t\t\t});\n\t\t\t}\n\n\t\t\tif (nextBtn) {\n\t\t\t\tnextBtn.addEventListener(\"click\", function () {\n\t\t\t\t\tif (activeIndex < cards.length - 1) {\n\t\t\t\t\t\tshowQuestion(activeIndex + 1);\n\t\t\t\t\t} else {\n\t\t\t\t\t\topenSubmitModal();\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t}\n\n\t\t\tif (cards.length > 0) {\n\t\t\t\tshowQuestion(0);\n\t\t\t} else {\n\t\t\t\tupdateNavigator();\n\t\t\t}\n\n\t\t\t// 4. Tab-Key 2-Space Indentation, Line-Number Gutter Sync & Starter Reset for Coding Editors\n\t\t\tfunction syncGutter(ta) {\n\t\t\t\tvar qid = ta.getAttribute(\"data-answer-input\");\n\t\t\t\tif (!qid) return;\n\t\t\t\tvar gutter = document.querySelector('[data-code-gutter=\"' + escSel(qid) + '\"]');\n\t\t\t\tif (!gutter) return;\n\t\t\t\tvar lines = Math.max(18, (ta.value.match(/\\n/g) || []).length + 1);\n\t\t\t\tvar nums = [];\n\t\t\t\tfor (var i = 1; i <= lines; i++) {\n\t\t\t\t\tnums.push(String(i));\n\t\t\t\t}\n\t\t\t\tgutter.textContent = nums.join(\"\\n\");\n\t\t\t\tgutter.scrollTop = ta.scrollTop;\n\t\t\t}\n\n\t\t\tdocument.querySelectorAll('[data-code-editor=\"true\"]').forEach(function (ta) {\n\t\t\t\tsyncGutter(ta);\n\t\t\t\tta.addEventListener(\"input\", function () { syncGutter(ta); });\n\t\t\t\tta.addEventListener(\"scroll\", function () {\n\t\t\t\t\tvar qid = ta.getAttribute(\"data-answer-input\");\n\t\t\t\t\tif (!qid) return;\n\t\t\t\t\tvar gutter = document.querySelector('[data-code-gutter=\"' + escSel(qid) + '\"]');\n\t\t\t\t\tif (gutter) gutter.scrollTop = ta.scrollTop;\n\t\t\t\t});\n\t\t\t\tta.addEventListener(\"keydown\", function (ev) {\n\t\t\t\t\tif (ev.key !== \"Tab\") return;\n\t\t\t\t\tev.preventDefault();\n\t\t\t\t\tvar start = ta.selectionStart;\n\t\t\t\t\tvar end = ta.selectionEnd;\n\t\t\t\t\tta.value = ta.value.substring(0, start) + \"  \" + ta.value.substring(end);\n\t\t\t\t\tta.selectionStart = ta.selectionEnd = start + 2;\n\t\t\t\t\tta.dispatchEvent(new Event(\"input\", { bubbles: true }));\n\t\t\t\t});\n\t\t\t});\n\n\t\t\tdocument.querySelectorAll(\"[data-code-reset]\").forEach(function (btn) {\n\t\t\t\tbtn.addEventListener(\"click\", function () {\n\t\t\t\t\tvar qid = btn.getAttribute(\"data-code-reset\");\n\t\t\t\t\tvar ta = document.getElementById(\"code_\" + qid);\n\t\t\t\t\tif (!ta) return;\n\t\t\t\t\tta.value = ta.getAttribute(\"data-starter-code\") || \"\";\n\t\t\t\t\tta.dispatchEvent(new Event(\"input\", { bubbles: true }));\n\t\t\t\t\tta.focus();\n\t\t\t\t});\n\t\t\t});\n\n\t\t\t// 4b. Pre-Exam Microphone Permission Check Banner\n\t\t\tvar micBanner = document.getElementById(\"athena-mic-banner\");\n\t\t\tvar micPill = document.getElementById(\"athena-mic-status-pill\");\n\t\t\tvar micDetail = document.getElementById(\"athena-mic-status-detail\");\n\t\t\tvar micIconWrap = document.getElementById(\"athena-mic-icon-wrap\");\n\t\t\tvar micIcon = document.getElementById(\"athena-mic-icon\");\n\t\t\tvar micCheckBtn = document.getElementById(\"athena-mic-check-btn\");\n\t\t\tvar micCheckLabel = document.getElementById(\"athena-mic-check-label\");\n\t\t\tvar micSkipBtn = document.getElementById(\"athena-mic-skip-btn\");\n\t\t\tvar micDeviceSelect = document.getElementById(\"athena-mic-device-select\");\n\t\t\tvar micNoiseToggle = document.getElementById(\"athena-mic-noise-toggle\");\n\t\t\tvar micSttToggle = document.getElementById(\"athena-mic-stt-toggle\");\n\t\t\tvar micTestMeter = document.getElementById(\"athena-mic-test-meter\");\n\t\t\tvar micTestCanvas = document.getElementById(\"athena-mic-test-canvas\");\n\t\t\tvar micTestLevel = document.getElementById(\"athena-mic-test-level\");\n\t\t\tvar activeMicTestCleanup = null;\n\n\t\t\tfunction pickSupportedAudioMimeType() {\n\t\t\t\tif (typeof window.MediaRecorder === \"undefined\" || typeof MediaRecorder.isTypeSupported !== \"function\") {\n\t\t\t\t\treturn \"\";\n\t\t\t\t}\n\t\t\t\tvar candidates = [\n\t\t\t\t\t\"audio/webm;codecs=opus\",\n\t\t\t\t\t\"audio/webm\",\n\t\t\t\t\t\"audio/mp4;codecs=mp4a.40.2\",\n\t\t\t\t\t\"audio/mp4\",\n\t\t\t\t\t\"audio/ogg;codecs=opus\"\n\t\t\t\t];\n\t\t\t\tfor (var i = 0; i < candidates.length; i++) {\n\t\t\t\t\ttry {\n\t\t\t\t\t\tif (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];\n\t\t\t\t\t} catch (_) {}\n\t\t\t\t}\n\t\t\t\treturn \"\";\n\t\t\t}\n\n\t\t\tasync function populateMicDevices() {\n\t\t\t\tif (!micDeviceSelect || !navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== \"function\") {\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\ttry {\n\t\t\t\t\tvar devices = await navigator.mediaDevices.enumerateDevices();\n\t\t\t\t\tvar inputs = devices.filter(function (d) { return d.kind === \"audioinput\"; });\n\t\t\t\t\tif (inputs.length === 0) return;\n\t\t\t\t\tvar prev = micDeviceSelect.value;\n\t\t\t\t\tmicDeviceSelect.innerHTML = \"\";\n\t\t\t\t\tinputs.forEach(function (dev, idx) {\n\t\t\t\t\t\tvar opt = document.createElement(\"option\");\n\t\t\t\t\t\topt.value = dev.deviceId;\n\t\t\t\t\t\topt.textContent = dev.label || (\"Microphone \" + (idx + 1));\n\t\t\t\t\t\tmicDeviceSelect.appendChild(opt);\n\t\t\t\t\t});\n\t\t\t\t\tif (prev && inputs.some(function (d) { return d.deviceId === prev; })) {\n\t\t\t\t\t\tmicDeviceSelect.value = prev;\n\t\t\t\t\t}\n\t\t\t\t\tmicDeviceSelect.classList.remove(\"hidden\");\n\t\t\t\t} catch (_) {}\n\t\t\t}\n\n\t\t\tif (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === \"function\") {\n\t\t\t\tnavigator.mediaDevices.addEventListener(\"devicechange\", populateMicDevices);\n\t\t\t}\n\n\t\t\tasync function openMicrophone() {\n\t\t\t\tvar selectedID = micDeviceSelect && !micDeviceSelect.classList.contains(\"hidden\") ? micDeviceSelect.value : \"\";\n\t\t\t\tvar useFilter = !!(micNoiseToggle && micNoiseToggle.checked);\n\t\t\t\tvar audioConstraints = {\n\t\t\t\t\techoCancellation: useFilter,\n\t\t\t\t\tnoiseSuppression: useFilter,\n\t\t\t\t\tautoGainControl: useFilter,\n\t\t\t\t\tsampleRate: { ideal: 48000 },\n\t\t\t\t\tsampleSize: { ideal: 16 }\n\t\t\t\t};\n\t\t\t\tif (selectedID) {\n\t\t\t\t\taudioConstraints.deviceId = { exact: selectedID };\n\t\t\t\t}\n\t\t\t\ttry {\n\t\t\t\t\treturn await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });\n\t\t\t\t} catch (err) {\n\t\t\t\t\tif (err && (err.name === \"OverconstrainedError\" || err.name === \"ConstraintNotSatisfiedError\")) {\n\t\t\t\t\t\tif (selectedID) {\n\t\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\t\treturn await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: selectedID } } });\n\t\t\t\t\t\t\t} catch (_) {}\n\t\t\t\t\t\t}\n\t\t\t\t\t\treturn navigator.mediaDevices.getUserMedia({ audio: true });\n\t\t\t\t\t}\n\t\t\t\t\tthrow err;\n\t\t\t\t}\n\t\t\t}\n\n\t\t\t// Wait briefly for Bluetooth HFP / USB plug-in audio routes to unmute and\n\t\t\t// stabilize sample rate before starting MediaRecorder (prevents corrupt headers).\n\t\t\tfunction stabilizeAudioStream(stream) {\n\t\t\t\tvar tracks = stream ? stream.getAudioTracks() : [];\n\t\t\t\tvar track = tracks[0];\n\t\t\t\tif (!track || track.readyState !== \"live\") return Promise.resolve();\n\t\t\t\treturn new Promise(function (resolve) {\n\t\t\t\t\tvar done = false;\n\t\t\t\t\tfunction finish() {\n\t\t\t\t\t\tif (done) return;\n\t\t\t\t\t\tdone = true;\n\t\t\t\t\t\ttrack.removeEventListener(\"unmute\", finish);\n\t\t\t\t\t\tsetTimeout(resolve, 180);\n\t\t\t\t\t}\n\t\t\t\t\tif (!track.muted) {\n\t\t\t\t\t\tsetTimeout(finish, 180);\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\ttrack.addEventListener(\"unmute\", finish, { once: true });\n\t\t\t\t\tsetTimeout(finish, 600);\n\t\t\t\t});\n\t\t\t}\n\n\t\t\tfunction formatTrackMeta(stream) {\n\t\t\t\tvar tracks = stream ? stream.getAudioTracks() : [];\n\t\t\t\tvar track = tracks[0];\n\t\t\t\tif (!track) return \"\";\n\t\t\t\tvar label = (track.label || \"Microphone\").trim();\n\t\t\t\tvar rate = \"\";\n\t\t\t\ttry {\n\t\t\t\t\tvar settings = track.getSettings ? track.getSettings() : {};\n\t\t\t\t\tif (settings && settings.sampleRate) {\n\t\t\t\t\t\trate = Math.round(settings.sampleRate / 1000) + \" kHz\";\n\t\t\t\t\t}\n\t\t\t\t} catch (_) {}\n\t\t\t\treturn rate ? (label + \" · \" + rate) : label;\n\t\t\t}\n\n\t\t\tfunction drawSpectrumBars(canvas, freqData, barCount, idle) {\n\t\t\t\tif (!canvas) return;\n\t\t\t\tvar dpr = window.devicePixelRatio || 1;\n\t\t\t\tvar cssW = canvas.clientWidth || canvas.width || 300;\n\t\t\t\tvar cssH = canvas.clientHeight || canvas.height || 44;\n\t\t\t\tif (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {\n\t\t\t\t\tcanvas.width = Math.round(cssW * dpr);\n\t\t\t\t\tcanvas.height = Math.round(cssH * dpr);\n\t\t\t\t}\n\t\t\t\tvar g = canvas.getContext(\"2d\");\n\t\t\t\tif (!g) return;\n\t\t\t\tg.save();\n\t\t\t\tg.scale(dpr, dpr);\n\t\t\t\tg.clearRect(0, 0, cssW, cssH);\n\t\t\t\tvar padX = 10;\n\t\t\t\tvar usableW = Math.max(40, cssW - padX * 2);\n\t\t\t\tvar gap = 4;\n\t\t\t\tvar barW = Math.max(3, (usableW - gap * (barCount - 1)) / barCount);\n\t\t\t\tvar midY = cssH / 2;\n\t\t\t\tvar maxBarH = Math.max(8, cssH - 10);\n\t\t\t\tfor (var i = 0; i < barCount; i++) {\n\t\t\t\t\tvar v = 0;\n\t\t\t\t\tif (!idle && freqData && freqData.length > 0) {\n\t\t\t\t\t\tvar bin = Math.min(freqData.length - 1, Math.floor((i / barCount) * (freqData.length * 0.72)));\n\t\t\t\t\t\tv = freqData[bin] / 255;\n\t\t\t\t\t}\n\t\t\t\t\tvar h = idle ? 4 : Math.max(4, Math.round(4 + v * (maxBarH - 4)));\n\t\t\t\t\tvar x = padX + i * (barW + gap);\n\t\t\t\t\tvar y = midY - h / 2;\n\t\t\t\t\tif (idle) {\n\t\t\t\t\t\tg.fillStyle = \"#CBD5E1\";\n\t\t\t\t\t} else if (v > 0.85) {\n\t\t\t\t\t\tg.fillStyle = \"#EF4444\";\n\t\t\t\t\t} else if (v > 0.65) {\n\t\t\t\t\t\tg.fillStyle = \"#F59E0B\";\n\t\t\t\t\t} else if (v > 0.22) {\n\t\t\t\t\t\tg.fillStyle = \"#10B981\";\n\t\t\t\t\t} else {\n\t\t\t\t\t\tg.fillStyle = \"#2563EB\";\n\t\t\t\t\t}\n\t\t\t\t\tvar r = Math.min(barW / 2, h / 2);\n\t\t\t\t\tg.beginPath();\n\t\t\t\t\tif (typeof g.roundRect === \"function\") {\n\t\t\t\t\t\tg.roundRect(x, y, barW, h, r);\n\t\t\t\t\t} else {\n\t\t\t\t\t\tg.rect(x, y, barW, h);\n\t\t\t\t\t}\n\t\t\t\t\tg.fill();\n\t\t\t\t}\n\t\t\t\tg.restore();\n\t\t\t}\n\n\t\t\tfunction microphoneErrorMessage(err) {\n\t\t\t\tswitch (err.name) {\n\t\t\t\tcase \"NotAllowedError\":\n\t\t\t\t\tif (document.featurePolicy && !document.featurePolicy.allowsFeature(\"microphone\")) {\n\t\t\t\t\t\treturn \"This page's permissions policy blocks the microphone. If you're in a preview, open the exam directly in a browser tab.\";\n\t\t\t\t\t}\n\t\t\t\t\treturn \"Microphone access is blocked. Check this site's microphone permission and your system privacy settings. If you're in a preview, open the exam directly in a browser tab.\";\n\t\t\t\tcase \"NotFoundError\":\n\t\t\t\t\treturn \"No microphone was found. Connect or enable a microphone and retry.\";\n\t\t\t\tcase \"NotReadableError\":\n\t\t\t\tcase \"AbortError\":\n\t\t\t\t\treturn \"The microphone could not be opened. Check your input device and close other apps using it, then retry.\";\n\t\t\t\tdefault:\n\t\t\t\t\treturn \"The microphone could not be started. Check your microphone settings and retry.\";\n\t\t\t\t}\n\t\t\t}\n\n\t\t\tfunction setMicBannerState(state, detailMsg) {\n\t\t\t\tif (!micBanner || !micPill) return;\n\t\t\t\tif (state === \"granted\") {\n\t\t\t\t\tmicPill.textContent = \"Microphone Ready\";\n\t\t\t\t\tmicPill.className = \"inline-flex items-center rounded-full border border-secondary/30 bg-secondary-container px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container\";\n\t\t\t\t\tif (micIconWrap) micIconWrap.className = \"w-9 h-9 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 mt-0.5\";\n\t\t\t\t\tif (micIcon) micIcon.textContent = \"mic\";\n\t\t\t\t\tif (micDetail) micDetail.textContent = detailMsg || \"Microphone verified and ready. Click Start Recording when you reach an audio question.\";\n\t\t\t\t\tif (micCheckBtn) micCheckBtn.classList.add(\"hidden\");\n\t\t\t\t\tif (micSkipBtn) micSkipBtn.classList.add(\"hidden\");\n\t\t\t\t} else if (state === \"unavailable\") {\n\t\t\t\t\tmicPill.textContent = \"Microphone Unavailable\";\n\t\t\t\t\tmicPill.className = \"inline-flex items-center rounded-full border border-tertiary-fixed-dim bg-tertiary-fixed px-2.5 py-0.5 text-[11px] font-semibold text-on-tertiary-fixed\";\n\t\t\t\t\tif (micIconWrap) micIconWrap.className = \"w-9 h-9 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0 mt-0.5\";\n\t\t\t\t\tif (micIcon) micIcon.textContent = \"mic_off\";\n\t\t\t\t\tif (micDetail) micDetail.textContent = detailMsg || \"Microphone permission is blocked in your browser. Unlock it in the address bar or type your answers directly (graded identically).\";\n\t\t\t\t\tif (micCheckBtn) {\n\t\t\t\t\t\tmicCheckBtn.disabled = false;\n\t\t\t\t\t\tmicCheckBtn.classList.remove(\"hidden\");\n\t\t\t\t\t\tif (micCheckLabel) micCheckLabel.textContent = \"Retry Microphone\";\n\t\t\t\t\t}\n\t\t\t\t} else if (state === \"insecure\") {\n\t\t\t\t\tmicPill.textContent = \"HTTPS Required — Text Mode\";\n\t\t\t\t\tmicPill.className = \"inline-flex items-center rounded-full border border-tertiary-fixed-dim bg-tertiary-fixed px-2.5 py-0.5 text-[11px] font-semibold text-on-tertiary-fixed\";\n\t\t\t\t\tif (micIconWrap) micIconWrap.className = \"w-9 h-9 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0 mt-0.5\";\n\t\t\t\t\tif (micIcon) micIcon.textContent = \"mic_off\";\n\t\t\t\t\tif (micDetail) micDetail.textContent = detailMsg || \"Browsers require HTTPS or localhost for microphone access. Type your spoken responses in the transcript box — they are graded identically.\";\n\t\t\t\t\tif (micCheckBtn) micCheckBtn.classList.add(\"hidden\");\n\t\t\t\t\tif (micSkipBtn) micSkipBtn.classList.add(\"hidden\");\n\t\t\t\t} else if (state === \"text_mode\") {\n\t\t\t\t\tmicPill.textContent = \"Text Mode Active\";\n\t\t\t\t\tmicPill.className = \"inline-flex items-center rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-0.5 text-[11px] font-semibold text-on-surface-variant\";\n\t\t\t\t\tif (micIconWrap) micIconWrap.className = \"w-9 h-9 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center shrink-0 mt-0.5\";\n\t\t\t\t\tif (micIcon) micIcon.textContent = \"keyboard\";\n\t\t\t\t\tif (micDetail) micDetail.textContent = detailMsg || \"You can type your explanations directly in the transcript box (graded identically), or enable your mic anytime.\";\n\t\t\t\t\tif (micSkipBtn) micSkipBtn.classList.add(\"hidden\");\n\t\t\t\t\tif (micCheckBtn && micCheckLabel) micCheckLabel.textContent = \"Enable Microphone\";\n\t\t\t\t} else {\n\t\t\t\t\tmicPill.textContent = \"Permission Needed\";\n\t\t\t\t\tmicPill.className = \"inline-flex items-center rounded-full border border-primary-fixed bg-primary-fixed/60 px-2.5 py-0.5 text-[11px] font-semibold text-on-primary-fixed-variant\";\n\t\t\t\t\tif (micIconWrap) micIconWrap.className = \"w-9 h-9 rounded-lg bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0 mt-0.5\";\n\t\t\t\t\tif (micIcon) micIcon.textContent = \"mic\";\n\t\t\t\t\tif (micDetail) micDetail.textContent = detailMsg || \"Grant microphone permission once before starting spoken questions, or switch to Text Mode (graded identically).\";\n\t\t\t\t\tif (micCheckBtn) {\n\t\t\t\t\t\tmicCheckBtn.disabled = false;\n\t\t\t\t\t\tmicCheckBtn.classList.remove(\"hidden\");\n\t\t\t\t\t}\n\t\t\t\t\tif (micCheckLabel) micCheckLabel.textContent = \"Allow & Test Microphone\";\n\t\t\t\t\tif (micSkipBtn) micSkipBtn.classList.remove(\"hidden\");\n\t\t\t\t}\n\t\t\t}\n\n\t\t\tif (micBanner) {\n\t\t\t\tif (!window.isSecureContext) {\n\t\t\t\t\tsetMicBannerState(\"insecure\");\n\t\t\t\t} else if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {\n\t\t\t\t\tsetMicBannerState(\"unavailable\", \"Microphone capture is unavailable in this browser. You can type your answer in the transcript box.\");\n\t\t\t\t\tif (micCheckBtn) micCheckBtn.classList.add(\"hidden\");\n\t\t\t\t} else {\n\t\t\t\t\tsetMicBannerState(\"prompt\");\n\t\t\t\t}\n\n\t\t\t\tif (micCheckBtn) {\n\t\t\t\t\tmicCheckBtn.addEventListener(\"click\", function () {\n\t\t\t\t\t\tif (activeMicTestCleanup) {\n\t\t\t\t\t\t\tactiveMicTestCleanup();\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\t\t\t\t\t\tmicCheckBtn.disabled = true;\n\t\t\t\t\t\tif (micCheckLabel) micCheckLabel.textContent = \"Connecting Mic…\";\n\t\t\t\t\t\topenMicrophone().then(function (stream) {\n\t\t\t\t\t\t\tpopulateMicDevices();\n\t\t\t\t\t\t\treturn stabilizeAudioStream(stream).then(function () { return stream; });\n\t\t\t\t\t\t}).then(function (stream) {\n\t\t\t\t\t\t\tsetMicBannerState(\"granted\", \"Live test active (\" + formatTrackMeta(stream) + \"). Speak to verify input level.\");\n\t\t\t\t\t\t\tif (micCheckBtn) {\n\t\t\t\t\t\t\t\tmicCheckBtn.disabled = false;\n\t\t\t\t\t\t\t\tmicCheckBtn.classList.remove(\"hidden\");\n\t\t\t\t\t\t\t\tif (micCheckLabel) micCheckLabel.textContent = \"Stop Test\";\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tvar AudioCtx = window.AudioContext || window.webkitAudioContext;\n\t\t\t\t\t\t\tvar ctx = AudioCtx ? new AudioCtx() : null;\n\t\t\t\t\t\t\tvar rafId = null;\n\t\t\t\t\t\t\tvar timerId = null;\n\t\t\t\t\t\t\tvar peak = 0;\n\t\t\t\t\t\t\tfunction stopTest() {\n\t\t\t\t\t\t\t\tif (rafId) cancelAnimationFrame(rafId);\n\t\t\t\t\t\t\t\tif (timerId) clearTimeout(timerId);\n\t\t\t\t\t\t\t\tif (ctx) { try { ctx.close(); } catch (_) {} }\n\t\t\t\t\t\t\t\tstream.getTracks().forEach(function (t) { t.stop(); });\n\t\t\t\t\t\t\t\tactiveMicTestCleanup = null;\n\t\t\t\t\t\t\t\tif (micTestMeter) micTestMeter.classList.add(\"hidden\");\n\t\t\t\t\t\t\t\tif (micCheckBtn) {\n\t\t\t\t\t\t\t\t\tmicCheckBtn.classList.remove(\"hidden\");\n\t\t\t\t\t\t\t\t\tif (micCheckLabel) micCheckLabel.textContent = \"Test Microphone\";\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\tsetMicBannerState(\"granted\", peak >= 0.004\n\t\t\t\t\t\t\t\t\t? (\"Microphone verified (\" + formatTrackMeta(stream) + \"). Ready to record.\")\n\t\t\t\t\t\t\t\t\t: (\"Microphone connected (\" + formatTrackMeta(stream) + \"), but no speech level was detected. Check device or mute.\"));\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tactiveMicTestCleanup = stopTest;\n\t\t\t\t\t\t\trecorderCleanups.push(function () { if (activeMicTestCleanup) activeMicTestCleanup(); });\n\t\t\t\t\t\t\tif (ctx && micTestMeter && micTestCanvas) {\n\t\t\t\t\t\t\t\tif (ctx.state === \"suspended\" && typeof ctx.resume === \"function\") ctx.resume().catch(function () {});\n\t\t\t\t\t\t\t\tmicTestMeter.classList.remove(\"hidden\");\n\t\t\t\t\t\t\t\tvar src = ctx.createMediaStreamSource(stream);\n\t\t\t\t\t\t\t\tvar analyser = ctx.createAnalyser();\n\t\t\t\t\t\t\t\tanalyser.fftSize = 256;\n\t\t\t\t\t\t\t\tanalyser.smoothingTimeConstant = 0.78;\n\t\t\t\t\t\t\t\tsrc.connect(analyser);\n\t\t\t\t\t\t\t\tvar freq = new Uint8Array(analyser.frequencyBinCount);\n\t\t\t\t\t\t\t\tvar time = new Float32Array(analyser.fftSize);\n\t\t\t\t\t\t\t\tfunction tickTest() {\n\t\t\t\t\t\t\t\t\tif (!activeMicTestCleanup) return;\n\t\t\t\t\t\t\t\t\tanalyser.getByteFrequencyData(freq);\n\t\t\t\t\t\t\t\t\tanalyser.getFloatTimeDomainData(time);\n\t\t\t\t\t\t\t\t\tvar sumSq = 0;\n\t\t\t\t\t\t\t\t\tfor (var i = 0; i < time.length; i++) sumSq += time[i] * time[i];\n\t\t\t\t\t\t\t\t\tvar rms = Math.sqrt(sumSq / time.length);\n\t\t\t\t\t\t\t\t\tif (rms > peak) peak = rms;\n\t\t\t\t\t\t\t\t\tdrawSpectrumBars(micTestCanvas, freq, 18, false);\n\t\t\t\t\t\t\t\t\tif (micTestLevel) {\n\t\t\t\t\t\t\t\t\t\tmicTestLevel.textContent = rms > 0.015 ? \"Good Signal\" : (rms > 0.004 ? \"Quiet\" : \"Speak to test…\");\n\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t\trafId = requestAnimationFrame(tickTest);\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\trafId = requestAnimationFrame(tickTest);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\ttimerId = setTimeout(stopTest, 4500);\n\t\t\t\t\t\t}).catch(function (err) {\n\t\t\t\t\t\t\tmicCheckBtn.disabled = false;\n\t\t\t\t\t\t\tsetMicBannerState(\"unavailable\", microphoneErrorMessage(err));\n\t\t\t\t\t\t});\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tif (micSkipBtn) {\n\t\t\t\t\tmicSkipBtn.addEventListener(\"click\", function () {\n\t\t\t\t\t\tsetMicBannerState(\"text_mode\");\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t}\n\n\t\t\t// 5. Audio Response Recorders (MediaRecorder + SpeechRecognition fallback)\n\t\t\tvar SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;\n\t\t\tdocument.querySelectorAll(\"[data-audio-recorder]\").forEach(function (box) {\n\t\t\t\tvar qid = box.getAttribute(\"data-audio-recorder\");\n\t\t\t\tvar safeQid = escSel(qid);\n\t\t\t\tvar maxSecs = parseInt(box.getAttribute(\"data-max-secs\") || \"180\", 10);\n\t\t\t\tif (isNaN(maxSecs) || maxSecs <= 0) maxSecs = 180;\n\n\t\t\t\tvar startBtn = box.querySelector('[data-audio-start=\"' + safeQid + '\"]');\n\t\t\t\tvar stopBtn = box.querySelector('[data-audio-stop=\"' + safeQid + '\"]');\n\t\t\t\tvar resetBtn = box.querySelector('[data-audio-reset=\"' + safeQid + '\"]');\n\t\t\t\tvar timerLabel = box.querySelector('[data-audio-timer=\"' + safeQid + '\"]');\n\t\t\t\tvar statusBadge = box.querySelector('[data-audio-status=\"' + safeQid + '\"]');\n\t\t\t\tvar recDot = box.querySelector('[data-audio-dot=\"' + safeQid + '\"]');\n\t\t\t\tvar waveformEl = box.querySelector('[data-audio-waveform=\"' + safeQid + '\"]');\n\t\t\t\tvar canvasEl = box.querySelector('[data-audio-canvas=\"' + safeQid + '\"]');\n\t\t\t\tvar signalEl = box.querySelector('[data-audio-signal=\"' + safeQid + '\"]');\n\t\t\t\tvar deviceMetaEl = box.querySelector('[data-audio-device=\"' + safeQid + '\"]');\n\t\t\t\tvar noticeEl = box.querySelector('[data-audio-notice=\"' + safeQid + '\"]');\n\t\t\t\tvar noticeTextEl = box.querySelector('[data-audio-notice-text=\"' + safeQid + '\"]');\n\t\t\t\tvar playbackEl = box.querySelector('[data-audio-playback=\"' + safeQid + '\"]');\n\t\t\t\tvar transcriptEl = box.querySelector('[data-audio-transcript=\"' + safeQid + '\"]');\n\t\t\t\tvar durationEl = box.querySelector('[data-audio-duration=\"' + safeQid + '\"]');\n\t\t\t\tvar mimeInput = box.querySelector('[data-audio-mime=\"' + safeQid + '\"]');\n\n\t\t\t\tif (canvasEl) drawSpectrumBars(canvasEl, null, 28, true);\n\n\t\t\t\tfunction setSignalPill(label, tone) {\n\t\t\t\t\tif (!signalEl) return;\n\t\t\t\t\tsignalEl.textContent = label;\n\t\t\t\t\tif (tone === \"good\") {\n\t\t\t\t\t\tsignalEl.className = \"inline-flex items-center gap-1.5 rounded-full border border-secondary/35 bg-secondary-container/70 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-on-secondary-container\";\n\t\t\t\t\t} else if (tone === \"warn\") {\n\t\t\t\t\t\tsignalEl.className = \"inline-flex items-center gap-1.5 rounded-full border border-tertiary-fixed-dim bg-tertiary-fixed/70 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-on-tertiary-fixed\";\n\t\t\t\t\t} else if (tone === \"clip\") {\n\t\t\t\t\t\tsignalEl.className = \"inline-flex items-center gap-1.5 rounded-full border border-error/35 bg-error-container px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-error\";\n\t\t\t\t\t} else {\n\t\t\t\t\t\tsignalEl.className = \"inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant\";\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\tvar activeTake = null;\n\t\t\t\tvar recognition = null;\n\t\t\t\tvar elapsed = 0;\n\t\t\t\tvar tickId = null;\n\t\t\t\tvar objectURL = null;\n\n\t\t\t\tfunction showNotice(msg) {\n\t\t\t\t\tif (!noticeEl) return;\n\t\t\t\t\tif (noticeTextEl) {\n\t\t\t\t\t\tnoticeTextEl.textContent = msg;\n\t\t\t\t\t} else {\n\t\t\t\t\t\tnoticeEl.textContent = msg;\n\t\t\t\t\t}\n\t\t\t\t\tnoticeEl.classList.remove(\"hidden\");\n\t\t\t\t}\n\n\t\t\t\tfunction setRecordingVisual(active) {\n\t\t\t\t\tif (recDot) {\n\t\t\t\t\t\trecDot.classList.toggle(\"bg-error\", active);\n\t\t\t\t\t\trecDot.classList.toggle(\"animate-pulse\", active);\n\t\t\t\t\t\trecDot.classList.toggle(\"bg-outline-variant\", !active);\n\t\t\t\t\t}\n\t\t\t\t\tif (waveformEl) {\n\t\t\t\t\t\twaveformEl.classList.toggle(\"athena-wave-active\", active);\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\tfunction updateRecTimer() {\n\t\t\t\t\tif (timerLabel) {\n\t\t\t\t\t\ttimerLabel.textContent = formatMMSS(elapsed) + \" / \" + formatMMSS(maxSecs);\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\tfunction stopLevelMeter(take) {\n\t\t\t\t\tif (!take) return;\n\t\t\t\t\tif (take.meterRafId) {\n\t\t\t\t\t\tcancelAnimationFrame(take.meterRafId);\n\t\t\t\t\t\ttake.meterRafId = null;\n\t\t\t\t\t}\n\t\t\t\t\tif (take.audioCtx) {\n\t\t\t\t\t\ttry { take.audioCtx.close(); } catch (_) {}\n\t\t\t\t\t\ttake.audioCtx = null;\n\t\t\t\t\t}\n\t\t\t\t\tif (take.meterStream) {\n\t\t\t\t\t\ttake.meterStream.getTracks().forEach(function (t) { t.stop(); });\n\t\t\t\t\t\ttake.meterStream = null;\n\t\t\t\t\t}\n\t\t\t\t\tif (canvasEl) drawSpectrumBars(canvasEl, null, 28, true);\n\t\t\t\t\tsetSignalPill(\"Idle\", \"idle\");\n\t\t\t\t}\n\n\t\t\t\tfunction startLevelMeter(take, stream) {\n\t\t\t\t\tvar AudioCtx = window.AudioContext || window.webkitAudioContext;\n\t\t\t\t\tif (!AudioCtx || !stream) return;\n\t\t\t\t\ttry {\n\t\t\t\t\t\tvar meterStream = typeof stream.clone === \"function\" ? stream.clone() : stream;\n\t\t\t\t\t\tvar ctx = new AudioCtx();\n\t\t\t\t\t\tif (ctx.state === \"suspended\" && typeof ctx.resume === \"function\") {\n\t\t\t\t\t\t\tctx.resume().catch(function () {});\n\t\t\t\t\t\t}\n\t\t\t\t\t\tvar source = ctx.createMediaStreamSource(meterStream);\n\t\t\t\t\t\tvar analyser = ctx.createAnalyser();\n\t\t\t\t\t\tanalyser.fftSize = 256;\n\t\t\t\t\t\tanalyser.smoothingTimeConstant = 0.78;\n\t\t\t\t\t\tsource.connect(analyser);\n\t\t\t\t\t\tvar freqBuf = new Uint8Array(analyser.frequencyBinCount);\n\t\t\t\t\t\tvar timeBuf = new Float32Array(analyser.fftSize);\n\t\t\t\t\t\ttake.meterStream = meterStream !== stream ? meterStream : null;\n\t\t\t\t\t\ttake.audioCtx = ctx;\n\t\t\t\t\t\ttake.peakRMS = 0;\n\t\t\t\t\t\ttake.silenceWarned = false;\n\t\t\t\t\t\tfunction sample() {\n\t\t\t\t\t\t\tif (activeTake !== take) return;\n\t\t\t\t\t\t\tanalyser.getByteFrequencyData(freqBuf);\n\t\t\t\t\t\t\tanalyser.getFloatTimeDomainData(timeBuf);\n\t\t\t\t\t\t\tvar sumSq = 0;\n\t\t\t\t\t\t\tvar maxAbs = 0;\n\t\t\t\t\t\t\tfor (var i = 0; i < timeBuf.length; i++) {\n\t\t\t\t\t\t\t\tvar v = timeBuf[i];\n\t\t\t\t\t\t\t\tsumSq += v * v;\n\t\t\t\t\t\t\t\tif (Math.abs(v) > maxAbs) maxAbs = Math.abs(v);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tvar rms = Math.sqrt(sumSq / timeBuf.length);\n\t\t\t\t\t\t\tif (rms > take.peakRMS) take.peakRMS = rms;\n\t\t\t\t\t\t\tif (canvasEl) drawSpectrumBars(canvasEl, freqBuf, 28, false);\n\t\t\t\t\t\t\tif (maxAbs > 0.96) {\n\t\t\t\t\t\t\t\tsetSignalPill(\"Clipping\", \"clip\");\n\t\t\t\t\t\t\t} else if (rms > 0.015) {\n\t\t\t\t\t\t\t\tsetSignalPill(\"Good Signal\", \"good\");\n\t\t\t\t\t\t\t} else if (rms > 0.004) {\n\t\t\t\t\t\t\t\tsetSignalPill(\"Quiet\", \"warn\");\n\t\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\t\tsetSignalPill(\"Listening…\", \"idle\");\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (!take.silenceWarned && take.startedAt && (performance.now() - take.startedAt) > 2500 && take.peakRMS < 0.004) {\n\t\t\t\t\t\t\t\ttake.silenceWarned = true;\n\t\t\t\t\t\t\t\tsetSignalPill(\"No Signal\", \"warn\");\n\t\t\t\t\t\t\t\tshowNotice(\"Very low or silent audio detected — check your selected microphone input or system mute.\");\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\ttake.meterRafId = requestAnimationFrame(sample);\n\t\t\t\t\t\t}\n\t\t\t\t\t\ttake.meterRafId = requestAnimationFrame(sample);\n\t\t\t\t\t} catch (_) {}\n\t\t\t\t}\n\n\t\t\t\tfunction releaseTake(take) {\n\t\t\t\t\tclearInterval(tickId);\n\t\t\t\t\ttickId = null;\n\t\t\t\t\tstopLevelMeter(take);\n\t\t\t\t\tif (take.stream) take.stream.getTracks().forEach(function (track) { track.stop(); });\n\t\t\t\t\tactiveTake = null;\n\t\t\t\t\tstartBtn.disabled = false;\n\t\t\t\t\tif (stopBtn) stopBtn.disabled = true;\n\t\t\t\t\tsetRecordingVisual(false);\n\t\t\t\t}\n\n\t\t\t\tfunction stopRecognition() {\n\t\t\t\t\tif (recognition) {\n\t\t\t\t\t\ttry { recognition.stop(); } catch (_) {}\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\tfunction stopRecording() {\n\t\t\t\t\tvar take = activeTake;\n\t\t\t\t\tif (!take || !take.recorder || take.recorder.state === \"inactive\") return;\n\t\t\t\t\ttake.stoppedAt = performance.now();\n\t\t\t\t\tclearInterval(tickId);\n\t\t\t\t\ttickId = null;\n\t\t\t\t\tstopRecognition();\n\t\t\t\t\tif (stopBtn) stopBtn.disabled = true;\n\t\t\t\t\tsetRecordingVisual(false);\n\t\t\t\t\tif (statusBadge) statusBadge.textContent = \"Finalizing…\";\n\t\t\t\t\ttake.recorder.stop();\n\t\t\t\t}\n\n\t\t\t\tfunction clearPlayback() {\n\t\t\t\t\tif (playbackEl && objectURL) {\n\t\t\t\t\t\tplaybackEl.pause();\n\t\t\t\t\t\tplaybackEl.removeAttribute(\"src\");\n\t\t\t\t\t\tplaybackEl.load();\n\t\t\t\t\t\tplaybackEl.classList.add(\"hidden\");\n\t\t\t\t\t}\n\t\t\t\t\tif (objectURL) URL.revokeObjectURL(objectURL);\n\t\t\t\t\tobjectURL = null;\n\t\t\t\t}\n\n\t\t\t\trecorderCleanups.push(function () {\n\t\t\t\t\tstopRecognition();\n\t\t\t\t\trecognition = null;\n\t\t\t\t\tif (activeTake) releaseTake(activeTake);\n\t\t\t\t\tclearPlayback();\n\t\t\t\t});\n\n\t\t\t\tif (playbackEl) {\n\t\t\t\t\tplaybackEl.addEventListener(\"error\", function () {\n\t\t\t\t\t\tif (!objectURL || playbackEl.getAttribute(\"src\") !== objectURL) return;\n\t\t\t\t\t\tclearPlayback();\n\t\t\t\t\t\tif (mimeInput) mimeInput.value = \"\";\n\t\t\t\t\t\tif (durationEl) durationEl.value = \"0\";\n\t\t\t\t\t\tif (!activeTake) {\n\t\t\t\t\t\t\telapsed = 0;\n\t\t\t\t\t\t\tupdateRecTimer();\n\t\t\t\t\t\t\tif (statusBadge) statusBadge.textContent = \"Ready\";\n\t\t\t\t\t\t}\n\t\t\t\t\t\tshowNotice(\"This recording could not be played. Try recording again or use the transcript box.\");\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tif (startBtn) {\n\t\t\t\t\tstartBtn.addEventListener(\"click\", async function () {\n\t\t\t\t\t\tif (activeTake) return;\n\t\t\t\t\t\tif (!window.isSecureContext) {\n\t\t\t\t\t\t\tshowNotice(\"Microphone access requires HTTPS or localhost. You can type your answer below.\");\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\t\t\t\t\t\tif (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof window.MediaRecorder === \"undefined\") {\n\t\t\t\t\t\t\tshowNotice(\"Microphone recording is unavailable in this browser. You can type your answer below.\");\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\t\t\t\t\t\tstartBtn.disabled = true;\n\t\t\t\t\t\tif (playbackEl && objectURL) playbackEl.pause();\n\t\t\t\t\t\tif (resetBtn) resetBtn.classList.add(\"hidden\");\n\t\t\t\t\t\tif (noticeEl) noticeEl.classList.add(\"hidden\");\n\t\t\t\t\t\tif (statusBadge) statusBadge.textContent = \"Opening microphone…\";\n\t\t\t\t\t\trecognition = null;\n\t\t\t\t\t\tvar take = { chunks: [] };\n\t\t\t\t\t\tactiveTake = take;\n\t\t\t\t\t\tvar captureError;\n\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\ttake.stream = await openMicrophone();\n\t\t\t\t\t\t} catch (err) {\n\t\t\t\t\t\t\tcaptureError = microphoneErrorMessage(err);\n\t\t\t\t\t\t}\n\t\t\t\t\t\tif (activeTake !== take) {\n\t\t\t\t\t\t\tif (take.stream) take.stream.getTracks().forEach(function (track) { track.stop(); });\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\n\t\t\t\t\t\tfunction showRecordingFailure(message) {\n\t\t\t\t\t\t\telapsed = Number(durationEl && durationEl.value) || 0;\n\t\t\t\t\t\t\tupdateRecTimer();\n\t\t\t\t\t\t\tif (statusBadge) statusBadge.textContent = objectURL ? \"Recorded\" : \"Ready\";\n\t\t\t\t\t\t\tif (resetBtn && objectURL) resetBtn.classList.remove(\"hidden\");\n\t\t\t\t\t\t\tshowNotice(message);\n\t\t\t\t\t\t}\n\n\t\t\t\t\t\tif (captureError) {\n\t\t\t\t\t\t\treleaseTake(take);\n\t\t\t\t\t\t\tsetMicBannerState(\"unavailable\", captureError);\n\t\t\t\t\t\t\tshowRecordingFailure(captureError);\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\t\t\t\t\t\tsetMicBannerState(\"granted\");\n\t\t\t\t\t\tpopulateMicDevices();\n\t\t\t\t\t\tif (statusBadge) statusBadge.textContent = \"Stabilizing audio…\";\n\t\t\t\t\t\tawait stabilizeAudioStream(take.stream);\n\t\t\t\t\t\tif (activeTake !== take) {\n\t\t\t\t\t\t\tif (take.stream) take.stream.getTracks().forEach(function (track) { track.stop(); });\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\t\t\t\t\t\tif (deviceMetaEl) deviceMetaEl.textContent = formatTrackMeta(take.stream);\n\n\t\t\t\t\t\tvar preferredMime = pickSupportedAudioMimeType();\n\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\tvar recOpts = preferredMime ? { mimeType: preferredMime, audioBitsPerSecond: 128000 } : { audioBitsPerSecond: 128000 };\n\t\t\t\t\t\t\tvar recorder;\n\t\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\t\trecorder = new MediaRecorder(take.stream, recOpts);\n\t\t\t\t\t\t\t} catch (_) {\n\t\t\t\t\t\t\t\trecorder = new MediaRecorder(take.stream);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\ttake.recorder = recorder;\n\t\t\t\t\t\t\trecorder.ondataavailable = function (ev) {\n\t\t\t\t\t\t\t\tif (activeTake === take && ev.data && ev.data.size > 0) take.chunks.push(ev.data);\n\t\t\t\t\t\t\t};\n\t\t\t\t\t\t\trecorder.onerror = function () {\n\t\t\t\t\t\t\t\ttake.failed = true;\n\t\t\t\t\t\t\t};\n\t\t\t\t\t\t\trecorder.onstop = function () {\n\t\t\t\t\t\t\t\tif (activeTake !== take) return;\n\t\t\t\t\t\t\t\tif (!take.stoppedAt) stopRecognition();\n\t\t\t\t\t\t\t\tvar stoppedAt = take.stoppedAt || performance.now();\n\t\t\t\t\t\t\t\tvar peakRMS = take.peakRMS;\n\t\t\t\t\t\t\t\tvar hadMeter = !!take.audioCtx;\n\t\t\t\t\t\t\t\treleaseTake(take);\n\t\t\t\t\t\t\t\tif (take.failed || take.chunks.length === 0) {\n\t\t\t\t\t\t\t\t\tshowRecordingFailure(take.failed ? \"The microphone stopped unexpectedly. Try recording again or use the transcript box.\" : \"No audio was captured. Try recording again or use the transcript box.\");\n\t\t\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t\t\t}\n\n\t\t\t\t\t\t\t\tvar mimeType = (take.chunks[0] && take.chunks[0].type) || recorder.mimeType || preferredMime || \"audio/webm\";\n\t\t\t\t\t\t\t\tclearPlayback();\n\t\t\t\t\t\t\t\tif (playbackEl) {\n\t\t\t\t\t\t\t\t\tobjectURL = URL.createObjectURL(new Blob(take.chunks, { type: mimeType }));\n\t\t\t\t\t\t\t\t\tplaybackEl.src = objectURL;\n\t\t\t\t\t\t\t\t\tplaybackEl.load();\n\t\t\t\t\t\t\t\t\tplaybackEl.classList.remove(\"hidden\");\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\telapsed = Math.min(maxSecs, Math.max(1, Math.round((stoppedAt - take.startedAt) / 1000)));\n\t\t\t\t\t\t\t\tupdateRecTimer();\n\t\t\t\t\t\t\t\tif (durationEl) durationEl.value = String(elapsed);\n\t\t\t\t\t\t\t\tif (mimeInput) mimeInput.value = mimeType;\n\t\t\t\t\t\t\t\tif (resetBtn) resetBtn.classList.remove(\"hidden\");\n\t\t\t\t\t\t\t\tif (statusBadge) statusBadge.textContent = \"Recorded\";\n\t\t\t\t\t\t\t\tif (hadMeter && peakRMS < 0.004) {\n\t\t\t\t\t\t\t\t\tsetSignalPill(\"No Signal\", \"warn\");\n\t\t\t\t\t\t\t\t\tshowNotice(\"Recorded audio appears silent. Switch the microphone dropdown at the top or check your system input volume, then re-record.\");\n\t\t\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\t\t\tsetSignalPill(\"Recorded\", \"good\");\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\tupdateNavigator();\n\t\t\t\t\t\t\t};\n\t\t\t\t\t\t\t// Safari/WebKit MP4 containers can corrupt when fragmented by timeslice;\n\t\t\t\t\t\t\t// only pass timeslice for WebM/Ogg.\n\t\t\t\t\t\t\tvar isMP4 = (recorder.mimeType || preferredMime || \"\").toLowerCase().indexOf(\"mp4\") !== -1;\n\t\t\t\t\t\t\tif (isMP4) {\n\t\t\t\t\t\t\t\trecorder.start();\n\t\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\t\trecorder.start(1000);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t} catch (_) {\n\t\t\t\t\t\t\treleaseTake(take);\n\t\t\t\t\t\t\tshowRecordingFailure(\"Audio recording failed to start. Try again or use the transcript box.\");\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\n\t\t\t\t\t\ttake.startedAt = performance.now();\n\t\t\t\t\t\tstartLevelMeter(take, take.stream);\n\t\t\t\t\t\telapsed = 0;\n\t\t\t\t\t\tupdateRecTimer();\n\t\t\t\t\t\tif (stopBtn) stopBtn.disabled = false;\n\t\t\t\t\t\tsetRecordingVisual(true);\n\t\t\t\t\t\tif (statusBadge) statusBadge.textContent = \"Recording…\";\n\n\t\t\t\t\t\ttickId = setInterval(function () {\n\t\t\t\t\t\t\telapsed = Math.min(maxSecs, Math.floor((performance.now() - take.startedAt) / 1000));\n\t\t\t\t\t\t\tupdateRecTimer();\n\t\t\t\t\t\t\tif (elapsed >= maxSecs) stopRecording();\n\t\t\t\t\t\t}, 250);\n\n\t\t\t\t\t\tvar sttEnabled = !!(micSttToggle && micSttToggle.checked);\n\t\t\t\t\t\tif (sttEnabled && SpeechRec && transcriptEl) {\n\t\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\t\tvar recognizer = new SpeechRec();\n\t\t\t\t\t\t\t\trecognition = recognizer;\n\t\t\t\t\t\t\t\trecognizer.continuous = true;\n\t\t\t\t\t\t\t\trecognizer.interimResults = false;\n\t\t\t\t\t\t\t\trecognizer.onresult = function (ev) {\n\t\t\t\t\t\t\t\t\tif (recognition !== recognizer) return;\n\t\t\t\t\t\t\t\t\tfor (var i = ev.resultIndex; i < ev.results.length; i++) {\n\t\t\t\t\t\t\t\t\t\tif (ev.results[i].isFinal) {\n\t\t\t\t\t\t\t\t\t\t\tvar text = ev.results[i][0].transcript.trim();\n\t\t\t\t\t\t\t\t\t\t\tif (text) {\n\t\t\t\t\t\t\t\t\t\t\t\ttranscriptEl.value = (transcriptEl.value ? transcriptEl.value.trimEnd() + \" \" : \"\") + text;\n\t\t\t\t\t\t\t\t\t\t\t\ttranscriptEl.dispatchEvent(new Event(\"input\", { bubbles: true }));\n\t\t\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t};\n\t\t\t\t\t\t\t\trecognizer.onerror = function () {\n\t\t\t\t\t\t\t\t\tif (recognition !== recognizer || activeTake !== take || take.stoppedAt) return;\n\t\t\t\t\t\t\t\t\tshowNotice(\"Live speech-to-text paused or unavailable. Your audio is still recording; you can review or type your transcript below.\");\n\t\t\t\t\t\t\t\t};\n\t\t\t\t\t\t\t\trecognizer.start();\n\t\t\t\t\t\t\t} catch (_) {\n\t\t\t\t\t\t\t\tshowNotice(\"Live speech-to-text is unavailable in this browser. Your audio is recording; please type a brief transcript below for grading.\");\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t} else if (sttEnabled) {\n\t\t\t\t\t\t\tshowNotice(\"Live speech-to-text is not supported in this browser. Your audio is recording; please type a brief transcript below so Athena can grade your answer.\");\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tif (stopBtn) {\n\t\t\t\t\tstopBtn.addEventListener(\"click\", stopRecording);\n\t\t\t\t}\n\n\t\t\t\tif (resetBtn) {\n\t\t\t\t\tresetBtn.addEventListener(\"click\", function () {\n\t\t\t\t\t\tif (activeTake) return;\n\t\t\t\t\t\tstopRecognition();\n\t\t\t\t\t\trecognition = null;\n\t\t\t\t\t\tclearPlayback();\n\t\t\t\t\t\telapsed = 0;\n\t\t\t\t\t\tupdateRecTimer();\n\t\t\t\t\t\tif (durationEl) durationEl.value = \"0\";\n\t\t\t\t\t\tif (mimeInput) mimeInput.value = \"\";\n\t\t\t\t\t\tif (transcriptEl) transcriptEl.value = \"\";\n\t\t\t\t\t\tif (noticeEl) noticeEl.classList.add(\"hidden\");\n\t\t\t\t\t\tresetBtn.classList.add(\"hidden\");\n\t\t\t\t\t\tif (statusBadge) statusBadge.textContent = \"Ready\";\n\t\t\t\t\t\tupdateNavigator();\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t});\n\n\t\t\t// --- Full-Screen Exam Mode & Live Session Tracking ---\n\t\t\tvar fsGate = document.getElementById(\"exam-fullscreen-gate\");\n\t\t\tvar fsGateEnter = document.getElementById(\"exam-gate-enter-btn\");\n\t\t\tvar fsGateSkip = document.getElementById(\"exam-gate-skip-btn\");\n\t\t\tvar fsBtn = document.getElementById(\"exam-fullscreen-btn\");\n\t\t\tvar fsIcon = document.getElementById(\"exam-fullscreen-icon\");\n\t\t\tvar fsLabel = document.getElementById(\"exam-fullscreen-label\");\n\t\t\tvar qTimerEl = document.getElementById(\"exam-q-timer\");\n\t\t\tvar focusStatusEl = document.getElementById(\"exam-focus-status\");\n\t\t\tvar trackingDotEl = document.getElementById(\"exam-tracking-dot\");\n\t\t\tvar modalElapsedEl = document.getElementById(\"modal-elapsed-time\");\n\t\t\tvar modalFocusEl = document.getElementById(\"modal-focus-switches\");\n\t\t\tvar modalFsExitsEl = document.getElementById(\"modal-fs-exits\");\n\n\t\t\tvar totalElapsedSecs = 0;\n\t\t\tvar questionTimeSecs = {};\n\t\t\tvar focusSwitches = 0;\n\t\t\tvar fsExits = 0;\n\t\t\tvar wasInFullscreen = false;\n\n\t\t\tfunction fmtMMSS(secs) {\n\t\t\t\tvar m = Math.floor(secs / 60);\n\t\t\t\tvar s = secs % 60;\n\t\t\t\treturn String(m).padStart(2, \"0\") + \":\" + String(s).padStart(2, \"0\");\n\t\t\t}\n\n\t\t\tfunction activeQuestionID() {\n\t\t\t\tfor (var i = 0; i < cards.length; i++) {\n\t\t\t\t\tif (!cards[i].classList.contains(\"hidden\")) {\n\t\t\t\t\t\treturn { idx: i, qid: cards[i].getAttribute(\"data-question-card\") || String(i) };\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\treturn { idx: 0, qid: \"0\" };\n\t\t\t}\n\n\t\t\tfunction syncTrackingUI() {\n\t\t\t\tvar cur = activeQuestionID();\n\t\t\t\tvar qSecs = questionTimeSecs[cur.qid] || 0;\n\t\t\t\tif (qTimerEl) qTimerEl.textContent = \"Q\" + (cur.idx + 1) + \" \" + fmtMMSS(qSecs);\n\t\t\t\tif (focusStatusEl) {\n\t\t\t\t\tfocusStatusEl.textContent = focusSwitches === 0 ? \"Focus OK\" : (\"Switched x\" + focusSwitches);\n\t\t\t\t}\n\t\t\t\tif (trackingDotEl) {\n\t\t\t\t\ttrackingDotEl.className = focusSwitches === 0 ? \"w-2 h-2 rounded-full bg-secondary\" : \"w-2 h-2 rounded-full bg-tertiary\";\n\t\t\t\t}\n\t\t\t\tif (modalElapsedEl) modalElapsedEl.textContent = fmtMMSS(totalElapsedSecs);\n\t\t\t\tif (modalFocusEl) modalFocusEl.textContent = String(focusSwitches);\n\t\t\t\tif (modalFsExitsEl) modalFsExitsEl.textContent = String(fsExits);\n\t\t\t}\n\n\t\t\tfunction updateFullscreenButton() {\n\t\t\t\tvar active = !!document.fullscreenElement;\n\t\t\t\tif (wasInFullscreen && !active) {\n\t\t\t\t\tfsExits++;\n\t\t\t\t\tsyncTrackingUI();\n\t\t\t\t}\n\t\t\t\twasInFullscreen = active;\n\t\t\t\tif (fsIcon) fsIcon.textContent = active ? \"fullscreen_exit\" : \"fullscreen\";\n\t\t\t\tif (fsLabel) fsLabel.textContent = active ? \"Full-Screen Active\" : \"Full-Screen\";\n\t\t\t}\n\n\t\t\tfunction requestExamFullscreen() {\n\t\t\t\tif (document.documentElement && document.documentElement.requestFullscreen) {\n\t\t\t\t\tdocument.documentElement.requestFullscreen().catch(function () {});\n\t\t\t\t}\n\t\t\t}\n\n\t\t\tif (fsGateEnter) {\n\t\t\t\tfsGateEnter.addEventListener(\"click\", function () {\n\t\t\t\t\trequestExamFullscreen();\n\t\t\t\t\tif (fsGate) fsGate.classList.add(\"hidden\");\n\t\t\t\t});\n\t\t\t}\n\t\t\tif (fsGateSkip) {\n\t\t\t\tfsGateSkip.addEventListener(\"click\", function () {\n\t\t\t\t\tif (fsGate) fsGate.classList.add(\"hidden\");\n\t\t\t\t});\n\t\t\t}\n\t\t\tif (fsBtn) {\n\t\t\t\tfsBtn.addEventListener(\"click\", function () {\n\t\t\t\t\tif (document.fullscreenElement) {\n\t\t\t\t\t\tif (document.exitFullscreen) document.exitFullscreen().catch(function () {});\n\t\t\t\t\t} else {\n\t\t\t\t\t\trequestExamFullscreen();\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t}\n\n\t\t\tdocument.addEventListener(\"fullscreenchange\", updateFullscreenButton);\n\t\t\tdocument.addEventListener(\"visibilitychange\", function () {\n\t\t\t\tif (document.hidden && (!fsGate || fsGate.classList.contains(\"hidden\"))) {\n\t\t\t\t\tfocusSwitches++;\n\t\t\t\t\tsyncTrackingUI();\n\t\t\t\t}\n\t\t\t});\n\t\t\twindow.setInterval(function () {\n\t\t\t\tif (fsGate && !fsGate.classList.contains(\"hidden\")) return;\n\t\t\t\tvar cur = activeQuestionID();\n\t\t\t\ttotalElapsedSecs++;\n\t\t\t\tquestionTimeSecs[cur.qid] = (questionTimeSecs[cur.qid] || 0) + 1;\n\t\t\t\tsyncTrackingUI();\n\t\t\t}, 1000);\n\t\t\tsyncTrackingUI();\n\t\t})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1961,7 +2000,7 @@ func ExamResultPage(user *domain.User, profile domain.SkillProfile, exam domain.
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var102 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_Var105 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 			if !templ_7745c5c3_IsBuffer {
@@ -1982,7 +2021,7 @@ func ExamResultPage(user *domain.User, profile domain.SkillProfile, exam domain.
 		templ_7745c5c3_Err = StitchDocument(
 			fmt.Sprintf("%s Certification Score Report — Athena", exam.TargetLanguage),
 			"bg-background text-on-surface font-body-md antialiased min-h-screen flex flex-col",
-		).Render(templ.WithChildren(ctx, templ_7745c5c3_Var102), templ_7745c5c3_Buffer)
+		).Render(templ.WithChildren(ctx, templ_7745c5c3_Var105), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2012,437 +2051,405 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 		gapConcepts := reportGapConceptsOrdered(partial, missing)
 		clampedOverall := clampScore(result.OverallScore)
 		examMins := domain.NormalizeExamDuration(exam.DurationMins)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 137, "<!-- Sticky Top Navigation Bar with Top-Right Create Learning Path CTA --><header class=\"sticky top-0 z-40 h-16 w-full bg-surface-container-lowest border-b border-outline-variant shadow-sm\"><div class=\"max-w-6xl mx-auto h-full px-6 flex items-center justify-between gap-4\"><!-- Left: Athena Cobalt Grad-Cap Logo + Breadcrumb --><div class=\"flex items-center gap-4 min-w-0\"><a href=\"/\" class=\"flex items-center gap-2.5 shrink-0 group\"><div class=\"w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-sm\"><span class=\"material-symbols-outlined text-[20px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">school</span></div><span class=\"text-base font-bold text-on-surface tracking-tight\">Athena</span></a> <span aria-hidden=\"true\" class=\"h-4 w-px bg-outline-variant hidden sm:inline-block\"></span><nav aria-label=\"Breadcrumb\" class=\"hidden md:flex items-center gap-1.5 truncate\"><span class=\"text-[13px] text-on-surface-variant truncate\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 140, "<!-- Sticky Top Navigation Bar with Top-Right Create Learning Path CTA --><header class=\"sticky top-0 z-40 h-16 w-full bg-surface-container-lowest border-b border-outline-variant shadow-sm\"><div class=\"max-w-6xl mx-auto h-full px-6 flex items-center justify-between gap-4\"><!-- Left: Athena Cobalt Grad-Cap Logo + Breadcrumb --><div class=\"flex items-center gap-4 min-w-0\"><a href=\"/\" class=\"flex items-center gap-2.5 shrink-0 group\"><div class=\"w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-sm\"><span class=\"material-symbols-outlined text-[20px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">school</span></div><span class=\"text-base font-bold text-on-surface tracking-tight\">Athena</span></a> <span aria-hidden=\"true\" class=\"h-4 w-px bg-outline-variant hidden sm:inline-block\"></span><nav aria-label=\"Breadcrumb\" class=\"hidden md:flex items-center gap-1.5 truncate\"><span class=\"text-[13px] text-on-surface-variant truncate\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var104 string
-		templ_7745c5c3_Var104, templ_7745c5c3_Err = templ.JoinStringErrs(exam.TargetLanguage)
+		var templ_7745c5c3_Var107 string
+		templ_7745c5c3_Var107, templ_7745c5c3_Err = templ.JoinStringErrs(exam.TargetLanguage)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2277, Col: 85}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2516, Col: 85}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var104))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var107))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 138, " Readiness Assessment</span> <span class=\"text-[13px] text-outline\" aria-hidden=\"true\">&rsaquo;</span> <span class=\"text-sm text-on-surface font-semibold\">Proficiency Report</span></nav></div><!-- Right: Top-Right Create Learning Path Primary CTA + User Pill --><div class=\"flex items-center gap-3 shrink-0\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 141, " Readiness Assessment</span> <span class=\"text-[13px] text-outline\" aria-hidden=\"true\">&rsaquo;</span> <span class=\"text-sm text-on-surface font-semibold\">Proficiency Report</span></nav></div><!-- Right: Top-Right Create Learning Path Primary CTA + User Pill --><div class=\"flex items-center gap-3 shrink-0\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if exam.EffectiveKind() == domain.ExamKindFinal {
 			if exam.Status == domain.ExamStatusGraded && result.OverallScore >= domain.FinalExamPassThresholdPct && exam.PathID != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 139, "<a href=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 142, "<a href=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var105 string
-				templ_7745c5c3_Var105, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/paths/%s/certificate", exam.PathID))).ResolveURL(ctx)
+				var templ_7745c5c3_Var108 string
+				templ_7745c5c3_Var108, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/paths/%s/certificate", exam.PathID))).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2287, Col: 78}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2526, Col: 78}
 				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var105)
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var108)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 140, "\" id=\"view-certificate-btn\" class=\"inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary hover:opacity-90 text-on-secondary text-xs sm:text-sm font-semibold transition-all active:scale-95 shadow-sm\"><span class=\"material-symbols-outlined text-[18px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">workspace_premium</span> <span>View Mastery Certificate</span></a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 143, "\" id=\"view-certificate-btn\" class=\"inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary hover:opacity-90 text-on-secondary text-xs sm:text-sm font-semibold transition-all active:scale-95 shadow-sm\"><span class=\"material-symbols-outlined text-[18px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">workspace_premium</span> <span>View Mastery Certificate</span></a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 141, "<form method=\"POST\" action=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 144, "<form method=\"POST\" action=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var106 string
-				templ_7745c5c3_Var106, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/api/exams/%s/retake", exam.ID))).ResolveURL(ctx)
+				var templ_7745c5c3_Var109 string
+				templ_7745c5c3_Var109, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/api/exams/%s/retake", exam.ID))).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2295, Col: 94}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2534, Col: 94}
 				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var106)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 142, "\"><button type=\"submit\" class=\"inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-error hover:opacity-90 text-on-error text-xs sm:text-sm font-semibold transition-opacity shadow-sm\"><span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">replay</span> <span>Retake Final Exam (&ge;")
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var109)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var107 string
-				templ_7745c5c3_Var107, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(domain.FinalExamPassThresholdPct))
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2301, Col: 85}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var107))
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 145, "\"><button type=\"submit\" class=\"inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-error hover:opacity-90 text-on-error text-xs sm:text-sm font-semibold transition-opacity shadow-sm\"><span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">replay</span> <span>Retake Final Exam (&ge;")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 143, "% Needed)</span></button></form>")
+				var templ_7745c5c3_Var110 string
+				templ_7745c5c3_Var110, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(domain.FinalExamPassThresholdPct))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2540, Col: 85}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var110))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 146, "% Needed)</span></button></form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
 		} else if exam.Status == domain.ExamStatusIncomplete || exam.Status == domain.ExamStatusFailed {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 144, "<form method=\"POST\" action=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var108 string
-			templ_7745c5c3_Var108, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/api/exams/%s/retake", exam.ID))).ResolveURL(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2306, Col: 93}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var108)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 145, "\"><button type=\"submit\" class=\"inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-error hover:opacity-90 text-on-error text-xs sm:text-sm font-semibold transition-opacity shadow-sm\"><span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">replay</span> <span>Retake ")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var109 string
-			templ_7745c5c3_Var109, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(examMins))
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2312, Col: 44}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var109))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 146, "-Min Exam</span></button></form>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 147, "<button type=\"button\" id=\"build-plan-btn\" data-build-plan-btn=\"true\" hx-post=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var110 string
-			templ_7745c5c3_Var110, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/exams/%s/plan", exam.ID)).Resolve(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2320, Col: 58}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var110)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 148, "\" hx-vals='{\"async\":\"1\"}' hx-target=\"#plan-generation-area\" hx-swap=\"innerHTML show:#plan-generation-area:top\" hx-indicator=\"#build-plan-spinner\" hx-disabled-elt=\"#build-plan-btn, [data-build-plan-btn]\" class=\"inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-xs sm:text-sm font-semibold transition-all active:scale-95 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed\"><span id=\"build-plan-spinner\" class=\"htmx-indicator material-symbols-outlined text-[16px] animate-spin\" aria-hidden=\"true\">progress_activity</span> <span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">route</span> <span>Create Learning Path</span></button> ")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		}
-		if user != nil {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 149, "<div class=\"hidden sm:flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-surface-container-low border border-outline-variant\"><div class=\"w-6 h-6 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center text-[11px] font-semibold\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 147, "<form method=\"POST\" action=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var111 string
-			templ_7745c5c3_Var111, templ_7745c5c3_Err = templ.JoinStringErrs(examUserInitials(user.Name))
+			templ_7745c5c3_Var111, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/api/exams/%s/retake", exam.ID))).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2336, Col: 36}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2545, Col: 93}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var111))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var111)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 150, "</div><span class=\"text-xs font-medium text-on-surface\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 148, "\"><button type=\"submit\" class=\"inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-error hover:opacity-90 text-on-error text-xs sm:text-sm font-semibold transition-opacity shadow-sm\"><span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">replay</span> <span>Retake ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var112 string
-			templ_7745c5c3_Var112, templ_7745c5c3_Err = templ.JoinStringErrs(user.Name)
+			templ_7745c5c3_Var112, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(examMins))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2338, Col: 67}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2551, Col: 44}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var112))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 151, "</span></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 149, "-Min Exam</span></button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 152, "<a href=\"/login\" class=\"rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors\">Sign In</a>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 150, "<button type=\"button\" id=\"build-plan-btn\" data-build-plan-btn=\"true\" hx-post=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var113 string
+			templ_7745c5c3_Var113, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/exams/%s/plan", exam.ID)).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2559, Col: 58}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var113)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 151, "\" hx-vals='{\"async\":\"1\"}' hx-target=\"#plan-generation-area\" hx-swap=\"innerHTML show:#plan-generation-area:top\" hx-indicator=\"#build-plan-spinner\" hx-disabled-elt=\"#build-plan-btn, [data-build-plan-btn]\" class=\"inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-xs sm:text-sm font-semibold transition-all active:scale-95 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed\"><span id=\"build-plan-spinner\" class=\"htmx-indicator material-symbols-outlined text-[16px] animate-spin\" aria-hidden=\"true\">progress_activity</span> <span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">route</span> <span>Create Learning Path</span></button> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 153, "</div></div></header><!-- Main Centered Report Container --><main class=\"flex-1 w-full max-w-6xl mx-auto px-6 py-7 flex flex-col gap-6\"><!-- Live Async Learning Path Generation Area (immediately visible when top-right CTA is clicked) --><div id=\"plan-generation-area\" class=\"empty:hidden space-y-4\"></div>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		if usedFallback {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 154, "<div class=\"flex items-start gap-3 rounded-xl border border-tertiary-fixed-dim bg-tertiary-fixed/50 px-4 py-3.5 text-sm text-on-tertiary-fixed\"><span class=\"material-symbols-outlined text-[20px] text-tertiary shrink-0 mt-0.5\" aria-hidden=\"true\">warning</span><div><p class=\"font-semibold text-tertiary\">Deterministic Fallback Grading Active</p><p class=\"mt-0.5 text-xs text-on-tertiary-fixed-variant\">The AI grader was unavailable or timed out, so Athena evaluated your exam deterministically. You can still generate your tailored learning path above.</p></div></div>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		}
-		if exam.Status == domain.ExamStatusIncomplete || exam.Status == domain.ExamStatusFailed {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 155, "<section class=\"bg-surface-container-lowest rounded-xl border border-error/40 border-l-4 border-l-error p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4\"><div class=\"flex items-start gap-3\"><div class=\"w-9 h-9 rounded-lg bg-error-container text-error flex items-center justify-center shrink-0\"><span class=\"material-symbols-outlined text-[20px]\" aria-hidden=\"true\">replay</span></div><div><p class=\"text-sm font-bold text-on-error-container\">")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			if exam.Status == domain.ExamStatusIncomplete {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 156, "Exam Incomplete &mdash; ")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				var templ_7745c5c3_Var113 string
-				templ_7745c5c3_Var113, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(examMins))
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2375, Col: 56}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var113))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 157, "-Minute Time Limit Exceeded")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 158, "Exam Failed &mdash; Retake Required (&le;60% Questions Answered)")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 159, "</p><p class=\"mt-0.5 text-xs text-on-surface-variant\">Complete more than 60% of the questions within ")
+		if user != nil {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 152, "<div class=\"hidden sm:flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-surface-container-low border border-outline-variant\"><div class=\"w-6 h-6 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center text-[11px] font-semibold\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var114 string
-			templ_7745c5c3_Var114, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(examMins))
+			templ_7745c5c3_Var114, templ_7745c5c3_Err = templ.JoinStringErrs(examUserInitials(user.Name))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2381, Col: 78}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2575, Col: 36}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var114))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 160, " minutes to unlock your tailored 20-minute chapter learning plan.</p></div></div><a href=\"/\" class=\"px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-xs font-semibold transition-colors shrink-0\">Dashboard</a></section>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 153, "</div><span class=\"text-xs font-medium text-on-surface\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var115 string
+			templ_7745c5c3_Var115, templ_7745c5c3_Err = templ.JoinStringErrs(user.Name)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2577, Col: 67}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var115))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 154, "</span></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 155, "<a href=\"/login\" class=\"rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors\">Sign In</a>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 161, "<!-- 1. Executive Summary Banner --><section class=\"bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm flex flex-col gap-4\"><div class=\"flex flex-col lg:flex-row lg:items-start justify-between gap-4\"><div class=\"space-y-2 max-w-3xl\"><div class=\"flex flex-wrap items-center gap-2\"><span class=\"text-[11px] font-semibold uppercase text-primary-container tracking-wider\">DIAGNOSTIC PROFICIENCY REPORT &middot; ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 156, "</div></div></header><!-- Main Centered Report Container --><main class=\"flex-1 w-full max-w-6xl mx-auto px-6 py-7 flex flex-col gap-6\"><!-- Live Async Learning Path Generation Area (immediately visible when top-right CTA is clicked) --><div id=\"plan-generation-area\" class=\"empty:hidden space-y-4\"></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var115 string
-		templ_7745c5c3_Var115, templ_7745c5c3_Err = templ.JoinStringErrs(strings.ToUpper(exam.TargetLanguage))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2399, Col: 84}
+		if usedFallback {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 157, "<div class=\"flex items-start gap-3 rounded-xl border border-tertiary-fixed-dim bg-tertiary-fixed/50 px-4 py-3.5 text-sm text-on-tertiary-fixed\"><span class=\"material-symbols-outlined text-[20px] text-tertiary shrink-0 mt-0.5\" aria-hidden=\"true\">warning</span><div><p class=\"font-semibold text-tertiary\">Deterministic Fallback Grading Active</p><p class=\"mt-0.5 text-xs text-on-tertiary-fixed-variant\">The AI grader was unavailable or timed out, so Athena evaluated your exam deterministically. You can still generate your tailored learning path above.</p></div></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var115))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
+		if exam.Status == domain.ExamStatusIncomplete || exam.Status == domain.ExamStatusFailed {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 158, "<section class=\"bg-surface-container-lowest rounded-xl border border-error/40 border-l-4 border-l-error p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4\"><div class=\"flex items-start gap-3\"><div class=\"w-9 h-9 rounded-lg bg-error-container text-error flex items-center justify-center shrink-0\"><span class=\"material-symbols-outlined text-[20px]\" aria-hidden=\"true\">replay</span></div><div><p class=\"text-sm font-bold text-on-error-container\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if exam.Status == domain.ExamStatusIncomplete {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 159, "Exam Incomplete &mdash; ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var116 string
+				templ_7745c5c3_Var116, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(examMins))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2614, Col: 56}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var116))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 160, "-Minute Time Limit Exceeded")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			} else {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 161, "Exam Failed &mdash; Retake Required (&le;60% Questions Answered)")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 162, "</p><p class=\"mt-0.5 text-xs text-on-surface-variant\">Complete more than 60% of the questions within ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var117 string
+			templ_7745c5c3_Var117, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(examMins))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2620, Col: 78}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var117))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 163, " minutes to unlock your tailored 20-minute chapter learning plan.</p></div></div><a href=\"/\" class=\"px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-xs font-semibold transition-colors shrink-0\">Dashboard</a></section>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 162, "</span> <span class=\"inline-flex items-center gap-1 rounded-full border border-primary-fixed bg-primary-fixed/60 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-on-primary-fixed-variant tabular-nums\">")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var116 string
-		templ_7745c5c3_Var116, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(clampedOverall))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2402, Col: 37}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var116))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 163, "% Proficient &middot; +")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var117 string
-		templ_7745c5c3_Var117, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.GapPct))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2402, Col: 90}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var117))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 164, "% to Reach 100%</span></div><h1 class=\"text-2xl font-bold tracking-tight text-on-surface\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 164, "<!-- 1. Executive Summary Banner --><section class=\"bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm flex flex-col gap-4\"><div class=\"flex flex-col lg:flex-row lg:items-start justify-between gap-4\"><div class=\"space-y-2 max-w-3xl\"><div class=\"flex flex-wrap items-center gap-2\"><span class=\"text-[11px] font-semibold uppercase text-primary-container tracking-wider\">DIAGNOSTIC PROFICIENCY REPORT &middot; ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var118 string
-		templ_7745c5c3_Var118, templ_7745c5c3_Err = templ.JoinStringErrs(exam.TargetLanguage)
+		templ_7745c5c3_Var118, templ_7745c5c3_Err = templ.JoinStringErrs(strings.ToUpper(exam.TargetLanguage))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2406, Col: 27}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2638, Col: 84}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var118))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 165, " Proficiency Report</h1><p class=\"text-sm text-on-surface-variant leading-relaxed\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 165, "</span> <span class=\"inline-flex items-center gap-1 rounded-full border border-primary-fixed bg-primary-fixed/60 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-on-primary-fixed-variant tabular-nums\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var119 string
-		templ_7745c5c3_Var119, templ_7745c5c3_Err = templ.JoinStringErrs(result.ReadinessSummary)
+		templ_7745c5c3_Var119, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(clampedOverall))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2409, Col: 31}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2641, Col: 37}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var119))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 166, "</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 166, "% Proficient &middot; +")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if result.RecommendedFocus != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 167, "<p class=\"rounded-lg border border-outline-variant bg-surface-container-low px-3.5 py-2 text-xs text-on-surface-variant\"><span class=\"font-semibold uppercase tracking-wider text-primary\">Priority Focus:</span> <span>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var120 string
-			templ_7745c5c3_Var120, templ_7745c5c3_Err = templ.JoinStringErrs(result.RecommendedFocus)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2414, Col: 39}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var120))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 168, "</span></p>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
+		var templ_7745c5c3_Var120 string
+		templ_7745c5c3_Var120, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.GapPct))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2641, Col: 90}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 169, "</div><!-- KPI Stat Pills --><div class=\"grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 shrink-0 lg:w-72\"><div class=\"rounded-lg border border-secondary/30 bg-secondary-container/30 px-3 py-2\"><p class=\"text-[10px] font-semibold uppercase tracking-wider text-secondary\">Mastered</p><p class=\"mt-0.5 font-mono text-lg font-bold tabular-nums text-on-surface\">")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var120))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 167, "% to Reach 100%</span></div><h1 class=\"text-2xl font-bold tracking-tight text-on-surface\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var121 string
-		templ_7745c5c3_Var121, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(mastered)))
+		templ_7745c5c3_Var121, templ_7745c5c3_Err = templ.JoinStringErrs(exam.TargetLanguage)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2422, Col: 110}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2645, Col: 27}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var121))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 170, "</p><p class=\"text-[10px] text-on-surface-variant\">Will Skip</p></div><div class=\"rounded-lg border border-tertiary-fixed-dim/70 bg-tertiary-fixed/40 px-3 py-2\"><p class=\"text-[10px] font-semibold uppercase tracking-wider text-tertiary\">Partial</p><p class=\"mt-0.5 font-mono text-lg font-bold tabular-nums text-on-surface\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 168, " Proficiency Report</h1><p class=\"text-sm text-on-surface-variant leading-relaxed\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var122 string
-		templ_7745c5c3_Var122, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(partial)))
+		templ_7745c5c3_Var122, templ_7745c5c3_Err = templ.JoinStringErrs(result.ReadinessSummary)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2427, Col: 109}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2648, Col: 31}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var122))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 171, "</p><p class=\"text-[10px] text-on-surface-variant\">Sharpen</p></div><div class=\"rounded-lg border border-error/30 bg-error-container/40 px-3 py-2\"><p class=\"text-[10px] font-semibold uppercase tracking-wider text-error\">Lacking</p><p class=\"mt-0.5 font-mono text-lg font-bold tabular-nums text-on-surface\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 169, "</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var123 string
-		templ_7745c5c3_Var123, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(missing)))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2432, Col: 109}
+		if result.RecommendedFocus != "" {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 170, "<p class=\"rounded-lg border border-outline-variant bg-surface-container-low px-3.5 py-2 text-xs text-on-surface-variant\"><span class=\"font-semibold uppercase tracking-wider text-primary\">Priority Focus:</span> <span>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var123 string
+			templ_7745c5c3_Var123, templ_7745c5c3_Err = templ.JoinStringErrs(result.RecommendedFocus)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2653, Col: 39}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var123))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 171, "</span></p>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var123))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 172, "</p><p class=\"text-[10px] text-on-surface-variant\">Must Cover</p></div><div class=\"rounded-lg border border-primary-fixed bg-primary-fixed/40 px-3 py-2\"><p class=\"text-[10px] font-semibold uppercase tracking-wider text-primary\">Time Saved</p><p class=\"mt-0.5 font-mono text-base font-bold tabular-nums text-primary\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 172, "</div><!-- KPI Stat Pills --><div class=\"grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 shrink-0 lg:w-72\"><div class=\"rounded-lg border border-secondary/30 bg-secondary-container/30 px-3 py-2\"><p class=\"text-[10px] font-semibold uppercase tracking-wider text-secondary\">Mastered</p><p class=\"mt-0.5 font-mono text-lg font-bold tabular-nums text-on-surface\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var124 string
-		templ_7745c5c3_Var124, templ_7745c5c3_Err = templ.JoinStringErrs(estimatedSavedTimeLabel(result))
+		templ_7745c5c3_Var124, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(mastered)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2437, Col: 113}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2661, Col: 110}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var124))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 173, "</p><p class=\"text-[10px] text-on-surface-variant\">Via Skips</p></div></div></div></section><!-- 2. Two-Column Statistics & Analytics Charts Row --><section aria-label=\"Proficiency Statistics Charts\" class=\"grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch\"><!-- Left Card (5 cols): Path to 100% Proficiency Donut Chart --><div class=\"lg:col-span-5 bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm flex flex-col justify-between gap-5\"><div class=\"flex items-start justify-between gap-2\"><div><h2 class=\"text-base font-semibold text-on-surface\">Path to 100% Proficiency</h2><p class=\"mt-0.5 text-xs text-on-surface-variant\">Visual breakdown of current mastery vs. remaining gap to close.</p></div><span class=\"font-mono text-xs font-semibold text-primary bg-primary-fixed px-2.5 py-1 rounded-md tabular-nums\">Goal: 100%</span></div><div class=\"flex flex-col sm:flex-row items-center gap-6 py-1\"><!-- Multi-segment SVG Donut Chart --><div class=\"relative w-40 h-40 shrink-0 flex items-center justify-center\"><svg viewBox=\"0 0 112 112\" class=\"w-40 h-40 -rotate-90\" role=\"img\" aria-label=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 173, "</p><p class=\"text-[10px] text-on-surface-variant\">Will Skip</p></div><div class=\"rounded-lg border border-tertiary-fixed-dim/70 bg-tertiary-fixed/40 px-3 py-2\"><p class=\"text-[10px] font-semibold uppercase tracking-wider text-tertiary\">Partial</p><p class=\"mt-0.5 font-mono text-lg font-bold tabular-nums text-on-surface\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var125 string
-		templ_7745c5c3_Var125, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("Proficiency Donut Chart: %d percent proficient, %d percent gap to 100 percent", result.OverallScore, donut.GapPct)).Resolve(ctx)
+		templ_7745c5c3_Var125, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(partial)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2461, Col: 213}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2666, Col: 109}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var125)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var125))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 174, "\"><circle cx=\"56\" cy=\"56\" r=\"44\" fill=\"none\" stroke=\"#e5eeff\" stroke-width=\"12\"></circle> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 174, "</p><p class=\"text-[10px] text-on-surface-variant\">Sharpen</p></div><div class=\"rounded-lg border border-error/30 bg-error-container/40 px-3 py-2\"><p class=\"text-[10px] font-semibold uppercase tracking-wider text-error\">Lacking</p><p class=\"mt-0.5 font-mono text-lg font-bold tabular-nums text-on-surface\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var126 string
+		templ_7745c5c3_Var126, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(missing)))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2671, Col: 109}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var126))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 175, "</p><p class=\"text-[10px] text-on-surface-variant\">Must Cover</p></div><div class=\"rounded-lg border border-primary-fixed bg-primary-fixed/40 px-3 py-2\"><p class=\"text-[10px] font-semibold uppercase tracking-wider text-primary\">Time Saved</p><p class=\"mt-0.5 font-mono text-base font-bold tabular-nums text-primary\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var127 string
+		templ_7745c5c3_Var127, templ_7745c5c3_Err = templ.JoinStringErrs(estimatedSavedTimeLabel(result))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2676, Col: 113}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var127))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 176, "</p><p class=\"text-[10px] text-on-surface-variant\">Via Skips</p></div></div></div></section><!-- 2. Two-Column Statistics & Analytics Charts Row --><section aria-label=\"Proficiency Statistics Charts\" class=\"grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch\"><!-- Left Card (5 cols): Path to 100% Proficiency Donut Chart --><div class=\"lg:col-span-5 bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm flex flex-col justify-between gap-5\"><div class=\"flex items-start justify-between gap-2\"><div><h2 class=\"text-base font-semibold text-on-surface\">Path to 100% Proficiency</h2><p class=\"mt-0.5 text-xs text-on-surface-variant\">Visual breakdown of current mastery vs. remaining gap to close.</p></div><span class=\"font-mono text-xs font-semibold text-primary bg-primary-fixed px-2.5 py-1 rounded-md tabular-nums\">Goal: 100%</span></div><div class=\"flex flex-col sm:flex-row items-center gap-6 py-1\"><!-- Multi-segment SVG Donut Chart --><div class=\"relative w-40 h-40 shrink-0 flex items-center justify-center\"><svg viewBox=\"0 0 112 112\" class=\"w-40 h-40 -rotate-90\" role=\"img\" aria-label=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var128 string
+		templ_7745c5c3_Var128, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("Proficiency Donut Chart: %d percent proficient, %d percent gap to 100 percent", result.OverallScore, donut.GapPct)).Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2700, Col: 213}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var128)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 177, "\"><circle cx=\"56\" cy=\"56\" r=\"44\" fill=\"none\" stroke=\"#e5eeff\" stroke-width=\"12\"></circle> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if donut.MasteredPct > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 175, "<circle cx=\"56\" cy=\"56\" r=\"44\" fill=\"none\" stroke=\"#10b981\" stroke-width=\"12\" stroke-dasharray=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 178, "<circle cx=\"56\" cy=\"56\" r=\"44\" fill=\"none\" stroke=\"#10b981\" stroke-width=\"12\" stroke-dasharray=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var126 string
-			templ_7745c5c3_Var126, templ_7745c5c3_Err = templruntime.NewAttributeExpression(donut.MasteredDash).Resolve(ctx)
+			var templ_7745c5c3_Var129 string
+			templ_7745c5c3_Var129, templ_7745c5c3_Err = templruntime.NewAttributeExpression(donut.MasteredDash).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2471, Col: 46}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2710, Col: 46}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var126)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var129)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 176, "\" stroke-dashoffset=\"0\"></circle> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 179, "\" stroke-dashoffset=\"0\"></circle> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
 		if donut.PartialPct > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 177, "<circle cx=\"56\" cy=\"56\" r=\"44\" fill=\"none\" stroke=\"#f59e0b\" stroke-width=\"12\" stroke-dasharray=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 180, "<circle cx=\"56\" cy=\"56\" r=\"44\" fill=\"none\" stroke=\"#f59e0b\" stroke-width=\"12\" stroke-dasharray=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var127 string
-			templ_7745c5c3_Var127, templ_7745c5c3_Err = templruntime.NewAttributeExpression(donut.PartialDash).Resolve(ctx)
+			var templ_7745c5c3_Var130 string
+			templ_7745c5c3_Var130, templ_7745c5c3_Err = templruntime.NewAttributeExpression(donut.PartialDash).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2483, Col: 45}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2722, Col: 45}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var127)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 178, "\" stroke-dashoffset=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var128 string
-			templ_7745c5c3_Var128, templ_7745c5c3_Err = templruntime.NewAttributeExpression(donut.PartialOffset).Resolve(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2484, Col: 48}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var128)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 179, "\"></circle> ")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		}
-		if donut.GapPct > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 180, "<circle cx=\"56\" cy=\"56\" r=\"44\" fill=\"none\" stroke=\"#ef4444\" stroke-opacity=\"0.28\" stroke-width=\"12\" stroke-dasharray=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var129 string
-			templ_7745c5c3_Var129, templ_7745c5c3_Err = templruntime.NewAttributeExpression(donut.GapDash).Resolve(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2496, Col: 41}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var129)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var130)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -2450,251 +2457,230 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var130 string
-			templ_7745c5c3_Var130, templ_7745c5c3_Err = templruntime.NewAttributeExpression(donut.GapOffset).Resolve(ctx)
+			var templ_7745c5c3_Var131 string
+			templ_7745c5c3_Var131, templ_7745c5c3_Err = templruntime.NewAttributeExpression(donut.PartialOffset).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2497, Col: 44}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2723, Col: 48}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var130)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 182, "\"></circle>")
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var131)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 182, "\"></circle> ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 183, "</svg><div class=\"absolute inset-0 flex flex-col items-center justify-center text-center\"><span class=\"font-mono text-3xl font-bold leading-none text-on-surface tabular-nums\">")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
+		if donut.GapPct > 0 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 183, "<circle cx=\"56\" cy=\"56\" r=\"44\" fill=\"none\" stroke=\"#ef4444\" stroke-opacity=\"0.28\" stroke-width=\"12\" stroke-dasharray=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var132 string
+			templ_7745c5c3_Var132, templ_7745c5c3_Err = templruntime.NewAttributeExpression(donut.GapDash).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2735, Col: 41}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var132)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 184, "\" stroke-dashoffset=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var133 string
+			templ_7745c5c3_Var133, templ_7745c5c3_Err = templruntime.NewAttributeExpression(donut.GapOffset).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2736, Col: 44}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var133)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 185, "\"></circle>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		}
-		var templ_7745c5c3_Var131 string
-		templ_7745c5c3_Var131, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(clampedOverall))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2503, Col: 38}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var131))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 184, "%</span> <span class=\"mt-1 text-[11px] font-semibold text-on-surface-variant\">Current Score</span></div></div><!-- Legend & Exact Gap Summary --><div class=\"flex-1 w-full space-y-2.5\"><div class=\"flex items-center justify-between text-xs\"><span class=\"inline-flex items-center gap-2 text-on-surface font-medium\"><span class=\"w-2.5 h-2.5 rounded-full bg-secondary\"></span> Strong / Mastered</span> <span class=\"font-mono font-semibold text-secondary tabular-nums\">")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var132 string
-		templ_7745c5c3_Var132, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.MasteredPct))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2517, Col: 106}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var132))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 185, "%</span></div><div class=\"flex items-center justify-between text-xs\"><span class=\"inline-flex items-center gap-2 text-on-surface font-medium\"><span class=\"w-2.5 h-2.5 rounded-full bg-tertiary-fixed-dim\"></span> Partial Delta</span> <span class=\"font-mono font-semibold text-tertiary tabular-nums\">")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var133 string
-		templ_7745c5c3_Var133, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.PartialPct))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2524, Col: 104}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var133))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 186, "%</span></div><div class=\"flex items-center justify-between text-xs\"><span class=\"inline-flex items-center gap-2 text-on-surface font-medium\"><span class=\"w-2.5 h-2.5 rounded-full bg-error/60\"></span> Remaining Gap to 100%</span> <span class=\"font-mono font-semibold text-error tabular-nums\">+")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 186, "</svg><div class=\"absolute inset-0 flex flex-col items-center justify-center text-center\"><span class=\"font-mono text-3xl font-bold leading-none text-on-surface tabular-nums\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var134 string
-		templ_7745c5c3_Var134, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.GapPct))
+		templ_7745c5c3_Var134, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(clampedOverall))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2531, Col: 98}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2742, Col: 38}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var134))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 187, "%</span></div><div class=\"pt-2 border-t border-outline-variant/70 text-[11px] text-on-surface-variant leading-relaxed\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 187, "%</span> <span class=\"mt-1 text-[11px] font-semibold text-on-surface-variant\">Current Score</span></div></div><!-- Legend & Exact Gap Summary --><div class=\"flex-1 w-full space-y-2.5\"><div class=\"flex items-center justify-between text-xs\"><span class=\"inline-flex items-center gap-2 text-on-surface font-medium\"><span class=\"w-2.5 h-2.5 rounded-full bg-secondary\"></span> Strong / Mastered</span> <span class=\"font-mono font-semibold text-secondary tabular-nums\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var135 string
+		templ_7745c5c3_Var135, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.MasteredPct))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2756, Col: 106}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var135))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 188, "%</span></div><div class=\"flex items-center justify-between text-xs\"><span class=\"inline-flex items-center gap-2 text-on-surface font-medium\"><span class=\"w-2.5 h-2.5 rounded-full bg-tertiary-fixed-dim\"></span> Partial Delta</span> <span class=\"font-mono font-semibold text-tertiary tabular-nums\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var136 string
+		templ_7745c5c3_Var136, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.PartialPct))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2763, Col: 104}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var136))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 189, "%</span></div><div class=\"flex items-center justify-between text-xs\"><span class=\"inline-flex items-center gap-2 text-on-surface font-medium\"><span class=\"w-2.5 h-2.5 rounded-full bg-error/60\"></span> Remaining Gap to 100%</span> <span class=\"font-mono font-semibold text-error tabular-nums\">+")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var137 string
+		templ_7745c5c3_Var137, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.GapPct))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2770, Col: 98}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var137))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 190, "%</span></div><div class=\"pt-2 border-t border-outline-variant/70 text-[11px] text-on-surface-variant leading-relaxed\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if donut.ChaptersNeeded > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 188, "<span>Cover </span> <strong class=\"text-on-surface font-semibold\">")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var135 string
-			templ_7745c5c3_Var135, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.ChaptersNeeded))
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2536, Col: 90}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var135))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 189, " focused 20-min chapters</strong> <span>(~")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var136 string
-			templ_7745c5c3_Var136, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.EstimatedEstMins))
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2537, Col: 55}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var136))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 190, " min + timed tests) to close the remaining ")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var137 string
-			templ_7745c5c3_Var137, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.GapPct))
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2537, Col: 128}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var137))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 191, "% gap.</span>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 192, "<span class=\"text-secondary font-semibold\">All tested concepts mastered — ready for capstone drills!</span>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 193, "</div></div></div><!-- Stacked Horizontal Progress Bar --><div class=\"space-y-1.5\"><div class=\"flex items-center justify-between text-[11px] font-semibold text-on-surface-variant\"><span>0% Baseline</span> <span>100% Proficiency Target</span></div><div class=\"w-full h-2.5 rounded-full bg-error-container/50 overflow-hidden flex\">")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		if donut.MasteredPct > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 194, "<div class=\"h-full bg-secondary\" style=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 191, "<span>Cover </span> <strong class=\"text-on-surface font-semibold\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var138 string
-			templ_7745c5c3_Var138, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(fmt.Sprintf("width: %d%%;", donut.MasteredPct))
+			templ_7745c5c3_Var138, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.ChaptersNeeded))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2552, Col: 94}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2775, Col: 90}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var138))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 195, "\"></div>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		}
-		if donut.PartialPct > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 196, "<div class=\"h-full bg-tertiary-fixed-dim\" style=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 192, " focused 20-min chapters</strong> <span>(~")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var139 string
-			templ_7745c5c3_Var139, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(fmt.Sprintf("width: %d%%;", donut.PartialPct))
+			templ_7745c5c3_Var139, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.EstimatedEstMins))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2555, Col: 102}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2776, Col: 55}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var139))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 197, "\"></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 193, " min + timed tests) to close the remaining ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 198, "</div></div></div><!-- Right Card (7 cols): Concept Mastery Horizontal Bar Chart --><div class=\"lg:col-span-7 bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm flex flex-col gap-4\"><div class=\"flex flex-wrap items-center justify-between gap-2\"><div><h2 class=\"text-base font-semibold text-on-surface\">Concept Mastery Breakdown</h2><p class=\"mt-0.5 text-xs text-on-surface-variant\">Where you are strong vs. where you are lacking across every tested topic.</p></div><div class=\"flex items-center gap-3 text-[11px] font-medium text-on-surface-variant\"><span class=\"inline-flex items-center gap-1\"><span class=\"w-2 h-2 rounded-full bg-secondary\"></span>Strong (&ge;80%)</span> <span class=\"inline-flex items-center gap-1\"><span class=\"w-2 h-2 rounded-full bg-tertiary-fixed-dim\"></span>Partial</span> <span class=\"inline-flex items-center gap-1\"><span class=\"w-2 h-2 rounded-full bg-error\"></span>Lacking</span></div></div>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		if len(allConcepts) == 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 199, "<div class=\"flex-1 flex items-center justify-center rounded-lg border border-outline-variant bg-surface-container-low p-6 text-xs text-on-surface-variant\">No concept mastery data recorded for this exam yet.</div>")
+			var templ_7745c5c3_Var140 string
+			templ_7745c5c3_Var140, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.GapPct))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2776, Col: 128}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var140))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 194, "% gap.</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 200, "<div class=\"relative flex-1 flex flex-col justify-center gap-3 pt-1\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 195, "<span class=\"text-secondary font-semibold\">All tested concepts mastered — ready for capstone drills!</span>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 196, "</div></div></div><!-- Stacked Horizontal Progress Bar --><div class=\"space-y-1.5\"><div class=\"flex items-center justify-between text-[11px] font-semibold text-on-surface-variant\"><span>0% Baseline</span> <span>100% Proficiency Target</span></div><div class=\"w-full h-2.5 rounded-full bg-error-container/50 overflow-hidden flex\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if donut.MasteredPct > 0 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 197, "<div class=\"h-full bg-secondary\" style=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var141 string
+			templ_7745c5c3_Var141, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(fmt.Sprintf("width: %d%%;", donut.MasteredPct))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2791, Col: 94}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var141))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 198, "\"></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		if donut.PartialPct > 0 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 199, "<div class=\"h-full bg-tertiary-fixed-dim\" style=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var142 string
+			templ_7745c5c3_Var142, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(fmt.Sprintf("width: %d%%;", donut.PartialPct))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2794, Col: 102}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var142))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 200, "\"></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 201, "</div></div></div><!-- Right Card (7 cols): Concept Mastery Horizontal Bar Chart --><div class=\"lg:col-span-7 bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm flex flex-col gap-4\"><div class=\"flex flex-wrap items-center justify-between gap-2\"><div><h2 class=\"text-base font-semibold text-on-surface\">Concept Mastery Breakdown</h2><p class=\"mt-0.5 text-xs text-on-surface-variant\">Where you are strong vs. where you are lacking across every tested topic.</p></div><div class=\"flex items-center gap-3 text-[11px] font-medium text-on-surface-variant\"><span class=\"inline-flex items-center gap-1\"><span class=\"w-2 h-2 rounded-full bg-secondary\"></span>Strong (&ge;80%)</span> <span class=\"inline-flex items-center gap-1\"><span class=\"w-2 h-2 rounded-full bg-tertiary-fixed-dim\"></span>Partial</span> <span class=\"inline-flex items-center gap-1\"><span class=\"w-2 h-2 rounded-full bg-error\"></span>Lacking</span></div></div>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if len(allConcepts) == 0 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 202, "<div class=\"flex-1 flex items-center justify-center rounded-lg border border-outline-variant bg-surface-container-low p-6 text-xs text-on-surface-variant\">No concept mastery data recorded for this exam yet.</div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 203, "<div class=\"relative flex-1 flex flex-col justify-center gap-3 pt-1\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			for _, cm := range allConcepts {
 				sc := reportConceptScore(cm)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 201, "<div class=\"space-y-1\"><div class=\"flex items-center justify-between gap-3 text-xs\"><span class=\"font-semibold text-on-surface truncate\">")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				var templ_7745c5c3_Var140 string
-				templ_7745c5c3_Var140, templ_7745c5c3_Err = templ.JoinStringErrs(cm.Concept)
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2585, Col: 74}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var140))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 202, "</span><div class=\"flex items-center gap-2 shrink-0\">")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				{
-					templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
-					templ_7745c5c3_Buffer := templ.GetBuffer()
-					var templ_7745c5c3_ElementScripts []templ.ComponentScript
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 203, "<span class=\"")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var141 = []any{"rounded-full border px-2 py-0.5 text-[10px] font-semibold " + masteryBadgeClass(cm.Level)}
-					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var141...)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var142 string
-					templ_7745c5c3_Var142, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var141).String()).Resolve(ctx)
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1, Col: 0}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var142)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 204, "\"")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 205, ">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 204, "<div class=\"space-y-1\"><div class=\"flex items-center justify-between gap-3 text-xs\"><span class=\"font-semibold text-on-surface truncate\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var143 string
-				templ_7745c5c3_Var143, templ_7745c5c3_Err = templ.JoinStringErrs(masteryLabel(cm.Level))
+				templ_7745c5c3_Var143, templ_7745c5c3_Err = templ.JoinStringErrs(cm.Concept)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2588, Col: 35}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2824, Col: 74}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var143))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 206, "</span> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 205, "</span><div class=\"flex items-center gap-2 shrink-0\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -2702,11 +2688,11 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 					templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 					templ_7745c5c3_Buffer := templ.GetBuffer()
 					var templ_7745c5c3_ElementScripts []templ.ComponentScript
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 207, "<span class=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 206, "<span class=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var144 = []any{"font-mono text-xs font-bold tabular-nums w-9 text-right " + reportBarTextClass(cm.Level, sc)}
+					var templ_7745c5c3_Var144 = []any{"rounded-full border px-2 py-0.5 text-[10px] font-semibold " + masteryBadgeClass(cm.Level)}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var144...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -2720,7 +2706,7 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 208, "\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 207, "\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -2734,20 +2720,20 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 					}
 					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 209, ">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 208, ">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var146 string
-				templ_7745c5c3_Var146, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(sc))
+				templ_7745c5c3_Var146, templ_7745c5c3_Err = templ.JoinStringErrs(masteryLabel(cm.Level))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2591, Col: 29}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2827, Col: 35}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var146))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 210, "%</span></div></div><div class=\"relative w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden border border-outline-variant/40\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 209, "</span> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -2755,11 +2741,11 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 					templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 					templ_7745c5c3_Buffer := templ.GetBuffer()
 					var templ_7745c5c3_ElementScripts []templ.ComponentScript
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 211, "<div class=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 210, "<span class=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var147 = []any{"h-full rounded-full transition-all duration-500 " + reportBarFillClass(cm.Level, sc)}
+					var templ_7745c5c3_Var147 = []any{"font-mono text-xs font-bold tabular-nums w-9 text-right " + reportBarTextClass(cm.Level, sc)}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var147...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -2773,20 +2759,7 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 212, "\" style=\"")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var149 string
-					templ_7745c5c3_Var149, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(fmt.Sprintf("width: %d%%;", sc))
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2598, Col: 49}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var149))
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 213, "\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 211, "\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -2800,72 +2773,138 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 					}
 					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 214, "></div><!-- 80% pass reference marker --><span aria-hidden=\"true\" title=\"80% Mastery Threshold\" class=\"absolute top-0 bottom-0 left-[80%] w-px border-l border-dashed border-outline/70\"></span></div></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 212, ">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var149 string
+				templ_7745c5c3_Var149, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(sc))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2830, Col: 29}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var149))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 213, "%</span></div></div><div class=\"relative w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden border border-outline-variant/40\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				{
+					templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
+					templ_7745c5c3_Buffer := templ.GetBuffer()
+					var templ_7745c5c3_ElementScripts []templ.ComponentScript
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 214, "<div class=\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var150 = []any{"h-full rounded-full transition-all duration-500 " + reportBarFillClass(cm.Level, sc)}
+					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var150...)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var151 string
+					templ_7745c5c3_Var151, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var150).String()).Resolve(ctx)
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1, Col: 0}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var151)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 215, "\" style=\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var152 string
+					templ_7745c5c3_Var152, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(fmt.Sprintf("width: %d%%;", sc))
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2837, Col: 49}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var152))
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 216, "\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 217, "></div><!-- 80% pass reference marker --><span aria-hidden=\"true\" title=\"80% Mastery Threshold\" class=\"absolute top-0 bottom-0 left-[80%] w-px border-l border-dashed border-outline/70\"></span></div></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 215, "<div class=\"flex items-center justify-between text-[10px] font-mono text-on-surface-variant pt-1 border-t border-outline-variant/60\"><span>0%</span> <span>50%</span> <span class=\"text-primary font-semibold\">80% Mastery</span> <span class=\"text-on-surface font-semibold\">100% Target</span></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 218, "<div class=\"flex items-center justify-between text-[10px] font-mono text-on-surface-variant pt-1 border-t border-outline-variant/60\"><span>0%</span> <span>50%</span> <span class=\"text-primary font-semibold\">80% Mastery</span> <span class=\"text-on-surface font-semibold\">100% Target</span></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 216, "</div></section><!-- 3. Clear 3-Column Diagnostic Insights Grid (Strengths / Gaps / Roadmap to 100%) --><section aria-label=\"Concept Mastery Map\" class=\"grid grid-cols-1 md:grid-cols-3 gap-6 items-start\"><!-- Column 1: Where You're Strong (Mastered · Will Skip) --><div class=\"bg-surface-container-lowest rounded-xl border border-outline-variant border-t-4 border-t-secondary overflow-hidden shadow-sm\"><div class=\"px-4 py-3 bg-surface-container-low border-b border-outline-variant flex items-center justify-between\"><div><h2 class=\"text-sm text-secondary font-semibold\">Where You&rsquo;re Strong</h2><p class=\"mt-0.5 text-[11px] text-on-surface-variant\">What You Already Know (Will Skip)</p></div><span class=\"font-mono text-xs font-semibold text-secondary tabular-nums\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 219, "</div></section><!-- 3. Clear 3-Column Diagnostic Insights Grid (Strengths / Gaps / Roadmap to 100%) --><section aria-label=\"Concept Mastery Map\" class=\"grid grid-cols-1 md:grid-cols-3 gap-6 items-start\"><!-- Column 1: Where You're Strong (Mastered · Will Skip) --><div class=\"bg-surface-container-lowest rounded-xl border border-outline-variant border-t-4 border-t-secondary overflow-hidden shadow-sm\"><div class=\"px-4 py-3 bg-surface-container-low border-b border-outline-variant flex items-center justify-between\"><div><h2 class=\"text-sm text-secondary font-semibold\">Where You&rsquo;re Strong</h2><p class=\"mt-0.5 text-[11px] text-on-surface-variant\">What You Already Know (Will Skip)</p></div><span class=\"font-mono text-xs font-semibold text-secondary tabular-nums\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var150 string
-		templ_7745c5c3_Var150, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(mastered)))
+		var templ_7745c5c3_Var153 string
+		templ_7745c5c3_Var153, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(mastered)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2629, Col: 35}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2868, Col: 35}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var150))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var153))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 217, "</span></div><div class=\"p-4 flex flex-col gap-3\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 220, "</span></div><div class=\"p-4 flex flex-col gap-3\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if len(mastered) == 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 218, "<p class=\"p-3.5 rounded-lg border border-outline-variant bg-surface-bright text-xs text-on-surface-variant leading-relaxed\">No concepts marked for automatic skipping yet. Athena will start from foundational deltas.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 221, "<p class=\"p-3.5 rounded-lg border border-outline-variant bg-surface-bright text-xs text-on-surface-variant leading-relaxed\">No concepts marked for automatic skipping yet. Athena will start from foundational deltas.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
 			for _, cm := range mastered {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 219, "<div class=\"p-3.5 rounded-lg border border-outline-variant bg-surface-container-lowest\"><div class=\"flex items-center justify-between gap-2 mb-1\"><span class=\"text-sm text-on-surface font-semibold\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 222, "<div class=\"p-3.5 rounded-lg border border-outline-variant bg-surface-container-lowest\"><div class=\"flex items-center justify-between gap-2 mb-1\"><span class=\"text-sm text-on-surface font-semibold\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var151 string
-				templ_7745c5c3_Var151, templ_7745c5c3_Err = templ.JoinStringErrs(cm.Concept)
+				var templ_7745c5c3_Var154 string
+				templ_7745c5c3_Var154, templ_7745c5c3_Err = templ.JoinStringErrs(cm.Concept)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2641, Col: 73}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2880, Col: 73}
 				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var151))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 220, "</span> <span class=\"font-mono text-xs text-secondary tabular-nums font-semibold\">")
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var154))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var152 string
-				templ_7745c5c3_Var152, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(reportConceptScore(cm)))
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2642, Col: 121}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var152))
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 223, "</span> <span class=\"font-mono text-xs text-secondary tabular-nums font-semibold\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 221, "%</span></div>")
+				var templ_7745c5c3_Var155 string
+				templ_7745c5c3_Var155, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(reportConceptScore(cm)))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2881, Col: 121}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var155))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 224, "%</span></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				if cm.Evidence != "" {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 222, "<p class=\"text-[13px] text-on-surface-variant leading-relaxed\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 225, "<p class=\"text-[13px] text-on-surface-variant leading-relaxed\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -2873,108 +2912,55 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 223, "</p>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 226, "</p>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 224, "</div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 227, "</div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 225, "</div></div><!-- Column 2: Where You're Lacking (Remaining Gaps to Master) --><div class=\"bg-surface-container-lowest rounded-xl border border-outline-variant border-t-4 border-t-error overflow-hidden shadow-sm\"><div class=\"px-4 py-3 bg-surface-container-low border-b border-outline-variant flex items-center justify-between\"><div><h2 class=\"text-sm text-error font-semibold\">Where You&rsquo;re Lacking</h2><p class=\"mt-0.5 text-[11px] text-on-surface-variant\">Remaining Gaps to Master</p></div><span class=\"font-mono text-xs font-semibold text-error tabular-nums\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 228, "</div></div><!-- Column 2: Where You're Lacking (Remaining Gaps to Master) --><div class=\"bg-surface-container-lowest rounded-xl border border-outline-variant border-t-4 border-t-error overflow-hidden shadow-sm\"><div class=\"px-4 py-3 bg-surface-container-low border-b border-outline-variant flex items-center justify-between\"><div><h2 class=\"text-sm text-error font-semibold\">Where You&rsquo;re Lacking</h2><p class=\"mt-0.5 text-[11px] text-on-surface-variant\">Remaining Gaps to Master</p></div><span class=\"font-mono text-xs font-semibold text-error tabular-nums\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var153 string
-		templ_7745c5c3_Var153, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(gapConcepts)))
+		var templ_7745c5c3_Var156 string
+		templ_7745c5c3_Var156, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(gapConcepts)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2660, Col: 38}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2899, Col: 38}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var153))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var156))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 226, "</span></div><div class=\"p-4 flex flex-col gap-3\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 229, "</span></div><div class=\"p-4 flex flex-col gap-3\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if len(gapConcepts) == 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 227, "<p class=\"p-3.5 rounded-lg border border-outline-variant bg-surface-bright text-xs text-on-surface-variant leading-relaxed\">Strong coverage across all tested concepts. Athena will focus on advanced idiomatic patterns and capstone integration.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 230, "<p class=\"p-3.5 rounded-lg border border-outline-variant bg-surface-bright text-xs text-on-surface-variant leading-relaxed\">Strong coverage across all tested concepts. Athena will focus on advanced idiomatic patterns and capstone integration.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
 			for _, cm := range gapConcepts {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 228, "<div class=\"p-3.5 rounded-lg border border-outline-variant bg-surface-container-lowest\"><div class=\"flex items-center justify-between gap-2 mb-1.5\"><span class=\"text-sm text-on-surface font-semibold\">")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				var templ_7745c5c3_Var154 string
-				templ_7745c5c3_Var154, templ_7745c5c3_Err = templ.JoinStringErrs(cm.Concept)
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2672, Col: 73}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var154))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 229, "</span><div class=\"flex items-center gap-1.5 shrink-0\">")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				{
-					templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
-					templ_7745c5c3_Buffer := templ.GetBuffer()
-					var templ_7745c5c3_ElementScripts []templ.ComponentScript
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 230, "<span class=\"")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var155 = []any{"font-mono text-xs tabular-nums font-semibold " + reportBarTextClass(cm.Level, reportConceptScore(cm))}
-					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var155...)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var156 string
-					templ_7745c5c3_Var156, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var155).String()).Resolve(ctx)
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1, Col: 0}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var156)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 231, "\"")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 232, ">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 231, "<div class=\"p-3.5 rounded-lg border border-outline-variant bg-surface-container-lowest\"><div class=\"flex items-center justify-between gap-2 mb-1.5\"><span class=\"text-sm text-on-surface font-semibold\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var157 string
-				templ_7745c5c3_Var157, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(reportConceptScore(cm)))
+				templ_7745c5c3_Var157, templ_7745c5c3_Err = templ.JoinStringErrs(cm.Concept)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2675, Col: 49}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2911, Col: 73}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var157))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 233, "%</span> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 232, "</span><div class=\"flex items-center gap-1.5 shrink-0\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -2982,11 +2968,11 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 					templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 					templ_7745c5c3_Buffer := templ.GetBuffer()
 					var templ_7745c5c3_ElementScripts []templ.ComponentScript
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 234, "<span class=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 233, "<span class=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var158 = []any{"rounded-full border px-2 py-0.5 text-[10px] font-semibold " + masteryBadgeClass(cm.Level)}
+					var templ_7745c5c3_Var158 = []any{"font-mono text-xs tabular-nums font-semibold " + reportBarTextClass(cm.Level, reportConceptScore(cm))}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var158...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -3000,7 +2986,7 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 235, "\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 234, "\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -3014,209 +3000,20 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 					}
 					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 236, ">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 235, ">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var160 string
-				templ_7745c5c3_Var160, templ_7745c5c3_Err = templ.JoinStringErrs(masteryLabel(cm.Level))
+				templ_7745c5c3_Var160, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(reportConceptScore(cm)))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2678, Col: 35}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2914, Col: 49}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var160))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 237, "</span></div></div>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				if cm.Evidence != "" {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 238, "<p class=\"text-[13px] text-on-surface-variant leading-relaxed\">")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = RichInline(cm.Evidence).Render(ctx, templ_7745c5c3_Buffer)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 239, "</p>")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 240, "</div>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-			}
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 241, "</div></div><!-- Column 3: Roadmap to 100% Proficiency (20-Min Chapters Preview) --><div class=\"bg-surface-container-lowest rounded-xl border border-outline-variant border-t-4 border-t-primary-container overflow-hidden shadow-sm\"><div class=\"px-4 py-3 bg-surface-container-low border-b border-outline-variant flex items-center justify-between\"><div><h2 class=\"text-sm text-primary-container font-semibold\">Roadmap to 100% Proficiency</h2><p class=\"mt-0.5 text-[11px] text-on-surface-variant\">20-min chapters + full-screen timed tests</p></div><span class=\"font-mono text-xs font-semibold text-primary-container tabular-nums\">+")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var161 string
-		templ_7745c5c3_Var161, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.GapPct))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2698, Col: 35}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var161))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 242, "%</span></div><div class=\"p-4 flex flex-col gap-3\">")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		if len(gapConcepts) == 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 243, "<div class=\"p-3.5 rounded-lg border border-primary-fixed bg-primary-fixed/30 text-xs text-on-surface leading-relaxed\"><p class=\"font-semibold text-primary\">Capstone Mastery Sprint · 20 min</p><p class=\"mt-1 text-on-surface-variant\">Synthesize all mastered concepts into a production-grade capstone chapter with a timed coding verification.</p></div>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		} else {
-			for idx, cm := range gapConcepts {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 244, "<div class=\"p-3.5 rounded-lg border border-outline-variant bg-surface-container-lowest flex items-start gap-3\"><span class=\"shrink-0 w-6 h-6 rounded-md bg-primary-fixed text-on-primary-fixed-variant font-mono text-xs font-bold flex items-center justify-center\">")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				var templ_7745c5c3_Var162 string
-				templ_7745c5c3_Var162, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(idx + 1))
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2711, Col: 32}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var162))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 245, "</span><div class=\"min-w-0 flex-1\"><p class=\"text-sm font-semibold text-on-surface truncate\">Ch ")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				var templ_7745c5c3_Var163 string
-				templ_7745c5c3_Var163, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(idx + 1))
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2714, Col: 93}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var163))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 246, ": ")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				var templ_7745c5c3_Var164 string
-				templ_7745c5c3_Var164, templ_7745c5c3_Err = templ.JoinStringErrs(cm.Concept)
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2714, Col: 109}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var164))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 247, "</p><p class=\"mt-0.5 text-[11px] font-mono text-on-surface-variant\">20 min Study &middot; 30s/MCQ &amp; Timed Coding Test</p></div></div>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-			}
-		}
-		if exam.Status != domain.ExamStatusIncomplete && exam.Status != domain.ExamStatusFailed {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 248, "<button type=\"button\" data-build-plan-btn=\"true\" hx-post=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var165 string
-			templ_7745c5c3_Var165, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/exams/%s/plan", exam.ID)).Resolve(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2726, Col: 59}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var165)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 249, "\" hx-vals='{\"async\":\"1\"}' hx-target=\"#plan-generation-area\" hx-swap=\"innerHTML show:#plan-generation-area:top\" hx-disabled-elt=\"#build-plan-btn, [data-build-plan-btn]\" class=\"w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold transition-all active:scale-95 shadow-sm disabled:opacity-50\"><span>Generate My Tailored Learning Path</span> <span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">arrow_forward</span></button>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 250, "</div></div></section><!-- 4. Filterable Question-by-Question Evaluation Card -->")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		if len(result.QuestionFeedback) > 0 {
-			passedQ := reportPassedQuestionCount(result.QuestionFeedback)
-			reviewQ := len(result.QuestionFeedback) - passedQ
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 251, "<section class=\"bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden shadow-sm\"><div class=\"px-6 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3\"><div><h2 class=\"text-base font-semibold text-on-surface\">Question-by-Question Evaluation</h2><p class=\"text-xs text-on-surface-variant\">Review detailed grading feedback per diagnostic item.</p></div><div class=\"flex flex-wrap items-center gap-1.5\" role=\"group\" aria-label=\"Filter graded questions\"><button type=\"button\" data-qfilter=\"all\" class=\"px-3 py-1 rounded-full text-xs font-semibold bg-primary-container text-on-primary transition-colors\">All (")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var166 string
-			templ_7745c5c3_Var166, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(result.QuestionFeedback)))
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2756, Col: 56}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var166))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 252, ")</button> <button type=\"button\" data-qfilter=\"review\" class=\"px-3 py-1 rounded-full text-xs font-semibold border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-colors\">Needs Review (")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var167 string
-			templ_7745c5c3_Var167, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(reviewQ))
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2763, Col: 44}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var167))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 253, ")</button> <button type=\"button\" data-qfilter=\"passed\" class=\"px-3 py-1 rounded-full text-xs font-semibold border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-colors\">Passed (")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var168 string
-			templ_7745c5c3_Var168, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(passedQ))
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2770, Col: 38}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var168))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 254, ")</button></div></div><div class=\"divide-y divide-outline-variant\" id=\"report-question-list\">")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			for idx, qf := range result.QuestionFeedback {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 255, "<div data-qrow-passed=\"")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				var templ_7745c5c3_Var169 string
-				templ_7745c5c3_Var169, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatBool(qf.Passed)).Resolve(ctx)
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2777, Col: 55}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var169)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 256, "\" class=\"p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4 hover:bg-surface-container-low/50 transition-colors\"><div class=\"flex-1 flex flex-col gap-1.5\"><div class=\"flex flex-wrap items-center gap-2.5\"><span class=\"font-mono text-xs font-semibold text-on-surface bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant\">Q")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				var templ_7745c5c3_Var170 string
-				templ_7745c5c3_Var170, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(idx + 1))
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2783, Col: 34}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var170))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 257, "</span> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 236, "%</span> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -3224,25 +3021,25 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 					templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 					templ_7745c5c3_Buffer := templ.GetBuffer()
 					var templ_7745c5c3_ElementScripts []templ.ComponentScript
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 258, "<span class=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 237, "<span class=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var171 = []any{"rounded-md border px-2 py-0.5 text-[11px] font-medium " + examCategoryBadgeClass(qf.Category)}
-					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var171...)
+					var templ_7745c5c3_Var161 = []any{"rounded-full border px-2 py-0.5 text-[10px] font-semibold " + masteryBadgeClass(cm.Level)}
+					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var161...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var172 string
-					templ_7745c5c3_Var172, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var171).String()).Resolve(ctx)
+					var templ_7745c5c3_Var162 string
+					templ_7745c5c3_Var162, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var161).String()).Resolve(ctx)
 					if templ_7745c5c3_Err != nil {
 						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1, Col: 0}
 					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var172)
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var162)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 259, "\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 238, "\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -3256,66 +3053,308 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 					}
 					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 260, ">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 239, ">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var163 string
+				templ_7745c5c3_Var163, templ_7745c5c3_Err = templ.JoinStringErrs(masteryLabel(cm.Level))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2917, Col: 35}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var163))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 240, "</span></div></div>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				if cm.Evidence != "" {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 241, "<p class=\"text-[13px] text-on-surface-variant leading-relaxed\">")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = RichInline(cm.Evidence).Render(ctx, templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 242, "</p>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 243, "</div>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 244, "</div></div><!-- Column 3: Roadmap to 100% Proficiency (20-Min Chapters Preview) --><div class=\"bg-surface-container-lowest rounded-xl border border-outline-variant border-t-4 border-t-primary-container overflow-hidden shadow-sm\"><div class=\"px-4 py-3 bg-surface-container-low border-b border-outline-variant flex items-center justify-between\"><div><h2 class=\"text-sm text-primary-container font-semibold\">Roadmap to 100% Proficiency</h2><p class=\"mt-0.5 text-[11px] text-on-surface-variant\">20-min chapters + full-screen timed tests</p></div><span class=\"font-mono text-xs font-semibold text-primary-container tabular-nums\">+")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var164 string
+		templ_7745c5c3_Var164, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(donut.GapPct))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2937, Col: 35}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var164))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 245, "%</span></div><div class=\"p-4 flex flex-col gap-3\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if len(gapConcepts) == 0 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 246, "<div class=\"p-3.5 rounded-lg border border-primary-fixed bg-primary-fixed/30 text-xs text-on-surface leading-relaxed\"><p class=\"font-semibold text-primary\">Capstone Mastery Sprint · 20 min</p><p class=\"mt-1 text-on-surface-variant\">Synthesize all mastered concepts into a production-grade capstone chapter with a timed coding verification.</p></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else {
+			for idx, cm := range gapConcepts {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 247, "<div class=\"p-3.5 rounded-lg border border-outline-variant bg-surface-container-lowest flex items-start gap-3\"><span class=\"shrink-0 w-6 h-6 rounded-md bg-primary-fixed text-on-primary-fixed-variant font-mono text-xs font-bold flex items-center justify-center\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var165 string
+				templ_7745c5c3_Var165, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(idx + 1))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2950, Col: 32}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var165))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 248, "</span><div class=\"min-w-0 flex-1\"><p class=\"text-sm font-semibold text-on-surface truncate\">Ch ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var166 string
+				templ_7745c5c3_Var166, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(idx + 1))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2953, Col: 93}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var166))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 249, ": ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var167 string
+				templ_7745c5c3_Var167, templ_7745c5c3_Err = templ.JoinStringErrs(cm.Concept)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2953, Col: 109}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var167))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 250, "</p><p class=\"mt-0.5 text-[11px] font-mono text-on-surface-variant\">20 min Study &middot; 30s/MCQ &amp; Timed Coding Test</p></div></div>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+		}
+		if exam.Status != domain.ExamStatusIncomplete && exam.Status != domain.ExamStatusFailed {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 251, "<button type=\"button\" data-build-plan-btn=\"true\" hx-post=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var168 string
+			templ_7745c5c3_Var168, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/exams/%s/plan", exam.ID)).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2965, Col: 59}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var168)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 252, "\" hx-vals='{\"async\":\"1\"}' hx-target=\"#plan-generation-area\" hx-swap=\"innerHTML show:#plan-generation-area:top\" hx-disabled-elt=\"#build-plan-btn, [data-build-plan-btn]\" class=\"w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold transition-all active:scale-95 shadow-sm disabled:opacity-50\"><span>Generate My Tailored Learning Path</span> <span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">arrow_forward</span></button>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 253, "</div></div></section><!-- 4. Filterable Question-by-Question Evaluation Card -->")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if len(result.QuestionFeedback) > 0 {
+			passedQ := reportPassedQuestionCount(result.QuestionFeedback)
+			reviewQ := len(result.QuestionFeedback) - passedQ
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 254, "<section class=\"bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden shadow-sm\"><div class=\"px-6 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3\"><div><h2 class=\"text-base font-semibold text-on-surface\">Question-by-Question Evaluation</h2><p class=\"text-xs text-on-surface-variant\">Review detailed grading feedback per diagnostic item.</p></div><div class=\"flex flex-wrap items-center gap-1.5\" role=\"group\" aria-label=\"Filter graded questions\"><button type=\"button\" data-qfilter=\"all\" class=\"px-3 py-1 rounded-full text-xs font-semibold bg-primary-container text-on-primary transition-colors\">All (")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var169 string
+			templ_7745c5c3_Var169, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(result.QuestionFeedback)))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2995, Col: 56}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var169))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 255, ")</button> <button type=\"button\" data-qfilter=\"review\" class=\"px-3 py-1 rounded-full text-xs font-semibold border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-colors\">Needs Review (")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var170 string
+			templ_7745c5c3_Var170, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(reviewQ))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 3002, Col: 44}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var170))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 256, ")</button> <button type=\"button\" data-qfilter=\"passed\" class=\"px-3 py-1 rounded-full text-xs font-semibold border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-colors\">Passed (")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var171 string
+			templ_7745c5c3_Var171, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(passedQ))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 3009, Col: 38}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var171))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 257, ")</button></div></div><div class=\"divide-y divide-outline-variant\" id=\"report-question-list\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			for idx, qf := range result.QuestionFeedback {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 258, "<div data-qrow-passed=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var172 string
+				templ_7745c5c3_Var172, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatBool(qf.Passed)).Resolve(ctx)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 3016, Col: 55}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var172)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 259, "\" class=\"p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4 hover:bg-surface-container-low/50 transition-colors\"><div class=\"flex-1 flex flex-col gap-1.5\"><div class=\"flex flex-wrap items-center gap-2.5\"><span class=\"font-mono text-xs font-semibold text-on-surface bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant\">Q")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var173 string
-				templ_7745c5c3_Var173, templ_7745c5c3_Err = templ.JoinStringErrs(examCategoryLabel(qf.Category))
+				templ_7745c5c3_Var173, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(idx + 1))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2786, Col: 42}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 3022, Col: 34}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var173))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 261, "</span> <span class=\"text-sm font-semibold text-on-surface\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 260, "</span> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var174 string
-				templ_7745c5c3_Var174, templ_7745c5c3_Err = templ.JoinStringErrs(qf.Concept)
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2788, Col: 73}
+				{
+					templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
+					templ_7745c5c3_Buffer := templ.GetBuffer()
+					var templ_7745c5c3_ElementScripts []templ.ComponentScript
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 261, "<span class=\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var174 = []any{"rounded-md border px-2 py-0.5 text-[11px] font-medium " + examCategoryBadgeClass(qf.Category)}
+					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var174...)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var175 string
+					templ_7745c5c3_Var175, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var174).String()).Resolve(ctx)
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 1, Col: 0}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var175)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 262, "\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var174))
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 263, ">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 262, "</span> <span class=\"font-mono text-xs text-on-surface-variant tabular-nums\">&middot; ")
+				var templ_7745c5c3_Var176 string
+				templ_7745c5c3_Var176, templ_7745c5c3_Err = templ.JoinStringErrs(examCategoryLabel(qf.Category))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 3025, Col: 42}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var176))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var175 string
-				templ_7745c5c3_Var175, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(qf.Score))
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 2790, Col: 43}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var175))
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 264, "</span> <span class=\"text-sm font-semibold text-on-surface\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 263, "%</span> ")
+				var templ_7745c5c3_Var177 string
+				templ_7745c5c3_Var177, templ_7745c5c3_Err = templ.JoinStringErrs(qf.Concept)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 3027, Col: 73}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var177))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 265, "</span> <span class=\"font-mono text-xs text-on-surface-variant tabular-nums\">&middot; ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var178 string
+				templ_7745c5c3_Var178, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(qf.Score))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/exam.templ`, Line: 3029, Col: 43}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var178))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 266, "%</span> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				if qf.Passed {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 264, "<span class=\"inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-semibold\">Passed</span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 267, "<span class=\"inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-semibold\">Passed</span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				} else if qf.Score >= 50 {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 265, "<span class=\"inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-[11px] font-semibold\">Partial</span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 268, "<span class=\"inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-[11px] font-semibold\">Partial</span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				} else {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 266, "<span class=\"inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container text-[11px] font-semibold\">Needs Review</span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 269, "<span class=\"inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container text-[11px] font-semibold\">Needs Review</span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 267, "</div><p class=\"text-sm text-on-surface-variant leading-relaxed\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 270, "</div><p class=\"text-sm text-on-surface-variant leading-relaxed\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -3323,17 +3362,17 @@ func examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 268, "</p></div></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 271, "</p></div></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 269, "</div></section><script>\n\t\t\t\t(function () {\n\t\t\t\t\tvar btns = document.querySelectorAll(\"[data-qfilter]\");\n\t\t\t\t\tvar rows = document.querySelectorAll(\"#report-question-list [data-qrow-passed]\");\n\t\t\t\t\tif (!btns.length || !rows.length) return;\n\t\t\t\t\tbtns.forEach(function (btn) {\n\t\t\t\t\t\tbtn.addEventListener(\"click\", function () {\n\t\t\t\t\t\t\tvar mode = btn.getAttribute(\"data-qfilter\") || \"all\";\n\t\t\t\t\t\t\tbtns.forEach(function (b) {\n\t\t\t\t\t\t\t\tvar active = b === btn;\n\t\t\t\t\t\t\t\tb.className = active\n\t\t\t\t\t\t\t\t\t? \"px-3 py-1 rounded-full text-xs font-semibold bg-primary-container text-on-primary transition-colors\"\n\t\t\t\t\t\t\t\t\t: \"px-3 py-1 rounded-full text-xs font-semibold border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-colors\";\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t\trows.forEach(function (row) {\n\t\t\t\t\t\t\t\tvar passed = row.getAttribute(\"data-qrow-passed\") === \"true\";\n\t\t\t\t\t\t\t\tvar show = mode === \"all\" || (mode === \"passed\" && passed) || (mode === \"review\" && !passed);\n\t\t\t\t\t\t\t\trow.classList.toggle(\"hidden\", !show);\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t});\n\t\t\t\t\t});\n\t\t\t\t})();\n\t\t\t</script>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 272, "</div></section><script>\n\t\t\t\t(function () {\n\t\t\t\t\tvar btns = document.querySelectorAll(\"[data-qfilter]\");\n\t\t\t\t\tvar rows = document.querySelectorAll(\"#report-question-list [data-qrow-passed]\");\n\t\t\t\t\tif (!btns.length || !rows.length) return;\n\t\t\t\t\tbtns.forEach(function (btn) {\n\t\t\t\t\t\tbtn.addEventListener(\"click\", function () {\n\t\t\t\t\t\t\tvar mode = btn.getAttribute(\"data-qfilter\") || \"all\";\n\t\t\t\t\t\t\tbtns.forEach(function (b) {\n\t\t\t\t\t\t\t\tvar active = b === btn;\n\t\t\t\t\t\t\t\tb.className = active\n\t\t\t\t\t\t\t\t\t? \"px-3 py-1 rounded-full text-xs font-semibold bg-primary-container text-on-primary transition-colors\"\n\t\t\t\t\t\t\t\t\t: \"px-3 py-1 rounded-full text-xs font-semibold border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-colors\";\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t\trows.forEach(function (row) {\n\t\t\t\t\t\t\t\tvar passed = row.getAttribute(\"data-qrow-passed\") === \"true\";\n\t\t\t\t\t\t\t\tvar show = mode === \"all\" || (mode === \"passed\" && passed) || (mode === \"review\" && !passed);\n\t\t\t\t\t\t\t\trow.classList.toggle(\"hidden\", !show);\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t});\n\t\t\t\t\t});\n\t\t\t\t})();\n\t\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 270, "</main>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 273, "</main>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
