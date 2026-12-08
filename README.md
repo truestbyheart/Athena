@@ -61,10 +61,10 @@ make docker-smoke
 | # | Core Capability | How Athena Implements It |
 |---|---|---|
 | 1 | **Skill Profile** | Onboarding form (`GET /`) captures current stack (searchable `skills.json` taxonomy checkboxes + custom comma-separated skills), experience level, target goal, and optional docs/RFC URLs, persisted in SQLite (`profiles`). |
-| 2 | **Gap Analysis** | Compares current stack against the target goal starting from `skills.json`, classifying concepts into `skip`, `diff` (with `mapped_from` mental-model bridges), and `learn`. Users can add (`POST /api/profiles/{profile_id}/gaps`) or remove (`DELETE /api/profiles/{profile_id}/gaps`) skills inline via HTMX. |
-| 3 | **Learning Path** | Generates a capstone-oriented sequence of atomic micro-sprints (`GET /dashboard/{path_id}`), each with duration, prerequisites, mental-model bridge, hands-on kata, and 2-sentence Feynman verification prompt. |
-| 4 | **Progress Check** | Tracks per-step status (`pending`, `in_progress`, `completed`, `skipped`) via `POST /api/paths/{id}/steps/{step_id}/status`, updates completion counters and the next 20-minute sprint queue, and handles path changes via prerequisite-aware reordering and missed-day recalibration. |
-| 5 | **Agent Feature & LLM Failure Handling** | Spawns a sandboxed `agy` session that streams live thoughts and validated JSON artifacts over HTMX v2 SSE (`GET /api/jobs/{id}/stream`). If an artifact fails Go `Validate()`, Athena triggers **1x self-healing repair retry** (`schema-self-healer`). If `agy` is missing, errors, or times out (`AGY_TIMEOUT`, default `120s`), Athena falls back deterministically to `skills.json` and surfaces a non-blocking banner on the dashboard. |
+| 2 | **Gap Analysis** | Compares current stack against the target goal starting from `skills.json`, classifying concepts into `skip`, `diff` (with `mapped_from` mental-model bridges), and `learn`. Users can add (`POST /api/profiles/{profile_id}/gaps`) or remove (`DELETE /api/profiles/{profile_id}/gaps`) skills inline via HTMX and sync the unfinished roadmap (`POST /api/paths/{id}/sync-gaps`) while preserving completed steps. |
+| 3 | **Learning Path** | Generates a capstone-oriented sequence of atomic micro-sprints (`GET /dashboard/{path_id}`), each with duration, prerequisites, mental-model bridge, hands-on kata, and 2-sentence Feynman verification prompt—validated for prerequisite ordering and full `learn`-concept coverage. |
+| 4 | **Progress Check** | Enforces strict sequential chapter progression (`POST /api/paths/{id}/steps/{step_id}/status`), updates completion counters and the next 20-minute sprint queue, unlocks the next chapter on completion, and handles path changes via prerequisite-aware reordering and gate-safe missed-day recalibration. |
+| 5 | **Agent Feature & LLM Failure Handling** | Spawns a sandboxed `agy` session that streams live thoughts and validated JSON artifacts over HTMX v2 SSE (`GET /api/jobs/{id}/stream`). If an artifact fails Go `Validate()` (including prerequisite order or learn-gap coverage), Athena triggers **1x self-healing repair retry** (`schema-self-healer`). If `agy` is missing, errors, or times out (`AGY_TIMEOUT`, default `120s`), Athena falls back deterministically to `skills.json`, persists the actionable roadmap, and surfaces a non-blocking banner on the dashboard. |
 
 ---
 
@@ -111,18 +111,21 @@ internal/http (Go 1.22+ net/http ServeMux)
 | `POST /api/paths/generate` | Persist profile, launch background generation job, return SSE stream panel |
 | `GET /api/jobs/{id}/stream` | HTMX v2 SSE stream (`thought`, `artifact`, `error`, `done`) |
 | `GET /dashboard/{path_id}` | Full dashboard (Pre-Standup queue, Gap Analysis, Timeline, Friction Log) |
-| `POST /api/profiles/{profile_id}/gaps` | Add custom skill to gap analysis |
-| `DELETE /api/profiles/{profile_id}/gaps` | Remove skill from gap analysis |
-| `POST /api/paths/{id}/steps/{step_id}/status` | Mark step `completed` / `skipped` / `in_progress` / `pending` |
-| `POST /api/paths/{id}/reorder` | Propose step reorder (triggers Mentor Debate on prerequisite violation) |
+| `POST /api/profiles/{profile_id}/gaps` | Add custom skill to gap analysis (flags roadmap out of sync) |
+| `DELETE /api/profiles/{profile_id}/gaps` | Remove skill from gap analysis (flags roadmap out of sync) |
+| `POST /api/paths/{id}/sync-gaps` | Sync unfinished roadmap steps to updated gaps (preserves completed steps) |
+| `POST /api/paths/{id}/steps/{step_id}/status` | Update unlocked step status (`pending` / `in_progress` / `completed`) |
+| `POST /api/paths/{id}/reorder` | Propose step reorder (triggers Mentor Counsel on prerequisite violation) |
 | `POST /api/paths/{id}/steps/{step_id}/verify` | Evaluate kata or 2-sentence Feynman answer |
-| `POST /api/paths/{id}/recalibrate` | Compress schedule after missed days |
+| `POST /api/paths/{id}/recalibrate` | Compress schedule after missed days (gate-safe fast-tracking) |
 | `POST /api/paths/{id}/steps/{step_id}/friction` | Log a blocker and generate an unblock hint |
+| `POST /api/paths/{id}/final-exam` | Launch Final Certification Exam after 100% chapter completion |
+| `GET /certificates/{code}` | Publicly verifiable Before vs. After Mastery Certificate |
 
 ---
 
 ## Submission Artifacts
 
-- **Decision Log:** [.worklog/README.md](.worklog/README.md) (decisions `D1`–`D7` linked to git commit trailers)
+- **Decision Log:** [.worklog/README.md](.worklog/README.md) (decisions `D1`–`D19` linked to git commit trailers)
 - **3-Minute Demo Script:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)
 - **Agent Configuration:** [AGENTS.md](AGENTS.md), `.agents/`, and `runtime/skills/`
