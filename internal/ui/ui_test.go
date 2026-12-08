@@ -989,10 +989,50 @@ func TestOnboardingLanguageExperienceOnStackStepWithLogos(t *testing.T) {
 		`id="lang-search-results"`,
 		`id="lang-details-section"`,
 		`id="confirm-add-lang-btn"`,
+		`id="target-lang-quick-picks"`,
+		`data-target-lang-pick="Go"`,
+		`data-target-lang-pick="Rust"`,
 		"Add Programming Language",
 		"Add to Stack",
 		`<svg viewBox="0 0 24 24"`,
 		`#3776AB`,
 		`#3178C6`,
+	)
+
+	// Verify Dashboard Hub track cards and Path Dashboard header render LanguageLogoTile.
+	hubHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.DashboardHubPage(nil, []domain.TargetLanguageTrack{
+			{ProfileID: "p-1", TargetLanguage: "Go", TargetGoal: "Concurrent HTTP services", PathID: "path-1"},
+			{ProfileID: "p-2", TargetLanguage: "Rust", TargetGoal: "Async CLI", ExamID: "exam-2", ExamStatus: domain.ExamStatusPending},
+		}).Render(ctx, w)
+	})
+	assertContainsAll(t, hubHTML,
+		`data-lang-logo-tile="Go"`,
+		`data-lang-logo-tile="Rust"`,
+		`#00ADD8`,
+		`#DEA584`,
+	)
+
+	dashHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.DashboardPage(
+			domain.SkillProfile{
+				ID:             "p-1",
+				Experience:     "Senior",
+				CurrentStack:   []string{"Python", "Docker"},
+				TargetLanguage: "Go",
+				TargetGoal:     "Production Go HTTP service",
+			},
+			domain.GapAnalysis{},
+			domain.LearningPath{ID: "path-1", CapstoneProject: "Go Service"},
+			nil,
+			nil,
+			"",
+		).Render(ctx, w)
+	})
+	assertContainsAll(t, dashHTML,
+		`data-lang-logo-tile="Go"`,
+		`#00ADD8`,
+		`#3776AB`,
+		`#2496ED`,
 	)
 }

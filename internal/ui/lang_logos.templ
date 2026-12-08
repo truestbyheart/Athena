@@ -1,6 +1,10 @@
 package ui
 
-import "strings"
+import (
+	"strings"
+
+	"athena/internal/domain"
+)
 
 func normalizeLangKey(name string) string {
 	s := strings.ToLower(strings.TrimSpace(name))
@@ -79,93 +83,156 @@ func langFallbackAbbrev(name string) string {
 	return strings.ToUpper(s[:2])
 }
 
-// LanguageLogo renders a crisp, offline-safe inline SVG brand logo for common
-// programming languages and stack tools, with a clean slate monogram fallback.
+// effectiveTargetLang returns profile.TargetLanguage if set, or detects a known
+// language name inside profile.TargetGoal for legacy profiles.
+func effectiveTargetLang(profile domain.SkillProfile) string {
+	if t := strings.TrimSpace(profile.TargetLanguage); t != "" {
+		return t
+	}
+	goal := strings.ToLower(strings.TrimSpace(profile.TargetGoal))
+	if goal == "" {
+		return ""
+	}
+	candidates := []struct {
+		token string
+		label string
+	}{
+		{"typescript", "TypeScript"},
+		{"javascript", "JavaScript"},
+		{"python", "Python"},
+		{"golang", "Go"},
+		{"rust", "Rust"},
+		{"kotlin", "Kotlin"},
+		{"swift", "Swift"},
+		{"scala", "Scala"},
+		{"elixir", "Elixir"},
+		{"ruby", "Ruby"},
+		{"java", "Java"},
+		{"c#", "C#"},
+		{"c++", "C++"},
+		{"php", "PHP"},
+		{"sql", "SQL"},
+		{"docker", "Docker"},
+		{"kubernetes", "Kubernetes"},
+	}
+	for _, c := range candidates {
+		if strings.Contains(goal, c.token) {
+			return c.label
+		}
+	}
+	for _, tok := range strings.Fields(goal) {
+		clean := strings.Trim(tok, ".,:;!?()[]{}")
+		if clean == "go" {
+			return "Go"
+		}
+	}
+	return profile.TargetGoal
+}
+
+// LanguageLogo renders a 16x16 inline SVG brand logo for common programming
+// languages and stack tools, with a clean slate monogram fallback.
 templ LanguageLogo(name string) {
+	@LanguageLogoSized(name, "w-4 h-4")
+}
+
+// LanguageLogoTile renders a prominent 44x44 rounded squircle tile with the
+// target language's brand logo for Hub track cards and Path Dashboard headers.
+templ LanguageLogoTile(name string) {
+	<span
+		data-lang-logo-tile={ strings.TrimSpace(name) }
+		class="w-11 h-11 rounded-xl border border-outline-variant bg-surface-container-low/70 flex items-center justify-center shrink-0 shadow-xs"
+	>
+		@LanguageLogoSized(name, "w-6 h-6")
+	</span>
+}
+
+// LanguageLogoSized renders a crisp, offline-safe inline SVG brand logo sized
+// by sizeClass (e.g. "w-3.5 h-3.5", "w-4 h-4", "w-6 h-6").
+templ LanguageLogoSized(name string, sizeClass string) {
 	switch normalizeLangKey(name) {
 		case "python":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<path fill="#3776AB" d="M11.9 2C7.4 2 7.7 3.9 7.7 3.9l.01 2.04h4.3v.6H6.01S3 6.2 3 10.7c0 4.5 2.6 4.3 2.6 4.3h1.55v-2.1s-.08-2.6 2.55-2.6h4.4s2.47.04 2.47-2.4V4.4S16.95 2 11.9 2zm-2.45 1.4a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6z"></path>
 				<path fill="#FFD43B" d="M12.1 22c4.5 0 4.2-1.9 4.2-1.9l-.01-2.04h-4.3v-.6h6S21 17.8 21 13.3c0-4.5-2.6-4.3-2.6-4.3h-1.55v2.1s.08 2.6-2.55 2.6H9.9s-2.47-.04-2.47 2.4v3.5S7.05 22 12.1 22zm2.45-1.4a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6z"></path>
 			</svg>
 		case "typescript":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<rect x="2" y="2" width="20" height="20" rx="3.5" fill="#3178C6"></rect>
 				<text x="12.5" y="17.2" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="800" fill="#FFFFFF">TS</text>
 			</svg>
 		case "javascript":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<rect x="2" y="2" width="20" height="20" rx="3.5" fill="#F7DF1E"></rect>
 				<text x="13" y="17.2" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="800" fill="#1E293B">JS</text>
 			</svg>
 		case "go":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<rect x="2" y="4" width="20" height="16" rx="8" fill="#00ADD8"></rect>
 				<text x="12" y="15.5" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="800" fill="#FFFFFF">GO</text>
 			</svg>
 		case "rust":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<circle cx="12" cy="12" r="9.5" fill="#1E293B" stroke="#DEA584" stroke-width="1.6"></circle>
 				<text x="12" y="15.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" font-weight="800" fill="#DEA584">R</text>
 			</svg>
 		case "java":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<rect x="2" y="2" width="20" height="20" rx="4" fill="#EA2D2E"></rect>
 				<path fill="#FFFFFF" d="M8.5 14.5h6.5a2 2 0 0 0 0-4H8.5v4zm0 2h7v1.5h-7V16.5zm3-9.5c.7 1-.7 1.7 0 2.7h-1.3c-.7-1 .7-1.7 0-2.7h1.3z"></path>
 			</svg>
 		case "csharp":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#512BD4"></polygon>
 				<text x="12" y="15.5" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="800" fill="#FFFFFF">C#</text>
 			</svg>
 		case "cpp":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#00599C"></polygon>
 				<text x="12" y="15.2" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" font-weight="800" fill="#FFFFFF">C++</text>
 			</svg>
 		case "c":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#283593"></polygon>
 				<text x="12" y="15.5" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="800" fill="#FFFFFF">C</text>
 			</svg>
 		case "php":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<ellipse cx="12" cy="12" rx="10.5" ry="7" fill="#777BB4"></ellipse>
 				<text x="12" y="14.8" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="7.8" font-weight="800" fill="#FFFFFF">php</text>
 			</svg>
 		case "ruby":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<polygon points="6,4 18,4 22,9 12,21 2,9" fill="#CC342D"></polygon>
 				<polygon points="6,4 18,4 15,9 9,9" fill="#F87171" opacity="0.55"></polygon>
 			</svg>
 		case "swift":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<rect x="2" y="2" width="20" height="20" rx="5" fill="#F05138"></rect>
 				<path fill="#FFFFFF" d="M17.2 15.8c.9-1.8.6-4.5-1.3-6.6 1 2.2.3 4-.7 4.7-2.2-1.2-4.6-3.1-6.4-5.2 1.2 2.2 3 4.3 5 5.6-1.9.3-4.1-.4-6.1-1.9 1.6 2.5 4.8 4.4 8 3.6.7-.2 1.4.2 1.9.8.2-.4.1-.7-.4-1z"></path>
 			</svg>
 		case "kotlin":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<polygon points="3,3 21,3 12,12 21,21 3,21" fill="#7F52FF"></polygon>
 				<polygon points="3,3 13,3 3,13" fill="#C711E1"></polygon>
 			</svg>
 		case "scala":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<rect x="2" y="2" width="20" height="20" rx="4" fill="#DC322F"></rect>
 				<text x="12" y="15.5" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="800" fill="#FFFFFF">SC</text>
 			</svg>
 		case "elixir":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<path fill="#4B275F" d="M12.3 2.2C9.1 6.3 6.2 10.6 6.2 14.8c0 3.7 2.6 6.7 5.8 6.7s5.8-3 5.8-6.7c0-4.2-2.6-8.3-5.5-12.6z"></path>
 				<path fill="#9B6FB0" opacity="0.55" d="M12.2 5.4c-1.8 2.9-3.4 5.8-3.4 8.7 0 2.3 1.4 4.1 3.2 4.1 1.1 0 2-.6 2.6-1.5-1.9.1-3.3-1.4-3.3-3.6 0-2.4.9-5.1 1.8-7.2-.3-.2-.6-.4-.9-.5z"></path>
 			</svg>
 		case "sql":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<ellipse cx="12" cy="6" rx="8" ry="3" fill="#336791"></ellipse>
 				<path fill="#336791" d="M4 6v12c0 1.66 3.58 3 8 3s8-1.34 8-3V6c0 1.66-3.58 3-8 3S4 7.66 4 6z" opacity="0.88"></path>
 				<path fill="none" stroke="#FFFFFF" stroke-width="1.2" d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"></path>
 			</svg>
 		case "docker":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<rect x="6" y="7" width="3" height="2.6" rx="0.4" fill="#2496ED"></rect>
 				<rect x="9.6" y="7" width="3" height="2.6" rx="0.4" fill="#2496ED"></rect>
 				<rect x="13.2" y="7" width="3" height="2.6" rx="0.4" fill="#2496ED"></rect>
@@ -173,39 +240,39 @@ templ LanguageLogo(name string) {
 				<path fill="#2496ED" d="M21 12.2c-.8-.5-2-.6-2.9-.3-.2-.9-.8-1.7-1.5-2.2l-.3-.2-.2.3c-.4.7-.5 1.8-.1 2.6-.5.3-1.4.6-2.5.6H3.2c-.2 1.7.2 3.8 1.6 5.2 1.3 1.3 3.2 2 5.7 2 5.4 0 9.4-2.5 11.2-7 .7 0 2.1 0 2.8-1.4l.1-.2-.6-.4z"></path>
 			</svg>
 		case "kubernetes":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<polygon points="12,2 20,6.5 21,15.5 12,22 3,15.5 4,6.5" fill="#326CE5"></polygon>
 				<circle cx="12" cy="12" r="3.5" fill="none" stroke="#FFFFFF" stroke-width="1.6"></circle>
 			</svg>
 		case "react":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<circle cx="12" cy="12" r="2.1" fill="#0EA5E9"></circle>
 				<ellipse cx="12" cy="12" rx="9" ry="3.6" fill="none" stroke="#0EA5E9" stroke-width="1.4"></ellipse>
 				<ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)" fill="none" stroke="#0EA5E9" stroke-width="1.4"></ellipse>
 				<ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)" fill="none" stroke="#0EA5E9" stroke-width="1.4"></ellipse>
 			</svg>
 		case "nextjs":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<circle cx="12" cy="12" r="10" fill="#0F172A"></circle>
 				<text x="12" y="15.5" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">N</text>
 			</svg>
 		case "nodejs":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#339933"></polygon>
 				<text x="12" y="15.2" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8.5" font-weight="800" fill="#FFFFFF">JS</text>
 			</svg>
 		case "angular":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<polygon points="12,2 21,5.5 19.5,17.5 12,22 4.5,17.5 3,5.5" fill="#DD0031"></polygon>
 				<text x="12" y="16" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="800" fill="#FFFFFF">A</text>
 			</svg>
 		case "vue":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<polygon points="2,4 12,21 22,4 18,4 12,14 6,4" fill="#42B883"></polygon>
 				<polygon points="6,4 12,14 18,4 14.5,4 12,8.5 9.5,4" fill="#35495E"></polygon>
 			</svg>
 		case "git":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<rect x="4.5" y="4.5" width="15" height="15" rx="2.5" transform="rotate(45 12 12)" fill="#F05032"></rect>
 				<circle cx="12" cy="9" r="1.5" fill="#FFFFFF"></circle>
 				<circle cx="12" cy="15.5" r="1.5" fill="#FFFFFF"></circle>
@@ -213,31 +280,31 @@ templ LanguageLogo(name string) {
 				<path stroke="#FFFFFF" stroke-width="1.3" d="M12 10.5v3.5M13 10l1.8 1.5"></path>
 			</svg>
 		case "cloud":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<path fill="#0284C7" d="M6.5 19h11.2a4.3 4.3 0 0 0 .5-8.57A5.8 5.8 0 0 0 7 9.5a4.5 4.5 0 0 0-.5 9.5z"></path>
 			</svg>
 		case "redis":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<polygon points="12,3 21,8 12,13 3,8" fill="#DC382D"></polygon>
 				<polygon points="3,12 12,17 21,12 21,15 12,20 3,15" fill="#A41E11"></polygon>
 			</svg>
 		case "mongodb":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<path fill="#47A248" d="M12 2c-3.8 4.2-5.5 8.1-5.5 11.4 0 3.2 2.2 5.7 4.9 6.4l.6 2.2.6-2.2c2.7-.7 4.9-3.2 4.9-6.4C17.5 10.1 15.8 6.2 12 2z"></path>
 				<path stroke="#FFFFFF" stroke-width="1.2" d="M12 6v13" opacity="0.7"></path>
 			</svg>
 		case "css":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<rect x="2" y="2" width="20" height="20" rx="3.5" fill="#264DE4"></rect>
 				<text x="12" y="15.2" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="7.5" font-weight="800" fill="#FFFFFF">CSS</text>
 			</svg>
 		case "html":
-			<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" class={ sizeClass, "shrink-0" } aria-hidden="true">
 				<rect x="2" y="2" width="20" height="20" rx="3.5" fill="#E34F26"></rect>
 				<text x="12" y="15.2" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="6.8" font-weight="800" fill="#FFFFFF">HTML</text>
 			</svg>
 		default:
-			<span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-surface-container-high border border-outline-variant font-mono text-[8px] font-bold text-on-surface-variant" aria-hidden="true">
+			<span class={ sizeClass, "inline-flex shrink-0 items-center justify-center rounded bg-primary-fixed text-primary font-mono text-[10px] font-bold uppercase" } aria-hidden="true">
 				{ langFallbackAbbrev(name) }
 			</span>
 	}
