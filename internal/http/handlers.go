@@ -64,12 +64,54 @@ func (s *Server) handleOnboarding(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 			return
 		}
 		if len(tracks) > 0 {
+			s.annotateActivePathJobs(tracks)
 			renderComponent(r.Context(), w, stdhttp.StatusOK, ui.DashboardHubPage(user, tracks))
 			return
 		}
 	}
 
 	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.OnboardingPageForUser(user, s.graph.All(), nil))
+}
+
+func (s *Server) annotateActivePathJobs(tracks []domain.TargetLanguageTrack) {
+	s.jobsMu.RLock()
+	activeProfiles := make(map[string]bool)
+	for _, meta := range s.jobs {
+		if meta != nil && meta.kind == "path" && !meta.done && strings.TrimSpace(meta.profileID) != "" {
+			activeProfiles[meta.profileID] = true
+		}
+	}
+	s.jobsMu.RUnlock()
+
+	for i := range tracks {
+		if tracks[i].PathID == "" && activeProfiles[tracks[i].ProfileID] {
+			tracks[i].GeneratingPath = true
+		}
+	}
+}
+
+// handleTracksStatus returns the authenticated user's language tracks and active
+// async job states (generating exam, grading exam, building learning path) so the
+// Dashboard Hub and global browser notifier stay synchronized across pages.
+func (s *Server) handleTracksStatus(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	user := s.currentUser(r)
+	if user == nil {
+		writeExamJSONError(w, stdhttp.StatusUnauthorized, "authentication required")
+		return
+	}
+	tracks, err := s.repo.ListTracksByUser(r.Context(), user.ID)
+	if err != nil {
+		slog.Error("list tracks status", "user_id", user.ID, "err", err)
+		writeExamJSONError(w, stdhttp.StatusInternalServerError, "failed to load tracks")
+		return
+	}
+	s.annotateActivePathJobs(tracks)
+	if tracks == nil {
+		tracks = []domain.TargetLanguageTrack{}
+	}
+	writeExamJSON(w, stdhttp.StatusOK, map[string]any{
+		"tracks": tracks,
+	})
 }
 
 func (s *Server) handleGeneratePath(w stdhttp.ResponseWriter, r *stdhttp.Request) {

@@ -47,6 +47,7 @@ type Server struct {
 	authMode       string
 	allowDemoLogin bool
 	agyBin         string
+	agyAuth        *agent.AgyAuthManager
 	kbFetcher      *kb.Fetcher
 	kbSourceLookup func(string) (domain.KBSource, bool)
 	mux            *stdhttp.ServeMux
@@ -86,6 +87,7 @@ func NewServer(
 		authMode:       "auto",
 		allowDemoLogin: true,
 		agyBin:         agyBin,
+		agyAuth:        agent.NewAgyAuthManager(agyBin),
 		kbFetcher:      kb.NewFetcher(),
 		mux:            stdhttp.NewServeMux(),
 		jobs:           make(map[string]*jobMeta),
@@ -134,16 +136,25 @@ func (s *Server) registerRoutes() {
 	// Guarded frontend page routes (HS256 JWT cookie or Bearer token required).
 	s.mux.HandleFunc("GET /{$}", s.requireAuth(s.handleOnboarding))
 	s.mux.HandleFunc("GET /kb", s.requireAuth(s.handleKnowledgeGroundPage))
+	s.mux.HandleFunc("GET /settings/agy-auth", s.requireAuth(s.handleAgyAuthPage))
 	s.mux.HandleFunc("GET /exams/{id}", s.requireAuth(s.handleExamPage))
 	s.mux.HandleFunc("GET /exams/{id}/results", s.requireAuth(s.handleExamResultsPage))
 	s.mux.HandleFunc("GET /dashboard/{path_id}", s.requireAuth(s.handleDashboard))
+	s.mux.HandleFunc("GET /paths/{id}/chapters/{step_id}", s.requireAuth(s.handleChapterStudyPage))
+	s.mux.HandleFunc("GET /paths/{id}/chapters/{step_id}/test", s.requireAuth(s.handleChapterTestPage))
 
 	// Guarded backend API routes (HS256 JWT cookie or Bearer token required).
 	s.mux.HandleFunc("GET /api/auth/me", s.requireAuth(s.handleAuthMe))
+	s.mux.HandleFunc("GET /api/tracks/status", s.requireAuth(s.handleTracksStatus))
+	s.mux.HandleFunc("GET /api/agy-auth/status", s.requireAuth(s.handleAgyAuthStatus))
+	s.mux.HandleFunc("POST /api/agy-auth/start", s.requireAuth(s.handleAgyAuthStart))
+	s.mux.HandleFunc("POST /api/agy-auth/code", s.requireAuth(s.handleAgyAuthCode))
+	s.mux.HandleFunc("POST /api/agy-auth/settings", s.requireAuth(s.handleAgyAuthSettings))
 	s.mux.HandleFunc("POST /api/exams/generate", s.requireAuth(s.handleGenerateExam))
 	s.mux.HandleFunc("GET /api/exams/{id}", s.requireAuth(s.handleGetExamJSON))
 	s.mux.HandleFunc("POST /api/exams/{id}/submit", s.requireAuth(s.handleSubmitExam))
 	s.mux.HandleFunc("POST /api/exams/{id}/retake", s.requireAuth(s.handleRetakeExam))
+	s.mux.HandleFunc("POST /api/exams/{id}/rerun", s.requireAuth(s.handleRerunExam))
 	s.mux.HandleFunc("GET /api/exams/{id}/results", s.requireAuth(s.handleGetExamResultsJSON))
 	s.mux.HandleFunc("POST /api/exams/{id}/plan", s.requireAuth(s.handleGeneratePlanFromExam))
 	s.mux.HandleFunc("POST /api/paths/generate", s.requireAuth(s.handleGeneratePath))
@@ -151,6 +162,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /api/profiles/{profile_id}/gaps", s.requireAuth(s.handleAddGapSkill))
 	s.mux.HandleFunc("DELETE /api/profiles/{profile_id}/gaps", s.requireAuth(s.handleRemoveGapSkill))
 	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/status", s.requireAuth(s.handleUpdateStepStatus))
+	s.mux.HandleFunc("POST /api/paths/{id}/chapters/{step_id}/submit", s.requireAuth(s.handleSubmitChapterTest))
 	s.mux.HandleFunc("POST /api/paths/{id}/reorder", s.requireAuth(s.handleReorderSteps))
 	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/verify", s.requireAuth(s.handleVerifyStep))
 	s.mux.HandleFunc("POST /api/paths/{id}/recalibrate", s.requireAuth(s.handleRecalibratePath))
@@ -239,6 +251,9 @@ func (s *Server) ServeHTTP(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 // finish or until ctx expires.
 func (s *Server) Shutdown(ctx context.Context) error {
 	s.closeOnce.Do(func() {
+		if s.agyAuth != nil {
+			s.agyAuth.Close()
+		}
 		close(s.shutdownCh)
 	})
 

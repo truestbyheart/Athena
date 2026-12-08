@@ -513,7 +513,7 @@ func TestExamPageAndExamResultPage(t *testing.T) {
 		"Generate My Tailored Learning Path",
 		`hx-post="/api/exams/exam-77/plan"`,
 		`hx-target="#plan-generation-area"`,
-		`hx-swap="innerHTML"`,
+		`hx-swap="innerHTML show:#plan-generation-area:top"`,
 		`id="plan-generation-area"`,
 	)
 }
@@ -616,5 +616,164 @@ func TestExamPage90MinMultiModal(t *testing.T) {
 		"escSel",
 		"Grading Exam...",
 		"pagehide",
+		`id="athena-mic-banner"`,
+		`id="athena-mic-check-btn"`,
+		`id="athena-mic-skip-btn"`,
+		"Allow &amp; Test Microphone",
+	)
+}
+
+func TestExamPageOmitsMicBannerWithoutAudioQuestions(t *testing.T) {
+	exam := domain.DiagnosticExam{
+		ID:             "exam-no-audio",
+		TargetLanguage: "Go",
+		DurationMins:   30,
+		Questions: []domain.ExamQuestion{
+			{
+				ID:           "q1",
+				QuestionType: domain.QuestionTypeMultipleChoice,
+				Concept:      "Slices",
+				Prompt:       "What does `append(s, 1)` return?",
+				Choices: []domain.ExamChoice{
+					{ID: "a", Label: "A", Text: "A new slice header referencing `s` or a reallocated array"},
+				},
+			},
+		},
+	}
+
+	html := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.ExamPage(nil, domain.SkillProfile{TargetLanguage: "Go"}, exam).Render(ctx, w)
+	})
+	if strings.Contains(html, `id="athena-mic-banner"`) {
+		t.Fatalf("expected exam without audio questions to omit mic permission banner")
+	}
+	assertContainsAll(t, html, "<code", "append(s, 1)")
+}
+
+func TestRichPromptFormattingAndXSSSafety(t *testing.T) {
+	raw := "What does `array_map` output for this snippet?\n\n```php\n<?php\n$x = '<script>alert(1)</script>';\necho $x;\n```\n\nExplain `<b>why</b>`."
+	html := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.RichPrompt(raw, true).Render(ctx, w)
+	})
+
+	assertContainsAll(t, html,
+		`data-athena-code="true"`,
+		`class="language-php`,
+		`data-copy-code="true"`,
+		"array_map",
+		"&lt;script&gt;alert(1)&lt;/script&gt;",
+		"&lt;b&gt;why&lt;/b&gt;",
+	)
+	if strings.Contains(html, "<script>alert(1)</script>") {
+		t.Fatalf("expected script tag inside code block to be escaped, got raw script tag")
+	}
+	if strings.Contains(html, "<b>why</b>") {
+		t.Fatalf("expected inline HTML inside backticks to be escaped")
+	}
+
+	// Unmatched code fence and trailing backtick should not panic or drop text.
+	unclosed := "Check `unclosed and:\n```go\nfmt.Println(1)"
+	unclosedHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.RichPrompt(unclosed, false).Render(ctx, w)
+	})
+	assertContainsAll(t, unclosedHTML, "Check `unclosed and:", "fmt.Println(1)", `class="language-go`)
+}
+
+func TestChapterStudyTestAndResultPages(t *testing.T) {
+	user := &domain.User{ID: "u1", Name: "Ada Lovelace", Email: "ada@athena.dev"}
+	profile := domain.SkillProfile{ID: "p1", UserID: "u1", TargetLanguage: "Go"}
+	step := domain.LearningStep{
+		ID:              "step-1",
+		Order:           1,
+		Title:           "Goroutines & Channels",
+		DurationMins:    20,
+		Type:            domain.StepTypeDiff,
+		MentalModelNote: "In Python you use asyncio.Queue; in Go you use typed channels.",
+		KataPrompt:      "Build a bounded worker pool using chan and context.Context.",
+		FeynmanQuestion: "Why does sending to an unbuffered channel block without a receiver?",
+		Status:          domain.StepPending,
+		StudySections: []domain.ChapterSection{
+			{
+				ID:            "sec-1",
+				Title:         "Buffered vs Unbuffered Channels",
+				EstimatedMins: 7,
+				Body:          "Use `make(chan int)` for synchronization.",
+				SourceLang:    "python",
+				SourceCode:    "q = asyncio.Queue()",
+				TargetLang:    "go",
+				TargetCode:    "ch := make(chan int)",
+				Pitfall:       "Sending without a receiver causes a goroutine deadlock.",
+			},
+		},
+		MasteryQuestions: []domain.ChapterQuestion{
+			{
+				ID:            "q1",
+				Type:          domain.ChapterQuestionMCQ,
+				Concept:       "Channel Semantics",
+				Prompt:        "What happens on `ch <- 1` with no receiver?",
+				Choices:       []domain.ExamChoice{{ID: "a", Label: "A", Text: "Blocks until received"}},
+				CorrectChoice: "A",
+				TimeLimitSecs: 45, // should clamp to 30s max
+			},
+			{
+				ID:            "q2",
+				Type:          domain.ChapterQuestionCoding,
+				Concept:       "Worker Pool",
+				Prompt:        "Implement a bounded worker pool.",
+				CodeLang:      "go",
+				StarterCode:   "func pool() {}",
+				TimeLimitSecs: 300,
+			},
+		},
+	}
+	lp := domain.LearningPath{
+		ID:              "path-1",
+		ProfileID:       "p1",
+		CapstoneProject: "Concurrent Go Worker Pool",
+		TotalMins:       40,
+		Steps:           []domain.LearningStep{step, {ID: "step-2", Order: 2, Title: "Context Cancellation", DurationMins: 20, Type: domain.StepTypeKata, Status: domain.StepPending}},
+	}
+
+	studyHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.ChapterStudyPage(user, profile, lp, step, 0, 2).Render(ctx, w)
+	})
+	assertContainsAll(t, studyHTML,
+		`id="chapter-study-timer"`,
+		"20:00",
+		"Buffered vs Unbuffered Channels",
+		"Key Pitfall to Watch",
+		`href="/paths/path-1/chapters/step-1/test"`,
+		"Start Timed Test",
+	)
+
+	testHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.ChapterTestPage(user, profile, lp, step, 0, 2).Render(ctx, w)
+	})
+	assertContainsAll(t, testHTML,
+		`action="/api/paths/path-1/chapters/step-1/submit"`,
+		`data-q-limit="30"`,
+		`data-q-limit="300"`,
+		"30s Max",
+		"05:00 Adaptive",
+		"Enter Full-Screen &amp; Start Test",
+	)
+
+	resHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.ChapterTestResultPage(user, profile, lp, step, domain.ChapterTestResult{
+			PathID:      "path-1",
+			StepID:      "step-1",
+			ChapterNum:  1,
+			Title:       "Goroutines & Channels",
+			Score:       100,
+			Passed:      true,
+			PassedCount: 2,
+			TotalCount:  2,
+			NextStepID:  "step-2",
+		}).Render(ctx, w)
+	})
+	assertContainsAll(t, resHTML,
+		"100%",
+		"Start Next 20-Min Chapter",
+		`href="/paths/path-1/chapters/step-2"`,
 	)
 }
