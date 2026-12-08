@@ -461,7 +461,8 @@ func (s *Server) handleAddGapSkill(w stdhttp.ResponseWriter, r *stdhttp.Request)
 		return
 	}
 
-	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.GapSummaryCard(profileID, ga))
+	pathID := strings.TrimSpace(r.FormValue("path_id"))
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.GapSummaryCardWithSync(profileID, pathID, ga, pathID != ""))
 }
 
 func (s *Server) handleRemoveGapSkill(w stdhttp.ResponseWriter, r *stdhttp.Request) {
@@ -486,7 +487,51 @@ func (s *Server) handleRemoveGapSkill(w stdhttp.ResponseWriter, r *stdhttp.Reque
 		return
 	}
 
-	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.GapSummaryCard(profileID, ga))
+	pathID := strings.TrimSpace(r.URL.Query().Get("path_id"))
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.GapSummaryCardWithSync(profileID, pathID, ga, pathID != ""))
+}
+
+func (s *Server) handleSyncPathFromGaps(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	pathID := strings.TrimSpace(r.PathValue("id"))
+	lp, err := s.repo.GetPath(r.Context(), pathID)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			stdhttp.Error(w, "learning path not found", stdhttp.StatusNotFound)
+			return
+		}
+		slog.Error("get path for gap sync", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to load learning path", stdhttp.StatusInternalServerError)
+		return
+	}
+	if !s.requireProfileOwner(w, r, lp.ProfileID) {
+		return
+	}
+
+	var profile domain.SkillProfile
+	if lp.ProfileID != "" {
+		if p, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
+			profile = p
+		}
+	}
+	ga, err := s.repo.GetGapAnalysis(r.Context(), lp.ProfileID)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			stdhttp.Error(w, "gap analysis not found", stdhttp.StatusNotFound)
+			return
+		}
+		slog.Error("get gap analysis for sync", "profile_id", lp.ProfileID, "err", err)
+		stdhttp.Error(w, "failed to load gap analysis", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	synced := domain.SyncUnfinishedStepsWithGaps(lp, profile, ga)
+	if err := s.repo.SavePath(r.Context(), synced); err != nil {
+		slog.Error("save synced path", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to save synced learning path", stdhttp.StatusInternalServerError)
+		return
+	}
+
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LearningTimelineWithGapSyncOOB(synced, lp.ProfileID, ga))
 }
 
 func (s *Server) handleUpdateStepStatus(w stdhttp.ResponseWriter, r *stdhttp.Request) {

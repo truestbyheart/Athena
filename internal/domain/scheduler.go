@@ -237,3 +237,196 @@ func pluralize(n int, singular, plural string) string {
 	}
 	return plural
 }
+
+// SyncUnfinishedStepsWithGaps updates the unfinished portion of path to match
+// the current gaps while preserving all completed steps untouched. Existing
+// unfinished steps whose concepts are still present in gaps are kept intact
+// (preserving study sections and katas), removed gap concepts are dropped from
+// unfinished steps, and newly added learn/diff concepts are appended before the
+// capstone.
+func SyncUnfinishedStepsWithGaps(path LearningPath, profile SkillProfile, gaps GapAnalysis) LearningPath {
+	out := cloneLearningPath(path)
+
+	sort.SliceStable(out.Steps, func(i, j int) bool {
+		return out.Steps[i].Order < out.Steps[j].Order
+	})
+
+	completed := make([]LearningStep, 0, len(out.Steps))
+	unfinished := make([]LearningStep, 0, len(out.Steps))
+	var existingCapstone *LearningStep
+	capstoneCompleted := false
+
+	for _, step := range out.Steps {
+		if step.Status == StepCompleted {
+			completed = append(completed, step)
+			if step.Type == StepTypeCapstone {
+				capstoneCompleted = true
+			}
+			continue
+		}
+		if step.Type == StepTypeCapstone && existingCapstone == nil {
+			cp := cloneStep(step)
+			existingCapstone = &cp
+			continue
+		}
+		unfinished = append(unfinished, step)
+	}
+
+	knownStack := strings.Join(profile.CurrentStack, ", ")
+	if knownStack == "" {
+		knownStack = "your current stack"
+	}
+	targetGoal := strings.TrimSpace(profile.TargetGoal)
+	if targetGoal == "" {
+		targetGoal = strings.TrimSpace(out.CapstoneProject)
+	}
+	if targetGoal == "" {
+		targetGoal = "your target stack"
+	}
+
+	rebuilt := make([]LearningStep, 0, len(completed)+len(gaps.Items)+1)
+	rebuilt = append(rebuilt, completed...)
+
+	var prevID string
+	if len(rebuilt) > 0 {
+		prevID = rebuilt[len(rebuilt)-1].ID
+	}
+
+	usedUnfinished := make([]bool, len(unfinished))
+	for _, item := range gaps.Items {
+		if item.Status == ConceptStatusSkip {
+			continue
+		}
+		if conceptCoveredBySteps(item.Concept, completed) {
+			continue
+		}
+
+		matchedIdx := -1
+		for i, candidate := range unfinished {
+			if usedUnfinished[i] {
+				continue
+			}
+			if conceptCoveredBySteps(item.Concept, []LearningStep{candidate}) {
+				matchedIdx = i
+				break
+			}
+		}
+
+		if matchedIdx >= 0 {
+			usedUnfinished[matchedIdx] = true
+			kept := cloneStep(unfinished[matchedIdx])
+			if prevID != "" {
+				kept.Prerequisites = []string{prevID}
+			} else {
+				kept.Prerequisites = []string{}
+			}
+			rebuilt = append(rebuilt, kept)
+			prevID = kept.ID
+			continue
+		}
+
+		stepType := StepTypeKata
+		if item.Status == ConceptStatusDiff {
+			stepType = StepTypeDiff
+		}
+		dur := item.EstimatedMins
+		if dur < 10 {
+			dur = 15
+		}
+		if dur > 25 {
+			dur = 25
+		}
+		mappedFrom := strings.TrimSpace(item.MappedFrom)
+		if mappedFrom == "" {
+			mappedFrom = knownStack
+		}
+		reason := strings.TrimSpace(item.Reason)
+		if reason == "" {
+			reason = "required by your updated skill gap analysis"
+		}
+		prereqs := []string{}
+		if prevID != "" {
+			prereqs = []string{prevID}
+		}
+
+		stepID := uniqueStepID(rebuilt, "gap-"+slugStepToken(item.Concept))
+		newStep := LearningStep{
+			ID:            stepID,
+			Order:         len(rebuilt) + 1,
+			Title:         fmt.Sprintf("Bridge %s", item.Concept),
+			DurationMins:  dur,
+			Type:          stepType,
+			Prerequisites: prereqs,
+			MentalModelNote: fmt.Sprintf(
+				"In %s, you rely on familiar patterns. In %s, focus on %s because %s.",
+				mappedFrom,
+				targetGoal,
+				item.Concept,
+				reason,
+			),
+			KataPrompt: fmt.Sprintf(
+				"Write a minimal <=15-line working example exercising %s for %s and verify its output.",
+				item.Concept,
+				targetGoal,
+			),
+			FeynmanQuestion: fmt.Sprintf(
+				"In two sentences, explain how %s differs from %s and when you would reach for it.",
+				item.Concept,
+				mappedFrom,
+			),
+			Status: StepPending,
+		}
+		rebuilt = append(rebuilt, newStep)
+		prevID = stepID
+	}
+
+	if !capstoneCompleted {
+		prereqs := []string{}
+		if prevID != "" {
+			prereqs = []string{prevID}
+		}
+		if existingCapstone != nil {
+			existingCapstone.Prerequisites = prereqs
+			rebuilt = append(rebuilt, *existingCapstone)
+		} else {
+			rebuilt = append(rebuilt, LearningStep{
+				ID:              uniqueStepID(rebuilt, "step-capstone"),
+				Order:           len(rebuilt) + 1,
+				Title:           fmt.Sprintf("Capstone: %s", targetGoal),
+				DurationMins:    20,
+				Type:            StepTypeCapstone,
+				Prerequisites:   prereqs,
+				MentalModelNote: fmt.Sprintf("Combine the bridged concepts from %s into one end-to-end vertical slice for %s.", knownStack, targetGoal),
+				KataPrompt:      fmt.Sprintf("Assemble the previous steps into a minimal runnable vertical slice for %s and confirm it passes a smoke test.", targetGoal),
+				FeynmanQuestion: fmt.Sprintf("In two sentences, explain the main architectural trade-off in your %s vertical slice.", targetGoal),
+				Status:          StepPending,
+			})
+		}
+	}
+
+	out.Steps = rebuilt
+	renumberAndRecalculate(&out)
+	return out
+}
+
+func slugStepToken(s string) string {
+	var b strings.Builder
+	lastDash := false
+	for _, r := range strings.ToLower(strings.TrimSpace(s)) {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			b.WriteRune(r)
+			lastDash = false
+		} else if !lastDash && b.Len() > 0 {
+			b.WriteByte('-')
+			lastDash = true
+		}
+		if b.Len() >= 24 {
+			break
+		}
+	}
+	res := strings.Trim(b.String(), "-")
+	if res == "" {
+		return "skill"
+	}
+	return res
+}

@@ -123,8 +123,35 @@ func stepLockedBlocker(lp domain.LearningPath, idx int) (bool, *domain.LearningS
 	return !unlocked, blocker
 }
 
+func gapRemoveURL(profileID, pathID, concept string) string {
+	u := fmt.Sprintf("/api/profiles/%s/gaps?concept=%s", profileID, url.QueryEscape(concept))
+	if strings.TrimSpace(pathID) != "" {
+		u += "&path_id=" + url.QueryEscape(pathID)
+	}
+	return u
+}
+
 templ GapSummaryCard(profileID string, ga domain.GapAnalysis) {
-	<div id="gap-summary-card" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)] flex flex-col gap-3.5">
+	@GapSummaryCardWithSync(profileID, "", ga, false)
+}
+
+templ GapSummaryCardWithSync(profileID string, pathID string, ga domain.GapAnalysis, roadmapStale bool) {
+	@gapSummaryCardInner(profileID, pathID, ga, roadmapStale, false)
+}
+
+templ LearningTimelineWithGapSyncOOB(lp domain.LearningPath, profileID string, ga domain.GapAnalysis) {
+	@LearningTimeline(lp)
+	@gapSummaryCardInner(profileID, lp.ID, ga, false, true)
+}
+
+templ gapSummaryCardInner(profileID string, pathID string, ga domain.GapAnalysis, roadmapStale bool, oob bool) {
+	<div
+		id="gap-summary-card"
+		if oob {
+			hx-swap-oob="outerHTML"
+		}
+		class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)] flex flex-col gap-3.5"
+	>
 		<div class="flex items-center justify-between">
 			<div>
 				<h3 class="text-base font-semibold tracking-tight text-on-surface">Skill Gap Analysis</h3>
@@ -132,6 +159,23 @@ templ GapSummaryCard(profileID string, ga domain.GapAnalysis) {
 			</div>
 			<span class="material-symbols-outlined text-on-surface-variant text-[18px]" aria-hidden="true">analytics</span>
 		</div>
+		if pathID != "" && roadmapStale {
+			<div data-gap-sync-banner="true" class="rounded-lg border border-tertiary-fixed-dim bg-tertiary-fixed/40 px-3 py-2.5 flex flex-col gap-2">
+				<p class="text-xs leading-relaxed text-on-surface">
+					<strong class="font-semibold text-tertiary">Roadmap out of sync:</strong> Your saved roadmap still reflects the previous gap analysis.
+				</p>
+				<button
+					type="button"
+					hx-post={ fmt.Sprintf("/api/paths/%s/sync-gaps", pathID) }
+					hx-target="#learning-timeline"
+					hx-swap="outerHTML"
+					class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-tertiary text-on-tertiary text-xs font-semibold hover:opacity-95 transition-opacity"
+				>
+					<span class="material-symbols-outlined text-[15px]" aria-hidden="true">sync</span>
+					<span>Sync Unfinished Roadmap</span>
+				</button>
+			</div>
+		}
 		<div class="flex flex-wrap items-center gap-2 text-xs font-medium tabular-nums">
 			<span class="text-secondary font-semibold">Skipped: { strconv.Itoa(ga.SkippedCount) }</span>
 			<span class="text-outline">&middot;</span>
@@ -170,7 +214,7 @@ templ GapSummaryCard(profileID string, ga domain.GapAnalysis) {
 						</div>
 						<button
 							type="button"
-							hx-delete={ fmt.Sprintf("/api/profiles/%s/gaps?concept=%s", profileID, url.QueryEscape(item.Concept)) }
+							hx-delete={ gapRemoveURL(profileID, pathID, item.Concept) }
 							hx-target="#gap-summary-card"
 							hx-swap="outerHTML"
 							aria-label={ fmt.Sprintf("Remove %s", item.Concept) }
@@ -188,6 +232,9 @@ templ GapSummaryCard(profileID string, ga domain.GapAnalysis) {
 			hx-swap="outerHTML"
 			class="flex flex-col gap-2 pt-1 border-t border-outline-variant/60"
 		>
+			if pathID != "" {
+				<input type="hidden" name="path_id" value={ pathID }/>
+			}
 			<div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
 				<input
 					type="text"
@@ -758,7 +805,7 @@ templ DashboardPage(profile domain.SkillProfile, ga domain.GapAnalysis, lp domai
 							})();
 						</script>
 					</div>
-					@GapSummaryCard(profile.ID, ga)
+					@GapSummaryCardWithSync(profile.ID, lp.ID, ga, len(lp.MissingLearnConcepts(ga)) > 0)
 					<div id="mentor-debate-drawer"></div>
 				</aside>
 			</div>

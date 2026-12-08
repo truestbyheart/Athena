@@ -225,3 +225,50 @@ func TestRecalibratePath_FiveMissedDaysFastTracksLowPriorityDiffsWithoutBlocking
 		t.Fatalf("expected s4 unlocked after completing prior recalibrated steps, got unlocked=%v blocker=%+v", unlocked, blocker)
 	}
 }
+
+func TestSyncUnfinishedStepsWithGaps_PreservesCompletedAndSyncsEdits(t *testing.T) {
+	lp := sampleLearningPath()
+	profile := SkillProfile{
+		CurrentStack: []string{"Python", "FastAPI"},
+		TargetGoal:   "Build a concurrent Go HTTP service",
+	}
+	gaps := GapAnalysis{
+		Items: []ConceptDiff{
+			{Concept: "Slices", Status: ConceptStatusDiff, MappedFrom: "Python lists", Reason: "Backing array views", EstimatedMins: 15},
+			{Concept: "context.Context", Status: ConceptStatusLearn, Reason: "Cancellation across goroutines", EstimatedMins: 20},
+		},
+	}
+
+	synced := SyncUnfinishedStepsWithGaps(lp, profile, gaps)
+	if err := synced.ValidatePrerequisiteOrder(); err != nil {
+		t.Fatalf("synced path failed prerequisite order validation: %v", err)
+	}
+	if err := synced.ValidateGapCoverage(gaps); err != nil {
+		t.Fatalf("synced path failed gap coverage validation: %v", err)
+	}
+
+	if synced.Steps[0].ID != "s1" || synced.Steps[0].Status != StepCompleted {
+		t.Fatalf("expected completed s1 preserved at index 0, got %+v", synced.Steps[0])
+	}
+	foundS2, foundContext, foundS3 := false, false, false
+	for _, st := range synced.Steps {
+		if st.ID == "s2" {
+			foundS2 = true
+		}
+		if strings.Contains(strings.ToLower(st.Title), "context.context") {
+			foundContext = true
+		}
+		if st.ID == "s3" {
+			foundS3 = true
+		}
+	}
+	if !foundS2 {
+		t.Fatalf("expected existing unfinished Slices step s2 to be preserved")
+	}
+	if !foundContext {
+		t.Fatalf("expected newly added learn concept context.Context to appear in synced roadmap")
+	}
+	if foundS3 {
+		t.Fatalf("expected removed gap concept step s3 to be dropped from unfinished steps")
+	}
+}
