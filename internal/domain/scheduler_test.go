@@ -183,7 +183,7 @@ func TestRecalibratePath_TwoMissedDaysCompressesDiffs(t *testing.T) {
 	}
 }
 
-func TestRecalibratePath_FiveMissedDaysSkipsLowPriorityDiffs(t *testing.T) {
+func TestRecalibratePath_FiveMissedDaysFastTracksLowPriorityDiffsWithoutBlockingGate(t *testing.T) {
 	lp := sampleLearningPath()
 
 	got, summary := RecalibratePath(lp, 5)
@@ -193,21 +193,35 @@ func TestRecalibratePath_FiveMissedDaysSkipsLowPriorityDiffs(t *testing.T) {
 
 	byID := map[string]LearningStep{}
 	for _, s := range got.Steps {
+		if s.Status == StepSkipped {
+			t.Fatalf("step %s must not be marked skipped (would block sequential progression gate)", s.ID)
+		}
 		byID[s.ID] = s
 	}
-	// s2 is a prerequisite of s4 -> must NOT be skipped, should be trimmed to 10 mins.
+	// s2 is a prerequisite of s4 -> trimmed to 10 mins and remains pending.
 	if byID["s2"].Status != StepPending || byID["s2"].DurationMins != 10 {
 		t.Fatalf("expected prerequisite diff s2 pending at 10 mins, got status=%s mins=%d", byID["s2"].Status, byID["s2"].DurationMins)
 	}
-	// s3 is NOT a prerequisite of any active step -> marked skipped.
-	if byID["s3"].Status != StepSkipped {
-		t.Fatalf("expected low-priority diff s3 to be skipped, got %s", byID["s3"].Status)
+	// s3 is NOT a prerequisite of any active step -> fast-tracked to 5 mins and remains pending.
+	if byID["s3"].Status != StepPending || byID["s3"].DurationMins != 5 {
+		t.Fatalf("expected low-priority diff s3 fast-tracked to pending 5 mins, got status=%s mins=%d", byID["s3"].Status, byID["s3"].DurationMins)
 	}
-	// TotalMins excludes skipped s3: s1(10) + refresh(5) + s2(10) + s4(25) = 50.
-	if got.TotalMins != 50 {
-		t.Fatalf("expected TotalMins 50, got %d", got.TotalMins)
+	// TotalMins includes fast-tracked s3: s1(10) + refresh(5) + s2(10) + s3(5) + s4(25) = 55.
+	if got.TotalMins != 55 {
+		t.Fatalf("expected TotalMins 55, got %d", got.TotalMins)
 	}
-	if !strings.Contains(strings.ToLower(summary), "skipped") {
-		t.Fatalf("expected skipped mention in summary, got %q", summary)
+	if !strings.Contains(strings.ToLower(summary), "fast-tracked") {
+		t.Fatalf("expected fast-tracked mention in summary, got %q", summary)
+	}
+
+	// Sequential progression gate: completing all steps before s4 must unlock s4.
+	for i := range got.Steps {
+		if got.Steps[i].ID == "s4" {
+			break
+		}
+		got.Steps[i].Status = StepCompleted
+	}
+	if unlocked, blocker := got.IsStepUnlocked("s4"); !unlocked || blocker != nil {
+		t.Fatalf("expected s4 unlocked after completing prior recalibrated steps, got unlocked=%v blocker=%+v", unlocked, blocker)
 	}
 }

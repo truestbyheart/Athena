@@ -10,6 +10,7 @@ const (
 	defaultPreStandupBudgetMins = 20
 	refreshPrimerDurationMins   = 5
 	compressedDiffMinMins       = 10
+	fastTrackDiffMinMins        = 5
 	compressedDiffTrimMins      = 5
 )
 
@@ -63,8 +64,10 @@ func NextPreStandupSteps(path LearningPath, budgetMins int) []LearningStep {
 //     step if no pending/in-progress refresh step already exists.
 //   - missedDays >= 2: compresses remaining pending diff steps by trimming
 //     duration down to a minimum of 10 minutes.
-//   - missedDays >= 4: marks low-priority pending diff steps (those not
-//     referenced as prerequisites by any remaining active step) as skipped.
+//   - missedDays >= 4: fast-tracks low-priority pending diff steps (those not
+//     referenced as prerequisites by any remaining active step) down to 5-minute
+//     skims while keeping them pending so strict sequential progression is never
+//     blocked by a skipped step.
 //
 // Order is renumbered 1..N, TotalMins is recalculated, and a human-readable
 // summary is returned.
@@ -83,7 +86,7 @@ func RecalibratePath(path LearningPath, missedDays int) (LearningPath, string) {
 	var (
 		insertedRefresh bool
 		trimmedDiffs    int
-		skippedDiffs    int
+		fastTracked     int
 	)
 
 	firstActiveIdx := -1
@@ -121,7 +124,9 @@ func RecalibratePath(path LearningPath, missedDays int) (LearningPath, string) {
 		insertedRefresh = true
 	}
 
-	// Step 2: Compress or skip low-priority pending diff steps when missedDays >= 2.
+	// Step 2: Compress or fast-track pending diff steps when missedDays >= 2.
+	// Never mark steps StepSkipped because strict sequential progression requires
+	// every preceding chapter to be StepCompleted before later chapters unlock.
 	if missedDays >= 2 {
 		prereqRefs := activePrerequisiteSet(out.Steps)
 		for i := range out.Steps {
@@ -132,8 +137,10 @@ func RecalibratePath(path LearningPath, missedDays int) (LearningPath, string) {
 
 			if missedDays >= 4 {
 				if _, isPrereq := prereqRefs[step.ID]; !isPrereq {
-					step.Status = StepSkipped
-					skippedDiffs++
+					if step.DurationMins > fastTrackDiffMinMins {
+						step.DurationMins = fastTrackDiffMinMins
+						fastTracked++
+					}
 					continue
 				}
 			}
@@ -160,10 +167,10 @@ func RecalibratePath(path LearningPath, missedDays int) (LearningPath, string) {
 	if trimmedDiffs > 0 {
 		parts = append(parts, fmt.Sprintf("compressed %d diff %s", trimmedDiffs, pluralize(trimmedDiffs, "step", "steps")))
 	}
-	if skippedDiffs > 0 {
-		parts = append(parts, fmt.Sprintf("skipped %d low-priority diff %s", skippedDiffs, pluralize(skippedDiffs, "step", "steps")))
+	if fastTracked > 0 {
+		parts = append(parts, fmt.Sprintf("fast-tracked %d low-priority diff %s to 5m", fastTracked, pluralize(fastTracked, "step", "steps")))
 	}
-	if !insertedRefresh && trimmedDiffs == 0 && skippedDiffs == 0 {
+	if !insertedRefresh && trimmedDiffs == 0 && fastTracked == 0 {
 		parts = append(parts, "kept your existing steps ready to resume")
 	}
 	summary := strings.Join(parts, " ") + fmt.Sprintf(" (%d mins remaining/active).", out.TotalMins)
