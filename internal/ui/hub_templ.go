@@ -44,7 +44,14 @@ func trackNeedsRetake(t domain.TargetLanguageTrack) bool {
 	return t.ExamStatus == domain.ExamStatusIncomplete || t.ExamStatus == domain.ExamStatusFailed
 }
 
+func trackIsBusy(t domain.TargetLanguageTrack) bool {
+	return t.ExamStatus == domain.ExamStatusGenerating || t.ExamStatus == domain.ExamStatusSubmitted || t.GeneratingPath
+}
+
 func trackPrimaryHref(t domain.TargetLanguageTrack) string {
+	if trackIsBusy(t) {
+		return "/"
+	}
 	if t.PathID != "" {
 		return fmt.Sprintf("/dashboard/%s", t.PathID)
 	}
@@ -90,7 +97,7 @@ func DashboardHubPage(user *domain.User, tracks []domain.TargetLanguageTrack) te
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main class=\"flex-1 w-full max-w-7xl mx-auto px-6 py-8 space-y-6\"><!-- Header Bar --><div class=\"flex flex-col sm:flex-row sm:items-end justify-between gap-4\"><div><p class=\"font-label-sm text-xs font-semibold uppercase tracking-wider text-primary\">Learner Workspace</p><h1 class=\"mt-1 font-headline-lg text-2xl font-bold tracking-tight text-on-surface\">Your Target Languages</h1><p class=\"mt-1 text-sm text-on-surface-variant\">Select a language track to enter its 60-minute diagnostic exam or continue your personalized micro-sprint roadmap.</p></div><div class=\"flex items-center gap-2.5 shrink-0\"><!-- Card / List View Toggle --><div class=\"inline-flex items-center rounded-lg border border-outline-variant bg-surface-container-lowest p-1 shadow-xs\" role=\"group\" aria-label=\"View layout\"><button type=\"button\" id=\"hub-view-cards-btn\" data-hub-view=\"cards\" class=\"inline-flex items-center gap-1.5 rounded-md bg-primary-container px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">grid_view</span> <span>Cards</span></button> <button type=\"button\" id=\"hub-view-list-btn\" data-hub-view=\"list\" class=\"inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">view_list</span> <span>List</span></button></div><a href=\"/?new=1\" class=\"inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-sm transition-colors\"><span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">add</span> <span>Add Target Language</span></a></div></div><!-- Target Language Tracks Grid / List --><div id=\"hub-tracks-container\" class=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<main class=\"flex-1 w-full max-w-7xl mx-auto px-6 py-8 space-y-6\"><!-- Header Bar --><div class=\"flex flex-col sm:flex-row sm:items-end justify-between gap-4\"><div><p class=\"font-label-sm text-xs font-semibold uppercase tracking-wider text-primary\">Learner Workspace</p><h1 class=\"mt-1 font-headline-lg text-2xl font-bold tracking-tight text-on-surface\">Your Target Languages</h1><p class=\"mt-1 text-sm text-on-surface-variant\">Select a language track to enter its 60-minute diagnostic exam or continue your personalized micro-sprint roadmap.</p></div><div class=\"flex items-center gap-2.5 shrink-0\"><!-- Card / List View Toggle --><div class=\"inline-flex items-center rounded-lg border border-outline-variant bg-surface-container-lowest p-1 shadow-xs\" role=\"group\" aria-label=\"View layout\"><button type=\"button\" id=\"hub-view-cards-btn\" data-hub-view=\"cards\" class=\"inline-flex items-center gap-1.5 rounded-md bg-primary-container px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">grid_view</span> <span>Cards</span></button> <button type=\"button\" id=\"hub-view-list-btn\" data-hub-view=\"list\" class=\"inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">view_list</span> <span>List</span></button></div><button type=\"button\" id=\"hub-enable-notifications-btn\" class=\"hidden inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary-container px-3 py-2 text-xs font-medium text-on-surface-variant hover:text-primary transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">notifications</span> <span>Enable Alerts</span></button> <a href=\"/?new=1\" class=\"inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-sm transition-colors\"><span class=\"material-symbols-outlined text-[18px]\" aria-hidden=\"true\">add</span> <span>Add Target Language</span></a></div></div><!-- Target Language Tracks Grid / List --><div id=\"hub-tracks-container\" class=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -102,7 +109,7 @@ func DashboardHubPage(user *domain.User, tracks []domain.TargetLanguageTrack) te
 				var templ_7745c5c3_Var3 string
 				templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(trackPrimaryHref(track))).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 109, Col: 56}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 124, Col: 56}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 				if templ_7745c5c3_Err != nil {
@@ -115,7 +122,7 @@ func DashboardHubPage(user *domain.User, tracks []domain.TargetLanguageTrack) te
 				var templ_7745c5c3_Var4 string
 				templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(trackMonogram(track.TargetLanguage))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 111, Col: 47}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 126, Col: 47}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 				if templ_7745c5c3_Err != nil {
@@ -128,7 +135,7 @@ func DashboardHubPage(user *domain.User, tracks []domain.TargetLanguageTrack) te
 				var templ_7745c5c3_Var5 string
 				templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(track.TargetLanguage)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 115, Col: 39}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 130, Col: 39}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 				if templ_7745c5c3_Err != nil {
@@ -146,7 +153,7 @@ func DashboardHubPage(user *domain.User, tracks []domain.TargetLanguageTrack) te
 					var templ_7745c5c3_Var6 string
 					templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(track.TargetGoal)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 118, Col: 92}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 133, Col: 92}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 					if templ_7745c5c3_Err != nil {
@@ -161,139 +168,205 @@ func DashboardHubPage(user *domain.User, tracks []domain.TargetLanguageTrack) te
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if track.PathID != "" {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<span class=\"shrink-0 inline-flex items-center gap-1 rounded-full border border-secondary/30 bg-secondary-container/50 px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container\"><span class=\"w-1.5 h-1.5 rounded-full bg-secondary\"></span> Learning Active</span>")
+				if track.ExamStatus == domain.ExamStatusGenerating {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<span class=\"shrink-0 inline-flex items-center gap-1.5 rounded-full border border-primary-fixed-dim bg-primary-fixed/70 px-2.5 py-0.5 text-[11px] font-semibold text-primary\"><span class=\"w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse\"></span> Generating Testing Criteria</span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else if track.ExamStatus == domain.ExamStatusSubmitted {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<span class=\"shrink-0 inline-flex items-center gap-1.5 rounded-full border border-tertiary-fixed-dim bg-tertiary-fixed/70 px-2.5 py-0.5 text-[11px] font-semibold text-on-tertiary-fixed\"><span class=\"w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse\"></span> Analyzing Results</span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else if track.GeneratingPath {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<span class=\"shrink-0 inline-flex items-center gap-1.5 rounded-full border border-primary-fixed-dim bg-primary-fixed/70 px-2.5 py-0.5 text-[11px] font-semibold text-primary\"><span class=\"w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse\"></span> Building Learning Path</span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else if track.ExamStatus == domain.ExamStatusError {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<span class=\"shrink-0 inline-flex items-center gap-1 rounded-full border border-error/30 bg-error-container px-2.5 py-0.5 text-[11px] font-semibold text-on-error-container\"><span class=\"w-1.5 h-1.5 rounded-full bg-error\"></span> Processing Failed</span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else if track.CertificateCode != "" {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<a href=\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var7 string
+					templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL("/certificates/" + track.CertificateCode)).ResolveURL(ctx)
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 159, Col: 72}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" class=\"shrink-0 inline-flex items-center gap-1 rounded-full border border-secondary/35 bg-secondary-container/60 hover:bg-secondary-container px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container transition-colors\"><span class=\"material-symbols-outlined text-[13px] text-secondary\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">workspace_premium</span> <span>Certified</span></a>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else if track.PathID != "" {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<span class=\"shrink-0 inline-flex items-center gap-1 rounded-full border border-secondary/30 bg-secondary-container/50 px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container\"><span class=\"w-1.5 h-1.5 rounded-full bg-secondary\"></span> Learning Active</span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				} else if trackNeedsRetake(track) {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<span class=\"shrink-0 inline-flex items-center gap-1 rounded-full border border-error/30 bg-error-container px-2.5 py-0.5 text-[11px] font-semibold text-on-error-container\"><span class=\"w-1.5 h-1.5 rounded-full bg-error\"></span> ")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<span class=\"shrink-0 inline-flex items-center gap-1 rounded-full border border-error/30 bg-error-container px-2.5 py-0.5 text-[11px] font-semibold text-on-error-container\"><span class=\"w-1.5 h-1.5 rounded-full bg-error\"></span> ")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					if track.ExamStatus == domain.ExamStatusIncomplete {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "Incomplete")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "Incomplete")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 					} else {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "Failed &middot; Retake")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "Failed &middot; Retake")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				} else if track.ExamID != "" && track.ExamStatus == domain.ExamStatusPending {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<span class=\"shrink-0 inline-flex items-center gap-1 rounded-full border border-primary-fixed-dim bg-primary-fixed/60 px-2.5 py-0.5 text-[11px] font-semibold text-primary\"><span class=\"w-1.5 h-1.5 rounded-full bg-primary-container\"></span> Exam Ready</span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<span class=\"shrink-0 inline-flex items-center gap-1 rounded-full border border-primary-fixed-dim bg-primary-fixed/60 px-2.5 py-0.5 text-[11px] font-semibold text-primary\"><span class=\"w-1.5 h-1.5 rounded-full bg-primary-container\"></span> Exam Ready</span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				} else if track.ExamID != "" && track.ExamStatus == domain.ExamStatusGraded {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<span class=\"shrink-0 inline-flex items-center gap-1 rounded-full border border-secondary/30 bg-secondary-container/50 px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container\">Exam Completed</span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<span class=\"shrink-0 inline-flex items-center gap-1 rounded-full border border-secondary/30 bg-secondary-container/50 px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container\">Exam Completed</span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</div><!-- Inside-the-Card Activity List (Exam + Learning Plan) --><div class=\"space-y-2.5 pt-1\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</div><!-- Inside-the-Card Activity List (Exam + Learning Plan) --><div class=\"space-y-2.5 pt-1\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				if track.ExamID != "" {
-					if track.ExamStatus == domain.ExamStatusPending {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<a href=\"")
-						if templ_7745c5c3_Err != nil {
-							return templ_7745c5c3_Err
-						}
-						var templ_7745c5c3_Var7 string
-						templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/exams/%s", track.ExamID))).ResolveURL(ctx)
-						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 152, Col: 71}
-						}
-						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
-						if templ_7745c5c3_Err != nil {
-							return templ_7745c5c3_Err
-						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\" class=\"flex items-center justify-between gap-3 rounded-lg border border-primary-fixed-dim bg-surface-container-low/70 hover:bg-primary-fixed/40 px-3.5 py-2.5 transition-colors\"><div class=\"flex items-center gap-2.5 min-w-0\"><span class=\"material-symbols-outlined text-[18px] text-primary shrink-0\" aria-hidden=\"true\">assignment</span><div class=\"min-w-0\"><p class=\"text-xs font-semibold text-on-surface truncate\">Diagnostic Exam</p><p class=\"text-[11px] text-on-surface-variant font-mono tabular-nums\">")
+					if track.ExamStatus == domain.ExamStatusGenerating {
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<div class=\"rounded-lg border border-primary-fixed-dim bg-primary-fixed/30 px-3.5 py-2.5 space-y-1\"><div class=\"flex items-center gap-2 text-xs font-semibold text-primary\"><span class=\"material-symbols-outlined text-[16px] animate-spin shrink-0\" aria-hidden=\"true\">progress_activity</span> <span>Generating testing criteria...</span></div><p class=\"text-[11px] text-on-surface-variant\">Running asynchronously in the background. Feel free to explore — we will notify you as soon as your ")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var8 string
-						templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.ExamDurationMins))
+						templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(track.TargetLanguage)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 160, Col: 52}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 200, Col: 136}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, " min &middot; &gt;60% answered to pass</p></div></div><span class=\"material-symbols-outlined text-[18px] text-primary shrink-0\" aria-hidden=\"true\">arrow_forward</span></a> ")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, " exam is ready.</p></div>")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-					} else if trackNeedsRetake(track) {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<div class=\"rounded-lg border border-error/30 bg-error-container/40 px-3.5 py-2.5 space-y-1\"><div class=\"flex items-center gap-2 text-xs font-semibold text-on-error-container\"><span class=\"material-symbols-outlined text-[16px] text-error shrink-0\" aria-hidden=\"true\">warning</span> ")
+					} else if track.ExamStatus == domain.ExamStatusSubmitted {
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<div class=\"rounded-lg border border-tertiary-fixed-dim bg-tertiary-fixed/40 px-3.5 py-2.5 space-y-1\"><div class=\"flex items-center gap-2 text-xs font-semibold text-on-tertiary-fixed\"><span class=\"material-symbols-outlined text-[16px] animate-spin shrink-0\" aria-hidden=\"true\">progress_activity</span> <span>Analyzing and populating results...</span></div><p class=\"text-[11px] text-on-surface-variant\">Evaluating your submission in the background. You will be notified as soon as your score and learning path options are ready.</p></div>")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						if track.ExamStatus == domain.ExamStatusIncomplete {
-							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<span>Exam Incomplete (Time Limit Exceeded)</span>")
-							if templ_7745c5c3_Err != nil {
-								return templ_7745c5c3_Err
-							}
-						} else {
-							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<span>Exam Failed (&le;60% Questions Answered)</span>")
-							if templ_7745c5c3_Err != nil {
-								return templ_7745c5c3_Err
-							}
+					} else if track.ExamStatus == domain.ExamStatusError {
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<div class=\"rounded-lg border border-error/30 bg-error-container/40 px-3.5 py-2.5 space-y-1\"><div class=\"flex items-center gap-2 text-xs font-semibold text-on-error-container\"><span class=\"material-symbols-outlined text-[16px] text-error shrink-0\" aria-hidden=\"true\">error</span> <span>AI Processing Failed</span></div><p class=\"text-[11px] text-on-error-container/80\">Check your AI Auth / Model settings and click Rerun Processing to retry.</p></div>")
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
 						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</div><p class=\"text-[11px] text-on-error-container/80\">Retake the ")
+					} else if track.ExamStatus == domain.ExamStatusPending {
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<a href=\"")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var9 string
-						templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.ExamDurationMins))
+						templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/exams/%s", track.ExamID))).ResolveURL(ctx)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 177, Col: 61}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 225, Col: 71}
 						}
-						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
-						if templ_7745c5c3_Err != nil {
-							return templ_7745c5c3_Err
-						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "-minute diagnostic exam to unlock your tailored learning plan.</p></div>")
+						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-					} else if track.HasExamResult {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<a href=\"")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "\" class=\"flex items-center justify-between gap-3 rounded-lg border border-primary-fixed-dim bg-surface-container-low/70 hover:bg-primary-fixed/40 px-3.5 py-2.5 transition-colors\"><div class=\"flex items-center gap-2.5 min-w-0\"><span class=\"material-symbols-outlined text-[18px] text-primary shrink-0\" aria-hidden=\"true\">assignment</span><div class=\"min-w-0\"><p class=\"text-xs font-semibold text-on-surface truncate\">Diagnostic Exam</p><p class=\"text-[11px] text-on-surface-variant font-mono tabular-nums\">")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var10 string
-						templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/exams/%s/results", track.ExamID))).ResolveURL(ctx)
+						templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.ExamDurationMins))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 182, Col: 79}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 233, Col: 52}
 						}
-						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
+						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "\" class=\"flex items-center justify-between gap-3 rounded-lg border border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-low px-3.5 py-2 transition-colors\"><div class=\"flex items-center gap-2 min-w-0\"><span class=\"material-symbols-outlined text-[16px] text-secondary shrink-0\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">verified</span> <span class=\"text-xs font-medium text-on-surface truncate\">Diagnostic Exam Graded</span></div><span class=\"font-mono text-xs font-semibold text-primary tabular-nums shrink-0\">")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, " min &middot; &gt;60% answered to pass</p></div></div><span class=\"material-symbols-outlined text-[18px] text-primary shrink-0\" aria-hidden=\"true\">arrow_forward</span></a> ")
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
+					} else if trackNeedsRetake(track) {
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<div class=\"rounded-lg border border-error/30 bg-error-container/40 px-3.5 py-2.5 space-y-1\"><div class=\"flex items-center gap-2 text-xs font-semibold text-on-error-container\"><span class=\"material-symbols-outlined text-[16px] text-error shrink-0\" aria-hidden=\"true\">warning</span> ")
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
+						if track.ExamStatus == domain.ExamStatusIncomplete {
+							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<span>Exam Incomplete (Time Limit Exceeded)</span>")
+							if templ_7745c5c3_Err != nil {
+								return templ_7745c5c3_Err
+							}
+						} else {
+							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<span>Exam Failed (&le;60% Questions Answered)</span>")
+							if templ_7745c5c3_Err != nil {
+								return templ_7745c5c3_Err
+							}
+						}
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "</div><p class=\"text-[11px] text-on-error-container/80\">Retake the ")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var11 string
-						templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.ExamScore))
+						templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.ExamDurationMins))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 189, Col: 123}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 250, Col: 61}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "%</span></a> ")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "-minute diagnostic exam to unlock your tailored learning plan.</p></div>")
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
+					} else if track.HasExamResult {
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<a href=\"")
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
+						var templ_7745c5c3_Var12 string
+						templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/exams/%s/results", track.ExamID))).ResolveURL(ctx)
+						if templ_7745c5c3_Err != nil {
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 255, Col: 79}
+						}
+						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "\" class=\"flex items-center justify-between gap-3 rounded-lg border border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-low px-3.5 py-2 transition-colors\"><div class=\"flex items-center gap-2 min-w-0\"><span class=\"material-symbols-outlined text-[16px] text-secondary shrink-0\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">verified</span> <span class=\"text-xs font-medium text-on-surface truncate\">Diagnostic Exam Graded</span></div><span class=\"font-mono text-xs font-semibold text-primary tabular-nums shrink-0\">")
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
+						var templ_7745c5c3_Var13 string
+						templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.ExamScore))
+						if templ_7745c5c3_Err != nil {
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 262, Col: 123}
+						}
+						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "%</span></a> ")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -301,237 +374,296 @@ func DashboardHubPage(user *domain.User, tracks []domain.TargetLanguageTrack) te
 				}
 				if track.PathID != "" {
 					pct := trackProgressPct(track)
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<a href=\"")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var12 string
-					templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/dashboard/%s", track.PathID))).ResolveURL(ctx)
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 196, Col: 74}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "\" class=\"block rounded-lg border border-outline-variant bg-surface-container-low/60 hover:border-primary-container px-3.5 py-2.5 space-y-2 transition-colors\"><div class=\"flex items-center justify-between gap-2\"><div class=\"flex items-center gap-2 min-w-0\"><span class=\"material-symbols-outlined text-[18px] text-primary shrink-0\" aria-hidden=\"true\">route</span> <span class=\"text-xs font-semibold text-on-surface truncate\">")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var13 string
-					templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(track.CapstoneTitle)
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 202, Col: 94}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</span></div><span class=\"font-mono text-xs font-semibold text-primary tabular-nums shrink-0\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "<a href=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var14 string
-					templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(pct))
+					templ_7745c5c3_Var14, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/dashboard/%s", track.PathID))).ResolveURL(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 204, Col: 111}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 269, Col: 74}
 					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var14)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "%</span></div><div class=\"w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden\"><div class=\"h-full rounded-full bg-primary-container transition-all\" style=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "\" class=\"block rounded-lg border border-outline-variant bg-surface-container-low/60 hover:border-primary-container px-3.5 py-2.5 space-y-2 transition-colors\"><div class=\"flex items-center justify-between gap-2\"><div class=\"flex items-center gap-2 min-w-0\"><span class=\"material-symbols-outlined text-[18px] text-primary shrink-0\" aria-hidden=\"true\">route</span> <span class=\"text-xs font-semibold text-on-surface truncate\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var15 string
-					templ_7745c5c3_Var15, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(fmt.Sprintf("width: %d%%;", pct))
+					templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(track.CapstoneTitle)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 207, Col: 120}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 275, Col: 94}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "\"></div></div><p class=\"font-mono text-[11px] text-on-surface-variant tabular-nums\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "</span></div><span class=\"font-mono text-xs font-semibold text-primary tabular-nums shrink-0\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var16 string
-					templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.CompletedSteps))
+					templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(pct))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 210, Col: 47}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 277, Col: 111}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "/")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "%</span></div><div class=\"w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden\"><div class=\"h-full rounded-full bg-primary-container transition-all\" style=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var17 string
-					templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.TotalSteps))
+					templ_7745c5c3_Var17, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(fmt.Sprintf("width: %d%%;", pct))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 210, Col: 82}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 280, Col: 120}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, " steps completed &middot; ")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "\"></div></div><p class=\"font-mono text-[11px] text-on-surface-variant tabular-nums\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var18 string
-					templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.TotalMins))
+					templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.CompletedSteps))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 210, Col: 141}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 283, Col: 47}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var18))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, " mins total</p></a>")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "</div></div><!-- Card Footer Action --><div class=\"pt-3 border-t border-outline-variant/60 flex items-center justify-between gap-2\">")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				if track.PathID != "" {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "<a href=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "/")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var19 string
-					templ_7745c5c3_Var19, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/dashboard/%s", track.PathID))).ResolveURL(ctx)
+					templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.TotalSteps))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 220, Col: 73}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 283, Col: 82}
 					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var19)
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "\" class=\"w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-xs transition-colors\"><span>Continue Learning ")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, " steps completed &middot; ")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var20 string
-					templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(track.TargetLanguage)
+					templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.TotalMins))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 223, Col: 55}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 283, Col: 141}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "</span> <span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">arrow_forward</span></a>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, " mins total</p></a>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-				} else if trackNeedsRetake(track) {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "<form method=\"POST\" action=\"")
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "</div></div><!-- Card Footer Action --><div class=\"pt-3 border-t border-outline-variant/60 flex items-center justify-between gap-2\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				if track.ExamStatus == domain.ExamStatusGenerating {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "<span class=\"w-full inline-flex items-center justify-center gap-2 rounded-lg border border-primary-fixed-dim bg-surface-container-low px-4 py-2 text-xs font-semibold text-primary\"><span class=\"material-symbols-outlined text-[16px] animate-spin\" aria-hidden=\"true\">progress_activity</span> <span>Generating Testing Criteria...</span></span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else if track.ExamStatus == domain.ExamStatusSubmitted {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "<span class=\"w-full inline-flex items-center justify-center gap-2 rounded-lg border border-tertiary-fixed-dim bg-tertiary-fixed/40 px-4 py-2 text-xs font-semibold text-on-tertiary-fixed\"><span class=\"material-symbols-outlined text-[16px] animate-spin\" aria-hidden=\"true\">progress_activity</span> <span>Analyzing &amp; Populating Results...</span></span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else if track.GeneratingPath {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "<span class=\"w-full inline-flex items-center justify-center gap-2 rounded-lg border border-primary-fixed-dim bg-surface-container-low px-4 py-2 text-xs font-semibold text-primary\"><span class=\"material-symbols-outlined text-[16px] animate-spin\" aria-hidden=\"true\">progress_activity</span> <span>Building ")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var21 string
-					templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/api/exams/%s/retake", track.ExamID))).ResolveURL(ctx)
+					templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(track.TargetLanguage)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 227, Col: 101}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 304, Col: 46}
 					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var21))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "\" class=\"w-full\"><button type=\"submit\" class=\"w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-error hover:opacity-90 px-4 py-2 text-xs font-semibold text-on-error shadow-xs transition-opacity\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">replay</span> <span>Retake ")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 50, " Learning Path...</span></span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else if track.PathID != "" {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "<a href=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var22 string
-					templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.ExamDurationMins))
+					templ_7745c5c3_Var22, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/dashboard/%s", track.PathID))).ResolveURL(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 233, Col: 61}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 308, Col: 73}
 					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "-Min Exam</span></button></form>")
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var22)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-				} else if track.ExamID != "" && track.ExamStatus == domain.ExamStatusPending {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "<a href=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 52, "\" class=\"w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-xs transition-colors\"><span>Continue Learning ")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var23 string
-					templ_7745c5c3_Var23, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/exams/%s", track.ExamID))).ResolveURL(ctx)
+					templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(track.TargetLanguage)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 238, Col: 69}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 311, Col: 55}
 					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var23)
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "\" class=\"w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-xs transition-colors\"><span>Start ")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "</span> <span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">arrow_forward</span></a>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else if trackNeedsRetake(track) {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "<form method=\"POST\" action=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var24 string
-					templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.ExamDurationMins))
+					templ_7745c5c3_Var24, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/api/exams/%s/retake", track.ExamID))).ResolveURL(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 241, Col: 59}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 315, Col: 101}
 					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "-Min Exam</span> <span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">arrow_forward</span></a>")
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var24)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-				} else if track.ExamID != "" && track.ExamStatus == domain.ExamStatusGraded {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "<a href=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "\" class=\"w-full\"><button type=\"submit\" class=\"w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-error hover:opacity-90 px-4 py-2 text-xs font-semibold text-on-error shadow-xs transition-opacity\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">replay</span> <span>Retake ")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var25 string
-					templ_7745c5c3_Var25, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/exams/%s/results", track.ExamID))).ResolveURL(ctx)
+					templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.ExamDurationMins))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 246, Col: 77}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 321, Col: 61}
 					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var25)
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "\" class=\"w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-xs transition-colors\"><span>Build ")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "-Min Exam</span></button></form>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else if track.ExamStatus == domain.ExamStatusError {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "<form method=\"POST\" action=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var26 string
-					templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(track.TargetLanguage)
+					templ_7745c5c3_Var26, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/api/exams/%s/rerun", track.ExamID))).ResolveURL(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 249, Col: 43}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 325, Col: 100}
 					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var26)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, " Learning Plan</span> <span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">arrow_forward</span></a>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 58, "\" class=\"w-full\"><button type=\"submit\" class=\"w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-error hover:opacity-90 px-4 py-2 text-xs font-semibold text-on-error shadow-xs transition-opacity\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">refresh</span> <span>Rerun Processing</span></button></form>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else if track.ExamID != "" && track.ExamStatus == domain.ExamStatusPending {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<div class=\"w-full flex items-center gap-2\"><a href=\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var27 string
+					templ_7745c5c3_Var27, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/exams/%s", track.ExamID))).ResolveURL(ctx)
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 337, Col: 70}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var27)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "\" class=\"flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-xs transition-colors\"><span>Start ")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var28 string
+					templ_7745c5c3_Var28, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(track.ExamDurationMins))
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 340, Col: 60}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var28))
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 61, "-Min Exam</span> <span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">arrow_forward</span></a><form method=\"POST\" action=\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var29 string
+					templ_7745c5c3_Var29, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/api/exams/%s/rerun", track.ExamID))).ResolveURL(ctx)
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 343, Col: 101}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var29)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 62, "\" class=\"shrink-0\"><button type=\"submit\" title=\"Rerun AI exam generation\" class=\"inline-flex items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary-container hover:text-primary p-2 text-on-surface-variant transition-colors\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">refresh</span></button></form></div>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else if track.ExamID != "" && track.ExamStatus == domain.ExamStatusGraded {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 63, "<a href=\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var30 string
+					templ_7745c5c3_Var30, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(fmt.Sprintf("/exams/%s/results", track.ExamID))).ResolveURL(ctx)
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 355, Col: 77}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var30)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 64, "\" class=\"w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-xs transition-colors\"><span>Build ")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var31 string
+					templ_7745c5c3_Var31, templ_7745c5c3_Err = templ.JoinStringErrs(track.TargetLanguage)
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hub.templ`, Line: 358, Col: 43}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var31))
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 65, " Learning Plan</span> <span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">arrow_forward</span></a>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "</div></article>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, "</div></article>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 50, "</div></main><script>\n\t\t\t(function () {\n\t\t\t\tvar container = document.getElementById(\"hub-tracks-container\");\n\t\t\t\tvar cardsBtn = document.getElementById(\"hub-view-cards-btn\");\n\t\t\t\tvar listBtn = document.getElementById(\"hub-view-list-btn\");\n\t\t\t\tif (!container || !cardsBtn || !listBtn) return;\n\n\t\t\t\tfunction setView(mode) {\n\t\t\t\t\tvar isList = mode === \"list\";\n\t\t\t\t\tcontainer.className = isList\n\t\t\t\t\t\t? \"flex flex-col gap-4 max-w-4xl\"\n\t\t\t\t\t\t: \"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5\";\n\t\t\t\t\tcardsBtn.className = !isList\n\t\t\t\t\t\t? \"inline-flex items-center gap-1.5 rounded-md bg-primary-container px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors\"\n\t\t\t\t\t\t: \"inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors\";\n\t\t\t\t\tlistBtn.className = isList\n\t\t\t\t\t\t? \"inline-flex items-center gap-1.5 rounded-md bg-primary-container px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors\"\n\t\t\t\t\t\t: \"inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors\";\n\t\t\t\t}\n\n\t\t\t\tcardsBtn.addEventListener(\"click\", function () { setView(\"cards\"); });\n\t\t\t\tlistBtn.addEventListener(\"click\", function () { setView(\"list\"); });\n\t\t\t})();\n\t\t</script>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 67, "</div></main><script>\n\t\t\t(function () {\n\t\t\t\tvar container = document.getElementById(\"hub-tracks-container\");\n\t\t\t\tvar cardsBtn = document.getElementById(\"hub-view-cards-btn\");\n\t\t\t\tvar listBtn = document.getElementById(\"hub-view-list-btn\");\n\t\t\t\tif (!container || !cardsBtn || !listBtn) return;\n\n\t\t\t\tfunction setView(mode) {\n\t\t\t\t\tvar isList = mode === \"list\";\n\t\t\t\t\tcontainer.className = isList\n\t\t\t\t\t\t? \"flex flex-col gap-4 max-w-4xl\"\n\t\t\t\t\t\t: \"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5\";\n\t\t\t\t\tcardsBtn.className = !isList\n\t\t\t\t\t\t? \"inline-flex items-center gap-1.5 rounded-md bg-primary-container px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors\"\n\t\t\t\t\t\t: \"inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors\";\n\t\t\t\t\tlistBtn.className = isList\n\t\t\t\t\t\t? \"inline-flex items-center gap-1.5 rounded-md bg-primary-container px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors\"\n\t\t\t\t\t\t: \"inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors\";\n\t\t\t\t}\n\n\t\t\t\tcardsBtn.addEventListener(\"click\", function () { setView(\"cards\"); });\n\t\t\t\tlistBtn.addEventListener(\"click\", function () { setView(\"list\"); });\n\t\t\t})();\n\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

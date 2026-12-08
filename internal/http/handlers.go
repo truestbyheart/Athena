@@ -64,6 +64,7 @@ func (s *Server) handleOnboarding(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 			return
 		}
 		if len(tracks) > 0 {
+			s.annotateActivePathJobs(tracks)
 			renderComponent(r.Context(), w, stdhttp.StatusOK, ui.DashboardHubPage(user, tracks))
 			return
 		}
@@ -72,7 +73,51 @@ func (s *Server) handleOnboarding(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.OnboardingPageForUser(user, s.graph.All(), nil))
 }
 
+func (s *Server) annotateActivePathJobs(tracks []domain.TargetLanguageTrack) {
+	s.jobsMu.RLock()
+	activeProfiles := make(map[string]bool)
+	for _, meta := range s.jobs {
+		if meta != nil && meta.kind == "path" && !meta.done && strings.TrimSpace(meta.profileID) != "" {
+			activeProfiles[meta.profileID] = true
+		}
+	}
+	s.jobsMu.RUnlock()
+
+	for i := range tracks {
+		if tracks[i].PathID == "" && activeProfiles[tracks[i].ProfileID] {
+			tracks[i].GeneratingPath = true
+		}
+	}
+}
+
+// handleTracksStatus returns the authenticated user's language tracks and active
+// async job states (generating exam, grading exam, building learning path) so the
+// Dashboard Hub and global browser notifier stay synchronized across pages.
+func (s *Server) handleTracksStatus(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	user := s.currentUser(r)
+	if user == nil {
+		writeExamJSONError(w, stdhttp.StatusUnauthorized, "authentication required")
+		return
+	}
+	tracks, err := s.repo.ListTracksByUser(r.Context(), user.ID)
+	if err != nil {
+		slog.Error("list tracks status", "user_id", user.ID, "err", err)
+		writeExamJSONError(w, stdhttp.StatusInternalServerError, "failed to load tracks")
+		return
+	}
+	s.annotateActivePathJobs(tracks)
+	if tracks == nil {
+		tracks = []domain.TargetLanguageTrack{}
+	}
+	writeExamJSON(w, stdhttp.StatusOK, map[string]any{
+		"tracks": tracks,
+	})
+}
+
 func (s *Server) handleGeneratePath(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	if !s.requireAgyLogin(w, r) {
+		return
+	}
 	user := s.currentUser(r)
 	profile, err := s.parseOnboardingProfile(w, r, user)
 	if err != nil {
@@ -119,7 +164,7 @@ func (s *Server) runGenerationJobWithExam(jobID, pathID string, profile domain.S
 	bgCtx, cancel := s.newBackgroundContext()
 	defer cancel()
 
-	gaps, lp, usedFallback, err := s.runner.GeneratePathWithExam(bgCtx, profile.ID, jobID, profile, s.graph, examResult)
+	gaps, lp, usedFallback, err := s.runner.GeneratePathWithExam(bgCtx, siloOwnerID(profile), jobID, profile, s.graph, examResult)
 	if err != nil {
 		slog.Error("generate path failed", "job_id", jobID, "err", err)
 		if s.broker != nil {
@@ -447,10 +492,18 @@ func (s *Server) handleRemoveGapSkill(w stdhttp.ResponseWriter, r *stdhttp.Reque
 func (s *Server) handleUpdateStepStatus(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	pathID := strings.TrimSpace(r.PathValue("id"))
 	stepID := strings.TrimSpace(r.PathValue("step_id"))
-	if existing, err := s.repo.GetPath(r.Context(), pathID); err == nil {
-		if !s.requireProfileOwner(w, r, existing.ProfileID) {
+	existing, err := s.repo.GetPath(r.Context(), pathID)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			stdhttp.Error(w, "learning path not found", stdhttp.StatusNotFound)
 			return
 		}
+		slog.Error("get path for status update", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to load learning path", stdhttp.StatusInternalServerError)
+		return
+	}
+	if !s.requireProfileOwner(w, r, existing.ProfileID) {
+		return
 	}
 	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
 	if err := r.ParseForm(); err != nil {
@@ -460,10 +513,40 @@ func (s *Server) handleUpdateStepStatus(w stdhttp.ResponseWriter, r *stdhttp.Req
 
 	status := domain.StepStatus(strings.TrimSpace(r.FormValue("status")))
 	switch status {
-	case domain.StepPending, domain.StepInProgress, domain.StepCompleted, domain.StepSkipped:
+	case domain.StepPending, domain.StepInProgress, domain.StepCompleted:
+	case domain.StepSkipped:
+		stdhttp.Error(w, "skipping lessons is disabled: complete each chapter to unlock the next", stdhttp.StatusForbidden)
+		return
 	default:
 		stdhttp.Error(w, fmt.Sprintf("invalid status %q", status), stdhttp.StatusBadRequest)
 		return
+	}
+
+	stepIdx := -1
+	var targetStep domain.LearningStep
+	for i, st := range existing.Steps {
+		if st.ID == stepID {
+			stepIdx = i
+			targetStep = st
+			break
+		}
+	}
+	if stepIdx < 0 {
+		stdhttp.Error(w, "step not found", stdhttp.StatusNotFound)
+		return
+	}
+	if !s.ensureStepUnlocked(w, r, existing, targetStep, stepIdx, true) {
+		return
+	}
+	// Prevent reverting an already-completed step when a later step is already completed
+	// (which would violate the strict sequential completion invariant).
+	if status != domain.StepCompleted {
+		for i := stepIdx + 1; i < len(existing.Steps); i++ {
+			if existing.Steps[i].Status == domain.StepCompleted {
+				stdhttp.Error(w, "cannot revert a chapter while subsequent chapters are already completed", stdhttp.StatusConflict)
+				return
+			}
+		}
 	}
 
 	if err := s.repo.UpdateStepStatus(r.Context(), pathID, stepID, status); err != nil {
@@ -513,14 +596,44 @@ func (s *Server) handleReorderSteps(w stdhttp.ResponseWriter, r *stdhttp.Request
 		stdhttp.Error(w, err.Error(), stdhttp.StatusBadRequest)
 		return
 	}
+	// Preserve strict sequential progression: completed chapters are locked in place
+	// and cannot be moved or displaced by incomplete chapters.
+	if lp.IsAllStepsCompleted() {
+		stdhttp.Error(w, "cannot reorder a completed learning path", stdhttp.StatusForbidden)
+		return
+	}
+	stepByID := make(map[string]domain.LearningStep, len(lp.Steps))
+	for _, st := range lp.Steps {
+		stepByID[st.ID] = st
+	}
+	seenIncomplete := false
+	for i, id := range proposedOrder {
+		st := stepByID[id]
+		if st.Status == domain.StepCompleted {
+			if seenIncomplete || lp.Steps[i].ID != id {
+				stdhttp.Error(w, "completed chapters are locked in sequential order and cannot be reordered", stdhttp.StatusForbidden)
+				return
+			}
+		} else {
+			seenIncomplete = true
+		}
+	}
 	proposedOrderCSV := strings.Join(proposedOrder, ",")
 
 	forceRaw := strings.TrimSpace(r.FormValue("force"))
 	force := strings.EqualFold(forceRaw, "true") || forceRaw == "1"
 
 	if !force {
+		if !s.requireAgyLogin(w, r) {
+			return
+		}
 		justification := strings.TrimSpace(r.FormValue("justification"))
-		result, _, err := s.runner.DebateReorder(r.Context(), lp.ProfileID, lp, proposedOrder, justification)
+		var profile domain.SkillProfile
+		if p, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
+			profile = p
+		}
+		siloUser := s.resolveSiloOwner(r, profile, lp.ProfileID)
+		result, _, err := s.runner.DebateReorderForLanguage(r.Context(), siloUser, profile.TargetLanguage, lp, proposedOrder, justification)
 		if err != nil {
 			slog.Error("debate reorder failed", "path_id", pathID, "err", err)
 			stdhttp.Error(w, "failed to evaluate reorder", stdhttp.StatusInternalServerError)
@@ -555,6 +668,9 @@ func (s *Server) handleReorderSteps(w stdhttp.ResponseWriter, r *stdhttp.Request
 }
 
 func (s *Server) handleVerifyStep(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	if !s.requireAgyLogin(w, r) {
+		return
+	}
 	pathID := strings.TrimSpace(r.PathValue("id"))
 	stepID := strings.TrimSpace(r.PathValue("step_id"))
 	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
@@ -577,14 +693,30 @@ func (s *Server) handleVerifyStep(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 		return
 	}
 
-	step, ok := findStepByID(lp.Steps, stepID)
-	if !ok {
+	stepIdx := -1
+	var step domain.LearningStep
+	for i, st := range lp.Steps {
+		if st.ID == stepID {
+			stepIdx = i
+			step = st
+			break
+		}
+	}
+	if stepIdx < 0 {
 		stdhttp.Error(w, "step not found", stdhttp.StatusNotFound)
+		return
+	}
+	if !s.ensureStepUnlocked(w, r, lp, step, stepIdx, true) {
 		return
 	}
 
 	answer := r.FormValue("answer")
-	result, _, err := s.runner.TestSkill(r.Context(), lp.ProfileID, step, answer)
+	var profile domain.SkillProfile
+	if p, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
+		profile = p
+	}
+	siloUser := s.resolveSiloOwner(r, profile, lp.ProfileID)
+	result, _, err := s.runner.TestSkillForLanguage(r.Context(), siloUser, profile.TargetLanguage, step, answer)
 	if err != nil {
 		slog.Error("test skill failed", "path_id", pathID, "step_id", stepID, "err", err)
 		stdhttp.Error(w, "failed to evaluate answer", stdhttp.StatusInternalServerError)
@@ -633,6 +765,9 @@ func (s *Server) handleRecalibratePath(w stdhttp.ResponseWriter, r *stdhttp.Requ
 }
 
 func (s *Server) handleLogFriction(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	if !s.requireAgyLogin(w, r) {
+		return
+	}
 	pathID := strings.TrimSpace(r.PathValue("id"))
 	stepID := strings.TrimSpace(r.PathValue("step_id"))
 	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
@@ -661,17 +796,31 @@ func (s *Server) handleLogFriction(w stdhttp.ResponseWriter, r *stdhttp.Request)
 		return
 	}
 
-	step, ok := findStepByID(lp.Steps, stepID)
-	if !ok {
+	stepIdx := -1
+	var step domain.LearningStep
+	for i, st := range lp.Steps {
+		if st.ID == stepID {
+			stepIdx = i
+			step = st
+			break
+		}
+	}
+	if stepIdx < 0 {
 		stdhttp.Error(w, "step not found", stdhttp.StatusNotFound)
+		return
+	}
+	if !s.ensureStepUnlocked(w, r, lp, step, stepIdx, true) {
 		return
 	}
 
 	targetLang := ""
-	if profile, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
-		targetLang = profile.TargetLanguage
+	var profile domain.SkillProfile
+	if p, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
+		profile = p
+		targetLang = p.TargetLanguage
 	}
-	hint, _, err := s.runner.UnblockFrictionForLanguage(r.Context(), lp.ProfileID, targetLang, step, blocker)
+	siloUser := s.resolveSiloOwner(r, profile, lp.ProfileID)
+	hint, _, err := s.runner.UnblockFrictionForLanguage(r.Context(), siloUser, targetLang, step, blocker)
 	if err != nil {
 		slog.Error("unblock friction failed", "path_id", pathID, "step_id", stepID, "err", err)
 		stdhttp.Error(w, "failed to generate unblock hint", stdhttp.StatusInternalServerError)
@@ -861,4 +1010,26 @@ func findStepByID(steps []domain.LearningStep, stepID string) (domain.LearningSt
 		}
 	}
 	return domain.LearningStep{}, false
+}
+
+func siloOwnerID(profile domain.SkillProfile) string {
+	if uid := strings.TrimSpace(profile.UserID); uid != "" {
+		return uid
+	}
+	return strings.TrimSpace(profile.ID)
+}
+
+func (s *Server) resolveSiloOwner(r *stdhttp.Request, profile domain.SkillProfile, fallbackID string) string {
+	if uid := strings.TrimSpace(profile.UserID); uid != "" {
+		return uid
+	}
+	if r != nil {
+		if u := s.currentUser(r); u != nil && strings.TrimSpace(u.ID) != "" {
+			return strings.TrimSpace(u.ID)
+		}
+	}
+	if fb := strings.TrimSpace(fallbackID); fb != "" {
+		return fb
+	}
+	return strings.TrimSpace(profile.ID)
 }
