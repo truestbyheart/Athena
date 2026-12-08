@@ -871,3 +871,24 @@ func TestLearningTimelineLocksSubsequentChaptersUntilPreviousCompleted(t *testin
 		"Review 20-Min Chapter",
 	)
 }
+
+func TestLoginPageHidesDeveloperSignInWhenDisabled(t *testing.T) {
+	googleOnlyHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.LoginPageWithOptions(true, true, false, "google_subscription", "", "").Render(ctx, w)
+	})
+	assertContainsAll(t, googleOnlyHTML,
+		`id="google-signin-btn"`,
+		"Continue with Google",
+		"Gemini AI access included with Google Sign-In",
+	)
+	for _, forbidden := range []string{
+		`id="demo-signin-form"`,
+		`action="/auth/demo"`,
+		"Local / Demo Developer Sign-In",
+		"Developer Name",
+	} {
+		if strings.Contains(googleOnlyHTML, forbidden) {
+			t.Fatalf("Google-only login page must not contain %q", forbidden)
+		}
+	}
+}

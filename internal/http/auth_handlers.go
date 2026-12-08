@@ -156,12 +156,16 @@ func (s *Server) handleLoginPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	googleEnabled := s.authMgr != nil && s.authMgr.Enabled()
 	geminiScope := s.authMgr != nil && s.authMgr.IncludeGeminiScope
 	w.Header().Set("Cache-Control", "no-store")
-	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LoginPageWithNext(googleEnabled, geminiScope, s.authMode, errMsg, nextPath))
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LoginPageWithOptions(googleEnabled, geminiScope, s.allowDemoLogin, s.authMode, errMsg, nextPath))
 }
 
 func (s *Server) handleGoogleLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	if s.authMgr == nil || !s.authMgr.Enabled() {
-		stdhttp.Redirect(w, r, "/login?error="+url.QueryEscape("Google OAuth is not configured (set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET), or use Local Demo Sign-In below."), stdhttp.StatusSeeOther)
+		msg := "Google OAuth is not configured (set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)."
+		if s.allowDemoLogin {
+			msg = "Google OAuth is not configured (set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET), or use Local Demo Sign-In below."
+		}
+		stdhttp.Redirect(w, r, "/login?error="+url.QueryEscape(msg), stdhttp.StatusSeeOther)
 		return
 	}
 

@@ -204,3 +204,30 @@ func TestStrictSequentialLessonBlocking(t *testing.T) {
 		t.Fatalf("expected 200 OK for Chapter 2 after passing Chapter 1, got %d", ch2Rec.Code)
 	}
 }
+
+func TestDisableDeveloperLoginHidesFormAndBlocksDemoAuth(t *testing.T) {
+	env := newTestEnv(t, "nonexistent-agy-bin")
+	env.server.SetAllowDemoLogin(false)
+
+	loginReq := httptest.NewRequest(stdhttp.MethodGet, "/login", nil)
+	loginRec := httptest.NewRecorder()
+	env.server.ServeHTTP(loginRec, loginReq)
+	if loginRec.Code != stdhttp.StatusOK {
+		t.Fatalf("GET /login: expected 200, got %d", loginRec.Code)
+	}
+	body := loginRec.Body.String()
+	if !strings.Contains(body, `id="google-signin-btn"`) {
+		t.Fatalf("GET /login: expected Google Sign-In button to remain visible")
+	}
+	if strings.Contains(body, `id="demo-signin-form"`) || strings.Contains(body, `action="/auth/demo"`) {
+		t.Fatalf("GET /login: expected developer login form to be removed from view when disabled")
+	}
+
+	demoReq := httptest.NewRequest(stdhttp.MethodPost, "/auth/demo", strings.NewReader("name=Dev&email=dev@athena.local"))
+	demoReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	demoRec := httptest.NewRecorder()
+	env.server.ServeHTTP(demoRec, demoReq)
+	if demoRec.Code != stdhttp.StatusForbidden {
+		t.Fatalf("POST /auth/demo when disabled: expected 403 Forbidden, got %d", demoRec.Code)
+	}
+}

@@ -61,7 +61,9 @@ func Load() (Config, error) {
 		LogFormat:                strings.ToLower(envOr("LOG_FORMAT", "text")),
 	}
 
-	if rawDemo := strings.TrimSpace(os.Getenv("ALLOW_DEMO_LOGIN")); rawDemo != "" {
+	if isTruthyEnv(os.Getenv("DISABLE_DEVELOPER_LOGIN")) {
+		cfg.AllowDemoLogin = false
+	} else if rawDemo := strings.TrimSpace(os.Getenv("ALLOW_DEMO_LOGIN")); rawDemo != "" {
 		cfg.AllowDemoLogin = strings.EqualFold(rawDemo, "true") || rawDemo == "1"
 	} else {
 		// Default demo login ON only when Google OAuth is not configured.
@@ -144,4 +146,13 @@ func envOr(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func isTruthyEnv(raw string) bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "1", "true", "yes", "on":
+		return true
+	default:
+		return false
+	}
 }

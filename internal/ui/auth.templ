@@ -14,10 +14,14 @@ func formatAuthModeLabel(authMode string) string {
 }
 
 templ LoginPage(googleEnabled bool, geminiScopeEnabled bool, authMode string, errMsg string) {
-	@LoginPageWithNext(googleEnabled, geminiScopeEnabled, authMode, errMsg, "")
+	@LoginPageWithOptions(googleEnabled, geminiScopeEnabled, true, authMode, errMsg, "")
 }
 
 templ LoginPageWithNext(googleEnabled bool, geminiScopeEnabled bool, authMode string, errMsg string, nextPath string) {
+	@LoginPageWithOptions(googleEnabled, geminiScopeEnabled, true, authMode, errMsg, nextPath)
+}
+
+templ LoginPageWithOptions(googleEnabled bool, geminiScopeEnabled bool, allowDemoLogin bool, authMode string, errMsg string, nextPath string) {
 	@StitchDocument("Sign In — Athena", "bg-background text-on-background font-body-md antialiased min-h-screen flex flex-col") {
 		<!-- Top Clean White Navbar -->
 		<header class="sticky top-0 z-40 w-full h-16 bg-surface-container-lowest border-b border-outline-variant">
@@ -96,64 +100,70 @@ templ LoginPageWithNext(googleEnabled bool, geminiScopeEnabled bool, authMode st
 								<span>Continue with Google</span>
 							</a>
 							<p class="text-center font-body-sm text-body-sm text-on-surface-variant">
-								Google OAuth is not configured locally. Use Local / Demo Developer Sign-In below.
+								if allowDemoLogin {
+									Google OAuth is not configured locally. Use Local / Demo Developer Sign-In below.
+								} else {
+									Google OAuth is not configured locally (set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET).
+								}
 							</p>
 						</div>
 					}
 				</div>
-				<!-- Hairline Divider -->
-				<div class="relative my-7">
-					<div aria-hidden="true" class="absolute inset-0 flex items-center">
-						<div class="w-full border-t border-outline-variant"></div>
+				if allowDemoLogin {
+					<!-- Hairline Divider -->
+					<div class="relative my-7">
+						<div aria-hidden="true" class="absolute inset-0 flex items-center">
+							<div class="w-full border-t border-outline-variant"></div>
+						</div>
+						<div class="relative flex justify-center">
+							<span class="bg-surface-container-lowest px-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
+								Local / Demo Developer Sign-In
+							</span>
+						</div>
 					</div>
-					<div class="relative flex justify-center">
-						<span class="bg-surface-container-lowest px-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
-							Local / Demo Developer Sign-In
-						</span>
-					</div>
-				</div>
-				<!-- Developer Sign-In Form -->
-				<form method="POST" action="/auth/demo" hx-boost="false" class="space-y-4" id="demo-signin-form">
-					if nextPath != "" {
-						<input type="hidden" name="next" value={ nextPath }/>
-					}
-					<div>
-						<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="developer-name">
-							Developer Name
-						</label>
-						<input
-							class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 focus:outline-none transition-colors"
-							id="developer-name"
-							name="name"
-							placeholder="Ada Lovelace"
-							required
-							type="text"
-							value="Ada Lovelace"
-						/>
-					</div>
-					<div>
-						<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="developer-email">
-							Developer Email
-						</label>
-						<input
-							class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 focus:outline-none transition-colors"
-							id="developer-email"
-							name="email"
-							placeholder="ada@athena.dev"
-							required
-							type="email"
-							value="ada@athena.dev"
-						/>
-					</div>
-					<button
-						class="w-full mt-2 py-2.5 px-4 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-semibold shadow-sm transition-all duration-150 active:scale-98 flex items-center justify-center gap-2"
-						id="submit-btn"
-						type="submit"
-					>
-						<span>Sign In to Assessment Portal</span>
-						<span class="material-symbols-outlined text-lg" data-icon="arrow_forward" aria-hidden="true">arrow_forward</span>
-					</button>
-				</form>
+					<!-- Developer Sign-In Form -->
+					<form method="POST" action="/auth/demo" hx-boost="false" class="space-y-4" id="demo-signin-form">
+						if nextPath != "" {
+							<input type="hidden" name="next" value={ nextPath }/>
+						}
+						<div>
+							<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="developer-name">
+								Developer Name
+							</label>
+							<input
+								class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 focus:outline-none transition-colors"
+								id="developer-name"
+								name="name"
+								placeholder="Ada Lovelace"
+								required
+								type="text"
+								value="Ada Lovelace"
+							/>
+						</div>
+						<div>
+							<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="developer-email">
+								Developer Email
+							</label>
+							<input
+								class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 focus:outline-none transition-colors"
+								id="developer-email"
+								name="email"
+								placeholder="ada@athena.dev"
+								required
+								type="email"
+								value="ada@athena.dev"
+							/>
+						</div>
+						<button
+							class="w-full mt-2 py-2.5 px-4 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-semibold shadow-sm transition-all duration-150 active:scale-98 flex items-center justify-center gap-2"
+							id="submit-btn"
+							type="submit"
+						>
+							<span>Sign In to Assessment Portal</span>
+							<span class="material-symbols-outlined text-lg" data-icon="arrow_forward" aria-hidden="true">arrow_forward</span>
+						</button>
+					</form>
+				}
 			</div>
 		</main>
 	}
