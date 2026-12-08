@@ -2069,7 +2069,28 @@ templ examResultBody(user *domain.User, exam domain.DiagnosticExam, result domai
 			</div>
 			<!-- Right: Top-Right Create Learning Path Primary CTA + User Pill -->
 			<div class="flex items-center gap-3 shrink-0">
-				if exam.Status == domain.ExamStatusIncomplete || exam.Status == domain.ExamStatusFailed {
+				if exam.EffectiveKind() == domain.ExamKindFinal {
+					if exam.Status == domain.ExamStatusGraded && result.OverallScore >= domain.FinalExamPassThresholdPct && exam.PathID != "" {
+						<a
+							href={ templ.SafeURL(fmt.Sprintf("/paths/%s/certificate", exam.PathID)) }
+							id="view-certificate-btn"
+							class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary hover:opacity-90 text-on-secondary text-xs sm:text-sm font-semibold transition-all active:scale-95 shadow-sm"
+						>
+							<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">workspace_premium</span>
+							<span>View Mastery Certificate</span>
+						</a>
+					} else {
+						<form method="POST" action={ templ.SafeURL(fmt.Sprintf("/api/exams/%s/retake", exam.ID)) }>
+							<button
+								type="submit"
+								class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-error hover:opacity-90 text-on-error text-xs sm:text-sm font-semibold transition-opacity shadow-sm"
+							>
+								<span class="material-symbols-outlined text-[18px]" aria-hidden="true">replay</span>
+								<span>Retake Final Exam (&ge;{ strconv.Itoa(domain.FinalExamPassThresholdPct) }% Needed)</span>
+							</button>
+						</form>
+					}
+				} else if exam.Status == domain.ExamStatusIncomplete || exam.Status == domain.ExamStatusFailed {
 					<form method="POST" action={ templ.SafeURL(fmt.Sprintf("/api/exams/%s/retake", exam.ID)) }>
 						<button
 							type="submit"

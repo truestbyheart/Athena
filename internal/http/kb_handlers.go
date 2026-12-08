@@ -140,6 +140,12 @@ func (s *Server) handleKBSync(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		}
 	}
 
+	if !req.NoAgy {
+		if !s.requireAgyLogin(w, r) {
+			return
+		}
+	}
+
 	if strings.TrimSpace(req.Language) == "" {
 		req.Language = "go"
 	}

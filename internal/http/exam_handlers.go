@@ -277,6 +277,9 @@ func (s *Server) parseOnboardingProfile(w stdhttp.ResponseWriter, r *stdhttp.Req
 }
 
 func (s *Server) handleGenerateExam(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	if !s.requireAgyLogin(w, r) {
+		return
+	}
 	jsonResp := wantsJSON(r)
 	user := s.currentUser(r)
 	profile, err := s.parseOnboardingProfile(w, r, user)
@@ -717,6 +720,9 @@ func parseExamSubmissionAnswers(w stdhttp.ResponseWriter, r *stdhttp.Request, ex
 }
 
 func (s *Server) handleSubmitExam(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	if !s.requireAgyLogin(w, r) {
+		return
+	}
 	jsonResp := wantsJSON(r)
 	examID := strings.TrimSpace(r.PathValue("id"))
 	exam, err := s.repo.GetExam(r.Context(), examID)
@@ -897,6 +903,14 @@ func (s *Server) executeExamGrading(
 		return domain.ExamResult{}, "", answeredQ, totalQ, usedFallback, err
 	}
 
+	if exam.EffectiveKind() == domain.ExamKindFinal && finalStatus == domain.ExamStatusGraded && result.OverallScore >= domain.FinalExamPassThresholdPct {
+		mintCtx, mintCancel := context.WithTimeout(context.Background(), persistTimeout)
+		if _, certErr := s.mintCertificateForFinalExam(mintCtx, profile, exam, result); certErr != nil {
+			slog.Warn("mint_certificate_failed", "exam_id", exam.ID, "path_id", exam.PathID, "err", certErr)
+		}
+		mintCancel()
+	}
+
 	slog.Info("diagnostic_exam_graded",
 		"job_id", jobID,
 		"exam_id", exam.ID,
@@ -930,6 +944,17 @@ func (s *Server) handleRetakeExam(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 	}
 	if !s.requireProfileOwner(w, r, oldExam.ProfileID) {
 		return
+	}
+	if oldExam.Status == domain.ExamStatusGenerating || oldExam.Status == domain.ExamStatusError || len(oldExam.Questions) == 0 {
+		stdhttp.Error(w, "exam cannot be retaken until it has been generated", stdhttp.StatusConflict)
+		return
+	}
+	if oldExam.EffectiveKind() == domain.ExamKindFinal && strings.TrimSpace(oldExam.PathID) != "" {
+		lp, lpErr := s.repo.GetPath(r.Context(), oldExam.PathID)
+		if lpErr != nil || !lp.IsAllStepsCompleted() {
+			stdhttp.Error(w, "complete all chapters before retaking the Final Certification Exam", stdhttp.StatusForbidden)
+			return
+		}
 	}
 
 	now := time.Now().UTC()
@@ -1041,6 +1066,9 @@ func (s *Server) handleExamResultsPage(w stdhttp.ResponseWriter, r *stdhttp.Requ
 }
 
 func (s *Server) handleGeneratePlanFromExam(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	if !s.requireAgyLogin(w, r) {
+		return
+	}
 	examID := strings.TrimSpace(r.PathValue("id"))
 	exam, err := s.repo.GetExam(r.Context(), examID)
 	if err != nil {
@@ -1131,6 +1159,9 @@ func isHTMXRequest(r *stdhttp.Request) bool {
 // handleRerunExam resets an errored or pending exam to ExamStatusGenerating and
 // re-runs AI exam generation asynchronously with the active model/mode settings.
 func (s *Server) handleRerunExam(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	if !s.requireAgyLogin(w, r) {
+		return
+	}
 	examID := strings.TrimSpace(r.PathValue("id"))
 	exam, err := s.repo.GetExam(r.Context(), examID)
 	if err != nil {
@@ -1171,9 +1202,24 @@ func (s *Server) handleRerunExam(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	}
 
 	jobID := newID("job")
-	s.registerExamJob(jobID, profile.UserID, profile.ID, exam.ID)
-	s.wg.Add(1)
-	go s.runExamGenerationJob(jobID, exam.ID, profile)
+	if exam.EffectiveKind() == domain.ExamKindFinal && strings.TrimSpace(exam.PathID) != "" {
+		lp, lpErr := s.repo.GetPath(r.Context(), exam.PathID)
+		if lpErr != nil || !lp.IsAllStepsCompleted() {
+			s.releaseJobSlot()
+			stdhttp.Error(w, "complete all chapters before rerunning the Final Certification Exam", stdhttp.StatusForbidden)
+			return
+		}
+		meta := s.registerExamJob(jobID, profile.UserID, profile.ID, exam.ID)
+		s.jobsMu.Lock()
+		meta.pathID = lp.ID
+		s.jobsMu.Unlock()
+		s.wg.Add(1)
+		go s.runFinalExamGenerationJob(jobID, exam.ID, profile, lp)
+	} else {
+		s.registerExamJob(jobID, profile.UserID, profile.ID, exam.ID)
+		s.wg.Add(1)
+		go s.runExamGenerationJob(jobID, exam.ID, profile)
+	}
 
 	if isHTMXRequest(r) {
 		w.Header().Set("HX-Redirect", "/")

@@ -79,3 +79,38 @@ func TestLoadOverridesAndValidation(t *testing.T) {
 		t.Fatal("Load() expected error for invalid AGY_AUTH_MODE, got nil")
 	}
 }
+
+func TestDisableDeveloperLoginEnv(t *testing.T) {
+	t.Setenv("GOOGLE_CLIENT_ID", "")
+	t.Setenv("GOOGLE_CLIENT_SECRET", "")
+	t.Setenv("ALLOW_DEMO_LOGIN", "")
+	t.Setenv("DISABLE_DEVELOPER_LOGIN", "")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() default: %v", err)
+	}
+	if !cfg.AllowDemoLogin {
+		t.Fatalf("expected AllowDemoLogin=true by default when Google OAuth is unset")
+	}
+
+	// Setting DISABLE_DEVELOPER_LOGIN=true removes developer login even if ALLOW_DEMO_LOGIN=true.
+	t.Setenv("ALLOW_DEMO_LOGIN", "true")
+	t.Setenv("DISABLE_DEVELOPER_LOGIN", "true")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("Load() with DISABLE_DEVELOPER_LOGIN=true: %v", err)
+	}
+	if cfg.AllowDemoLogin {
+		t.Fatalf("expected AllowDemoLogin=false when DISABLE_DEVELOPER_LOGIN=true")
+	}
+
+	t.Setenv("DISABLE_DEVELOPER_LOGIN", "1")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("Load() with DISABLE_DEVELOPER_LOGIN=1: %v", err)
+	}
+	if cfg.AllowDemoLogin {
+		t.Fatalf("expected AllowDemoLogin=false when DISABLE_DEVELOPER_LOGIN=1")
+	}
+}

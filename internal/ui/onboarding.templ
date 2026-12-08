@@ -667,7 +667,11 @@ templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existi
 					</form>
 				</section>
 				<!-- Live SSE Generation Area -->
-				<div id="generation-area" class="space-y-4"></div>
+				<div id="generation-area" class="space-y-4">
+					if AgyAuthBlocked(ctx) {
+						@AgyAuthRequiredBanner("Sign in to Antigravity CLI before generating a diagnostic exam or learning path.")
+					}
+				</div>
 			</div>
 		</main>
 		<script>

@@ -185,6 +185,52 @@ type ChapterTestResult struct {
 	Items       []ChapterQuestionResult `json:"items"`
 }
 
+// IsStepIndexUnlocked reports whether the lesson at idx in lp.Steps is unlocked.
+// Strict sequential gating applies: step 0 is always unlocked, and step idx > 0
+// is unlocked only when every preceding step (0..idx-1) has Status == StepCompleted.
+// When locked, the second return value is the earliest incomplete blocking step.
+func (lp LearningPath) IsStepIndexUnlocked(idx int) (bool, *LearningStep) {
+	if idx < 0 || idx >= len(lp.Steps) {
+		return false, nil
+	}
+	for i := 0; i < idx; i++ {
+		if lp.Steps[i].Status != StepCompleted {
+			blocker := lp.Steps[i]
+			return false, &blocker
+		}
+	}
+	return true, nil
+}
+
+// IsStepUnlocked reports whether the lesson with stepID is unlocked in lp.
+// If stepID is not found or a prior lesson is incomplete, it returns false and
+// (when locked) the earliest incomplete blocking step.
+func (lp LearningPath) IsStepUnlocked(stepID string) (bool, *LearningStep) {
+	for idx, s := range lp.Steps {
+		if s.ID == stepID {
+			return lp.IsStepIndexUnlocked(idx)
+		}
+	}
+	return false, nil
+}
+
+// FirstIncompleteStepIndex returns the index of the earliest step whose status
+// is not StepCompleted, or -1 if every step in the path is completed.
+func (lp LearningPath) FirstIncompleteStepIndex() int {
+	for i, s := range lp.Steps {
+		if s.Status != StepCompleted {
+			return i
+		}
+	}
+	return -1
+}
+
+// IsAllStepsCompleted reports whether the learning path has at least one step
+// and every step has Status == StepCompleted.
+func (lp LearningPath) IsAllStepsCompleted() bool {
+	return len(lp.Steps) > 0 && lp.FirstIncompleteStepIndex() == -1
+}
+
 // EffectiveStudyMins returns the study budget in minutes (defaults to 20 minutes).
 func (s LearningStep) EffectiveStudyMins() int {
 	if s.DurationMins <= 0 {

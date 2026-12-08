@@ -75,6 +75,7 @@ type TargetLanguageTrack struct {
 	CompletedSteps   int        `json:"completed_steps"`
 	TotalSteps       int        `json:"total_steps"`
 	TotalMins        int        `json:"total_mins"`
+	CertificateCode  string     `json:"certificate_code,omitempty"`
 	UpdatedAt        time.Time  `json:"updated_at,omitempty"`
 }
 
@@ -178,6 +179,8 @@ func (q ExamQuestion) Validate() error {
 type DiagnosticExam struct {
 	SchemaVersion  string         `json:"schema_version,omitempty"`
 	ID             string         `json:"id"`
+	Kind           ExamKind       `json:"kind,omitempty"`
+	PathID         string         `json:"path_id,omitempty"`
 	ProfileID      string         `json:"profile_id,omitempty"`
 	UserID         string         `json:"user_id,omitempty"`
 	TargetLanguage string         `json:"target_language"`
@@ -188,6 +191,14 @@ type DiagnosticExam struct {
 	Status         ExamStatus     `json:"status,omitempty"`
 	CreatedAt      time.Time      `json:"created_at,omitempty"`
 	UpdatedAt      time.Time      `json:"updated_at,omitempty"`
+}
+
+// EffectiveKind returns ExamKindFinal when explicitly set to final, otherwise ExamKindDiagnostic.
+func (e DiagnosticExam) EffectiveKind() ExamKind {
+	if e.Kind == ExamKindFinal {
+		return ExamKindFinal
+	}
+	return ExamKindDiagnostic
 }
 
 // Validate checks DiagnosticExam fields and every question.

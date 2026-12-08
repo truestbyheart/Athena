@@ -1,286 +1,449 @@
 package ui
 
 import (
+	"strconv"
+
 	"athena/internal/agent"
 	"athena/internal/domain"
 )
 
 templ AgyAuthPage(user *domain.User, status agent.AgyAuthStatus, authMode, activeModel, activeEffort, activeMode string) {
+	@AgyAuthPageWithOnboarding(user, status, authMode, activeModel, activeEffort, activeMode, false)
+}
+
+templ AgyAuthPageWithOnboarding(user *domain.User, status agent.AgyAuthStatus, authMode, activeModel, activeEffort, activeMode string, onboarding bool) {
 	@StitchDocument("Connect Antigravity CLI — Athena", "bg-background text-on-background min-h-screen antialiased flex flex-col") {
 		@StitchTopNav(user, "agy-auth")
 		<main class="flex-1 w-full max-w-3xl mx-auto px-6 py-10 space-y-6">
-			<div>
-				<p class="font-label-sm text-xs font-semibold uppercase tracking-wider text-primary">
-					AI Runtime Configuration
-				</p>
-				<h1 class="mt-1 font-headline-lg text-2xl font-bold tracking-tight text-on-surface">
-					Connect Antigravity CLI &amp; Model Settings
-				</h1>
-				<p class="mt-1 text-sm text-on-surface-variant">
-					Authenticate the container&rsquo;s <code class="font-mono text-xs bg-surface-container-low px-1.5 py-0.5 rounded">agy</code> CLI with your Google subscription and choose your active Gemini/Claude model and execution mode.
-				</p>
-			</div>
-			<div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 flex items-center justify-between gap-3 text-xs">
-				<span class="text-on-surface-variant">Active Auth Mode</span>
-				<span class="font-mono font-semibold text-primary bg-primary-fixed/60 px-2.5 py-1 rounded-md">
-					{ authMode }
-				</span>
-			</div>
-			<div id="agy-settings-card-wrapper">
-				@AgySettingsCard(activeModel, activeEffort, activeMode, false)
-			</div>
-			<div id="agy-auth-card-wrapper">
-				@AgyAuthCard(status)
+			if onboarding {
+				<div class="rounded-2xl border border-primary-fixed-dim bg-primary-fixed/35 p-5 flex items-start gap-3.5">
+					<span class="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shrink-0 shadow-sm">
+						<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">rocket_launch</span>
+					</span>
+					<div class="space-y-1">
+						<p class="font-label-sm text-[11px] font-semibold uppercase tracking-wider text-primary">
+							First-Time Setup &middot; 2 Quick Steps
+						</p>
+						<h1 class="font-headline-lg text-xl font-bold tracking-tight text-on-surface">
+							Welcome to Athena! Connect Antigravity &amp; Choose Your Model
+						</h1>
+						<p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+							if status.State == agent.AgyAuthAuthenticated {
+								Antigravity is already connected. Choose your preferred AI model below and continue to Athena.
+							} else {
+								Step 1: Sign in to Antigravity below. Once connected, Step 2 unlocks so you can choose the AI model you want to use for exams and learning paths.
+							}
+						</p>
+					</div>
+				</div>
+			} else {
+				<div>
+					<p class="font-label-sm text-xs font-semibold uppercase tracking-wider text-primary">
+						AI Runtime Configuration
+					</p>
+					<h1 class="mt-1 font-headline-lg text-2xl font-bold tracking-tight text-on-surface">
+						Antigravity CLI &amp; Model Settings
+					</h1>
+					<p class="mt-1 text-sm text-on-surface-variant">
+						Manage the container&rsquo;s <code class="font-mono text-xs bg-surface-container-low px-1.5 py-0.5 rounded">agy</code> CLI connection and configure your active Gemini/Claude model and execution mode in one place.
+					</p>
+				</div>
+			}
+			<!-- Unified Single Card: Antigravity Subscription Sign-In + Model, Mode & Reasoning Preset -->
+			<div id="agy-unified-card-wrapper">
+				@AgyUnifiedCard(status, authMode, activeModel, activeEffort, activeMode, false, onboarding)
 			</div>
 		</main>
 	}
 }
 
-templ AgySettingsCard(activeModel, activeEffort, activeMode string, saved bool) {
-	<section class="rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm p-6 sm:p-8 space-y-5">
-		<div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-outline-variant/60">
-			<div class="flex items-center gap-3">
-				<span class="w-10 h-10 rounded-xl bg-primary-fixed text-primary flex items-center justify-center shrink-0">
-					<span class="material-symbols-outlined text-[22px]" aria-hidden="true">tune</span>
-				</span>
-				<div>
-					<h2 class="text-base font-bold text-on-surface">Model, Mode &amp; Reasoning Preset</h2>
-					<p class="text-xs text-on-surface-variant">Applies immediately to all new exam, grading, and learning-path runs</p>
-				</div>
-			</div>
-			if saved {
-				<span class="inline-flex items-center gap-1.5 rounded-full border border-secondary/30 bg-secondary-container/60 px-3 py-1 text-xs font-semibold text-on-secondary-container">
-					<span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
-					Saved
-				</span>
-			}
-		</div>
-		<form
-			hx-post="/api/agy-auth/settings"
-			hx-target="#agy-settings-card-wrapper"
-			hx-swap="innerHTML"
-			hx-indicator="#agy-settings-spinner"
-			hx-disabled-elt="#agy-settings-save-btn"
-			class="space-y-4"
-		>
-			<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-				<div>
-					<label for="agy-model-select" class="block text-xs font-semibold text-on-surface mb-1.5">AI Model</label>
-					<select
-						id="agy-model-select"
-						name="model"
-						class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
-					>
-						<option value="gemini-4-neon-medium" selected?={ activeModel == "gemini-4-neon-medium" }>Gemini 4 Neon (Medium)</option>
-						<option value="gemini-4-neon-low" selected?={ activeModel == "gemini-4-neon-low" }>Gemini 4 Neon (Low)</option>
-						<option value="gemini-4-neon-high" selected?={ activeModel == "gemini-4-neon-high" }>Gemini 4 Neon (High)</option>
-						<option value="gemini-4-carbon-medium" selected?={ activeModel == "gemini-4-carbon-medium" }>Gemini 4 Carbon (Medium)</option>
-						<option value="gemini-4-hydrogen-medium" selected?={ activeModel == "gemini-4-hydrogen-medium" }>Gemini 4 Hydrogen (Medium)</option>
-						<option value="claude-sonnet-5-5-medium" selected?={ activeModel == "claude-sonnet-5-5-medium" }>Claude Sonnet 5.5 (Medium)</option>
-						<option value="claude-opus-5-5-medium" selected?={ activeModel == "claude-opus-5-5-medium" }>Claude Opus 5.5 (Medium)</option>
-						if activeModel != "" && !isPresetAgyModel(activeModel) {
-							<option value={ activeModel } selected>{ activeModel } (Custom)</option>
-						}
-					</select>
-				</div>
-				<div>
-					<label for="agy-mode-select" class="block text-xs font-semibold text-on-surface mb-1.5">Execution Mode</label>
-					<select
-						id="agy-mode-select"
-						name="mode"
-						class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
-					>
-						<option value="accept-edits" selected?={ activeMode == "accept-edits" }>accept-edits (Recommended)</option>
-						<option value="auto" selected?={ activeMode == "auto" }>auto</option>
-						<option value="plan" selected?={ activeMode == "plan" }>plan</option>
-					</select>
-				</div>
-				<div>
-					<label for="agy-effort-select" class="block text-xs font-semibold text-on-surface mb-1.5">Effort Override</label>
-					<select
-						id="agy-effort-select"
-						name="effort"
-						class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
-					>
-						<option value="" selected?={ activeEffort == "" }>Model Default (Auto)</option>
-						<option value="low" selected?={ activeEffort == "low" }>Low</option>
-						<option value="medium" selected?={ activeEffort == "medium" }>Medium</option>
-						<option value="high" selected?={ activeEffort == "high" }>High</option>
-					</select>
-				</div>
-			</div>
-			<div class="flex items-center justify-between gap-3 pt-1">
-				<p class="text-[11px] text-on-surface-variant">
-					Suffixed models (like <code class="font-mono">-medium</code>) automatically embed their reasoning effort so <code class="font-mono">--effort</code> is omitted.
-				</p>
-				<button
-					type="submit"
-					id="agy-settings-save-btn"
-					class="shrink-0 inline-flex items-center gap-2 rounded-lg bg-primary-container hover:bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-sm transition-colors disabled:opacity-50"
-				>
-					<span id="agy-settings-spinner" class="htmx-indicator material-symbols-outlined text-[16px] animate-spin" aria-hidden="true">progress_activity</span>
-					<span>Save Settings</span>
-				</button>
-			</div>
-		</form>
-	</section>
-}
-
-templ AgyAuthCard(status agent.AgyAuthStatus) {
+templ AgyUnifiedCard(status agent.AgyAuthStatus, authMode, activeModel, activeEffort, activeMode string, saved, onboarding bool) {
+	{{ connected := status.State == agent.AgyAuthAuthenticated }}
+	{{ modelLocked := !connected && (onboarding || AgyAuthBlocked(ctx)) }}
+	{{ statusURL := "/api/agy-auth/status" }}
+	{{ checkURL := "/api/agy-auth/check" }}
+	{{ startURL := "/api/agy-auth/start" }}
+	{{ codeURL := "/api/agy-auth/code" }}
+	{{ if onboarding { statusURL += "?onboarding=1"; checkURL += "?onboarding=1"; startURL += "?onboarding=1"; codeURL += "?onboarding=1" } }}
 	<section
-		id="agy-auth-card"
+		id="agy-unified-card"
+		data-agy-connected={ strconv.FormatBool(connected) }
 		if status.State == agent.AgyAuthStarting || status.State == agent.AgyAuthVerifying {
-			hx-get="/api/agy-auth/status"
+			hx-get={ statusURL }
 			hx-trigger="every 2s"
-			hx-target="#agy-auth-card-wrapper"
+			hx-target="#agy-unified-card-wrapper"
 			hx-swap="innerHTML"
 		}
-		class="rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm p-6 sm:p-8 space-y-6"
+		class="rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm overflow-hidden"
 	>
-		<!-- Status Header -->
-		<div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-outline-variant/60">
-			<div class="flex items-center gap-3">
-				<span class="w-10 h-10 rounded-xl bg-primary-fixed text-primary flex items-center justify-center shrink-0">
-					<span class="material-symbols-outlined text-[22px]" aria-hidden="true">smart_toy</span>
-				</span>
-				<div>
-					<h2 class="text-base font-bold text-on-surface">Antigravity Subscription Sign-In</h2>
-					<p class="text-xs text-on-surface-variant">One-time OAuth handshake for headless Docker execution</p>
+		<!-- Part 1: Antigravity Subscription Sign-In & Live Connection Status -->
+		<div class="p-6 sm:p-8 space-y-5">
+			<div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-outline-variant/60">
+				<div class="flex items-center gap-3">
+					if connected {
+						<span class="w-10 h-10 rounded-xl bg-secondary-container/70 text-secondary flex items-center justify-center shrink-0">
+							<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">verified_user</span>
+						</span>
+					} else {
+						<span class="w-10 h-10 rounded-xl bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+							<span class="material-symbols-outlined text-[22px]" aria-hidden="true">smart_toy</span>
+						</span>
+					}
+					<div>
+						<div class="flex flex-wrap items-center gap-2">
+							if onboarding {
+								<span class="font-mono text-[10px] font-semibold uppercase tracking-wider rounded bg-primary-fixed px-2 py-0.5 text-primary">
+									Step 1
+								</span>
+							}
+							<h2 class="text-base font-bold text-on-surface">Antigravity Subscription Sign-In</h2>
+							if authMode != "" {
+								<span class="font-mono text-[10px] font-semibold text-primary bg-primary-fixed/60 px-2 py-0.5 rounded">
+									{ authMode }
+								</span>
+							}
+						</div>
+						<p class="text-xs text-on-surface-variant">One-time OAuth handshake for headless Docker execution</p>
+					</div>
+				</div>
+				<div class="flex items-center gap-2">
+					if connected {
+						<span class="inline-flex items-center gap-1.5 rounded-full border border-secondary/30 bg-secondary-container/60 px-3 py-1 text-xs font-semibold text-on-secondary-container">
+							<span class="w-2 h-2 rounded-full bg-secondary"></span>
+							Connected
+						</span>
+					} else if status.State == agent.AgyAuthAwaitingCode {
+						<span class="inline-flex items-center gap-1.5 rounded-full border border-primary-fixed-dim bg-primary-fixed/70 px-3 py-1 text-xs font-semibold text-primary">
+							<span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
+							Awaiting Code
+						</span>
+					} else if status.State == agent.AgyAuthStarting || status.State == agent.AgyAuthVerifying {
+						<span class="inline-flex items-center gap-1.5 rounded-full border border-tertiary-fixed-dim bg-tertiary-fixed/70 px-3 py-1 text-xs font-semibold text-on-tertiary-fixed">
+							<span class="material-symbols-outlined text-[14px] animate-spin" aria-hidden="true">progress_activity</span>
+							if status.State == agent.AgyAuthVerifying {
+								Verifying...
+							} else {
+								Starting...
+							}
+						</span>
+					} else if status.State == agent.AgyAuthError {
+						<span class="inline-flex items-center gap-1.5 rounded-full border border-error/30 bg-error-container px-3 py-1 text-xs font-semibold text-on-error-container">
+							<span class="w-2 h-2 rounded-full bg-error"></span>
+							Needs Retry
+						</span>
+					} else {
+						<span class="inline-flex items-center gap-1.5 rounded-full border border-error/30 bg-error-container/60 px-3 py-1 text-xs font-semibold text-on-error-container">
+							<span class="w-2 h-2 rounded-full bg-error animate-pulse"></span>
+							Not Connected
+						</span>
+					}
+					if status.State != agent.AgyAuthStarting && status.State != agent.AgyAuthVerifying && status.State != agent.AgyAuthAwaitingCode {
+						<button
+							type="button"
+							id="agy-check-status-btn"
+							hx-post={ checkURL }
+							hx-target="#agy-unified-card-wrapper"
+							hx-swap="innerHTML"
+							hx-indicator="#agy-check-spinner"
+							hx-disabled-elt="this"
+							title="Re-check Antigravity CLI login status"
+							class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low px-2.5 py-1 text-[11px] font-medium text-on-surface-variant hover:text-on-surface transition-colors disabled:opacity-50"
+						>
+							<span id="agy-check-spinner" class="htmx-indicator material-symbols-outlined text-[14px] animate-spin" aria-hidden="true">progress_activity</span>
+							<span class="material-symbols-outlined text-[14px]" aria-hidden="true">refresh</span>
+							<span>Check Status</span>
+						</button>
+					}
 				</div>
 			</div>
-			if status.State == agent.AgyAuthAuthenticated {
-				<span class="inline-flex items-center gap-1.5 rounded-full border border-secondary/30 bg-secondary-container/60 px-3 py-1 text-xs font-semibold text-on-secondary-container">
-					<span class="w-2 h-2 rounded-full bg-secondary"></span>
-					Connected
-				</span>
-			} else if status.State == agent.AgyAuthAwaitingCode {
-				<span class="inline-flex items-center gap-1.5 rounded-full border border-primary-fixed-dim bg-primary-fixed/70 px-3 py-1 text-xs font-semibold text-primary">
-					<span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
-					Awaiting Code
-				</span>
-			} else if status.State == agent.AgyAuthStarting || status.State == agent.AgyAuthVerifying {
-				<span class="inline-flex items-center gap-1.5 rounded-full border border-tertiary-fixed-dim bg-tertiary-fixed/70 px-3 py-1 text-xs font-semibold text-on-tertiary-fixed">
-					<span class="material-symbols-outlined text-[14px] animate-spin" aria-hidden="true">progress_activity</span>
-					if status.State == agent.AgyAuthVerifying {
-						Verifying...
-					} else {
-						Starting...
+			<!-- Status Message -->
+			if connected {
+				<div class="rounded-xl border border-secondary/30 bg-secondary-container/35 px-4 py-3 text-xs text-on-secondary-container flex flex-wrap items-center justify-between gap-3">
+					<div class="flex items-center gap-2.5">
+						<span class="material-symbols-outlined text-[18px] text-secondary shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">verified</span>
+						<div>
+							<p class="font-semibold">
+								if status.Message != "" {
+									{ status.Message }
+								} else {
+									Antigravity CLI is authenticated and ready.
+								}
+							</p>
+							<p class="text-[11px] opacity-90 mt-0.5">
+								Already signed in &mdash; all AI-powered exams, grading, learning paths, and mentor tools are unlocked.
+								if !status.UpdatedAt.IsZero() {
+									<span class="font-mono ml-1">(Verified { status.UpdatedAt.UTC().Format("15:04:05 UTC") })</span>
+								}
+							</p>
+						</div>
+					</div>
+					if !onboarding {
+						<a
+							href="/"
+							class="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-secondary hover:opacity-90 px-3.5 py-1.5 text-xs font-semibold text-on-secondary shadow-xs transition-opacity"
+						>
+							<span>Return to Dashboard</span>
+							<span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+						</a>
 					}
-				</span>
-			} else if status.State == agent.AgyAuthError {
-				<span class="inline-flex items-center gap-1.5 rounded-full border border-error/30 bg-error-container px-3 py-1 text-xs font-semibold text-on-error-container">
-					<span class="w-2 h-2 rounded-full bg-error"></span>
-					Needs Retry
-				</span>
+				</div>
+			} else if status.State == agent.AgyAuthError && status.Message != "" {
+				<div class="rounded-xl border border-error/30 bg-error-container/50 px-4 py-3 text-xs text-on-error-container flex items-start gap-2.5">
+					<span class="material-symbols-outlined text-[18px] text-error shrink-0 mt-0.5" aria-hidden="true">error</span>
+					<div>
+						<p class="font-semibold">{ status.Message }</p>
+						<p class="text-[11px] mt-0.5">AI-powered activities remain paused until Antigravity sign-in is active.</p>
+					</div>
+				</div>
+			} else if status.State == agent.AgyAuthAwaitingCode && status.Message != "" {
+				<p class="text-xs sm:text-sm text-on-surface-variant">{ status.Message }</p>
+			} else if status.State == agent.AgyAuthStarting || status.State == agent.AgyAuthVerifying {
+				<p class="text-xs sm:text-sm text-on-surface-variant">{ status.Message }</p>
 			} else {
-				<span class="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-xs font-medium text-on-surface-variant">
-					Not Checked
-				</span>
+				<div class="rounded-xl border border-tertiary-fixed-dim bg-tertiary-fixed/40 px-4 py-3 text-xs text-on-tertiary-fixed flex items-start gap-2.5">
+					<span class="material-symbols-outlined text-[18px] text-tertiary shrink-0 mt-0.5" aria-hidden="true">lock</span>
+					<div>
+						<p class="font-semibold">Antigravity sign-in is required to run AI activities.</p>
+						<p class="text-[11px] opacity-90 mt-0.5">
+							Exam generation, AI grading, learning path creation, and mentor tools are paused until you connect below.
+						</p>
+					</div>
+				</div>
+			}
+			<!-- State-Specific Sign-In Controls (omitted when already Connected to prevent unnecessary re-login) -->
+			if status.State == agent.AgyAuthAwaitingCode && status.AuthURL != "" {
+				<div class="space-y-4">
+					<div class="rounded-xl border border-primary-fixed-dim bg-surface-container-low/70 p-4 space-y-3">
+						<p class="text-xs font-semibold uppercase tracking-wider text-primary">Step 1a &mdash; Approve Google Access</p>
+						<a
+							href={ templ.SafeURL(status.AuthURL) }
+							target="_blank"
+							rel="noopener noreferrer"
+							class="inline-flex items-center gap-2 rounded-lg bg-primary-container hover:bg-primary px-4 py-2.5 text-xs font-semibold text-on-primary shadow-sm transition-colors"
+						>
+							<span>Open Google Sign-In</span>
+							<span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+						</a>
+						<p class="text-[11px] text-on-surface-variant">
+							After approving in the new tab, Google will display an authorization code. Copy and paste it below.
+						</p>
+					</div>
+					<form
+						hx-post={ codeURL }
+						hx-target="#agy-unified-card-wrapper"
+						hx-swap="innerHTML"
+						hx-indicator="#agy-code-spinner"
+						hx-disabled-elt="#agy-code-submit-btn"
+						class="space-y-2.5"
+					>
+						if onboarding {
+							<input type="hidden" name="onboarding" value="1"/>
+						}
+						<label for="agy-auth-code-input" class="block text-xs font-semibold uppercase tracking-wider text-on-surface">
+							Step 1b &mdash; Paste Authorization Code
+						</label>
+						<div class="flex flex-col sm:flex-row gap-2.5">
+							<input
+								id="agy-auth-code-input"
+								name="code"
+								type="text"
+								required
+								autocomplete="off"
+								placeholder="Paste the authorization code here..."
+								class="flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-mono text-xs text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+							/>
+							<button
+								type="submit"
+								id="agy-code-submit-btn"
+								class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-container hover:bg-primary px-5 py-2.5 text-xs font-semibold text-on-primary shadow-sm transition-colors disabled:opacity-50"
+							>
+								<span id="agy-code-spinner" class="htmx-indicator material-symbols-outlined text-[16px] animate-spin" aria-hidden="true">progress_activity</span>
+								<span>Complete Sign-In</span>
+							</button>
+						</div>
+					</form>
+				</div>
+			} else if !connected && status.State != agent.AgyAuthStarting && status.State != agent.AgyAuthVerifying {
+				<div class="flex flex-wrap items-center gap-3">
+					<button
+						type="button"
+						id="agy-start-auth-btn"
+						hx-post={ startURL }
+						hx-target="#agy-unified-card-wrapper"
+						hx-swap="innerHTML"
+						hx-indicator="#agy-start-spinner"
+						hx-disabled-elt="this"
+						class="inline-flex items-center gap-2 rounded-lg bg-primary-container hover:bg-primary px-5 py-2.5 text-xs font-semibold text-on-primary shadow-sm transition-colors disabled:opacity-50"
+					>
+						<span id="agy-start-spinner" class="htmx-indicator material-symbols-outlined text-[16px] animate-spin" aria-hidden="true">progress_activity</span>
+						<span>Start Antigravity Sign-In</span>
+					</button>
+				</div>
 			}
 		</div>
-		<!-- Status Message -->
-		if status.Message != "" {
-			if status.State == agent.AgyAuthError {
-				<div class="rounded-lg border border-error/30 bg-error-container/50 px-4 py-3 text-xs text-on-error-container">
-					{ status.Message }
+		<!-- Divider between Connection Status and Model Preset inside the same unified card -->
+		<div class="border-t border-outline-variant/60"></div>
+		<!-- Part 2: Model, Mode & Reasoning Preset -->
+		<div
+			data-model-step-locked={ strconv.FormatBool(modelLocked) }
+			class={ "p-6 sm:p-8 space-y-5 transition-opacity",
+				templ.KV("bg-surface-container-low/40 opacity-80", modelLocked) }
+		>
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<div class="flex items-center gap-3">
+					<span class={ "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
+						templ.KV("bg-surface-container-high text-outline", modelLocked),
+						templ.KV("bg-primary-fixed text-primary", !modelLocked) }>
+						if modelLocked {
+							<span class="material-symbols-outlined text-[22px]" aria-hidden="true">lock</span>
+						} else {
+							<span class="material-symbols-outlined text-[22px]" aria-hidden="true">tune</span>
+						}
+					</span>
+					<div>
+						<div class="flex items-center gap-2">
+							if onboarding {
+								<span class="font-mono text-[10px] font-semibold uppercase tracking-wider rounded bg-primary-fixed px-2 py-0.5 text-primary">
+									Step 2
+								</span>
+							}
+							<h2 class="text-base font-bold text-on-surface">
+								if onboarding {
+									Choose Your AI Model
+								} else {
+									Model, Mode &amp; Reasoning Preset
+								}
+							</h2>
+						</div>
+						<p class="text-xs text-on-surface-variant">
+							if modelLocked {
+								Sign in to Antigravity above to unlock model selection and AI activities.
+							} else {
+								Applies immediately to all new exam, grading, and learning-path runs
+							}
+						</p>
+					</div>
 				</div>
-			} else if status.State == agent.AgyAuthAuthenticated {
-				<div class="rounded-lg border border-secondary/30 bg-secondary-container/40 px-4 py-3 text-xs text-on-secondary-container flex items-center gap-2">
-					<span class="material-symbols-outlined text-[18px] text-secondary shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">verified</span>
-					<span>{ status.Message }</span>
+				if modelLocked {
+					<span class="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-xs font-semibold text-on-surface-variant">
+						<span class="material-symbols-outlined text-[14px]" aria-hidden="true">lock</span>
+						Locked Until Signed In
+					</span>
+				} else if saved {
+					<span class="inline-flex items-center gap-1.5 rounded-full border border-secondary/30 bg-secondary-container/60 px-3 py-1 text-xs font-semibold text-on-secondary-container">
+						<span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+						Saved
+					</span>
+				}
+			</div>
+			if modelLocked {
+				<div class="rounded-xl border border-dashed border-outline-variant bg-surface-container-lowest/80 px-4 py-4 flex items-center gap-3 text-xs text-on-surface-variant">
+					<span class="material-symbols-outlined text-[18px] text-outline shrink-0" aria-hidden="true">lock</span>
+					<span>Once your Antigravity sign-in is active above, you can configure your preferred Gemini or Claude model, execution mode, and reasoning effort here.</span>
 				</div>
 			} else {
-				<p class="text-sm text-on-surface-variant">{ status.Message }</p>
-			}
-		}
-		<!-- State-Specific Controls -->
-		if status.State == agent.AgyAuthAwaitingCode && status.AuthURL != "" {
-			<div class="space-y-5">
-				<div class="rounded-xl border border-primary-fixed-dim bg-surface-container-low/70 p-4 space-y-3">
-					<p class="text-xs font-semibold uppercase tracking-wider text-primary">Step 1 — Approve Google Access</p>
-					<a
-						href={ templ.SafeURL(status.AuthURL) }
-						target="_blank"
-						rel="noopener noreferrer"
-						class="inline-flex items-center gap-2 rounded-lg bg-primary-container hover:bg-primary px-4 py-2.5 text-xs font-semibold text-on-primary shadow-sm transition-colors"
-					>
-						<span>Open Google Sign-In</span>
-						<span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
-					</a>
-					<p class="text-[11px] text-on-surface-variant">
-						After approving in the new tab, Google will display an authorization code. Copy and paste it below.
-					</p>
-				</div>
 				<form
-					hx-post="/api/agy-auth/code"
-					hx-target="#agy-auth-card-wrapper"
+					hx-post="/api/agy-auth/settings"
+					hx-target="#agy-unified-card-wrapper"
 					hx-swap="innerHTML"
-					hx-indicator="#agy-code-spinner"
-					hx-disabled-elt="#agy-code-submit-btn"
-					class="space-y-3"
+					hx-indicator="#agy-settings-spinner"
+					hx-disabled-elt="#agy-settings-save-btn"
+					class="space-y-4"
 				>
-					<label for="agy-auth-code-input" class="block text-xs font-semibold uppercase tracking-wider text-on-surface">
-						Step 2 — Paste Authorization Code
-					</label>
-					<div class="flex flex-col sm:flex-row gap-2.5">
-						<input
-							id="agy-auth-code-input"
-							name="code"
-							type="text"
-							required
-							autocomplete="off"
-							placeholder="Paste the authorization code here..."
-							class="flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-mono text-xs text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
-						/>
+					if onboarding {
+						<input type="hidden" name="onboarding" value="1"/>
+					}
+					<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+						<div>
+							<label for="agy-model-select" class="block text-xs font-semibold text-on-surface mb-1.5">AI Model</label>
+							<select
+								id="agy-model-select"
+								name="model"
+								class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+							>
+								<option value="gemini-4-neon-medium" selected?={ activeModel == "gemini-4-neon-medium" }>Gemini 4 Neon (Medium)</option>
+								<option value="gemini-4-neon-low" selected?={ activeModel == "gemini-4-neon-low" }>Gemini 4 Neon (Low)</option>
+								<option value="gemini-4-neon-high" selected?={ activeModel == "gemini-4-neon-high" }>Gemini 4 Neon (High)</option>
+								<option value="gemini-4-carbon-medium" selected?={ activeModel == "gemini-4-carbon-medium" }>Gemini 4 Carbon (Medium)</option>
+								<option value="gemini-4-hydrogen-medium" selected?={ activeModel == "gemini-4-hydrogen-medium" }>Gemini 4 Hydrogen (Medium)</option>
+								<option value="claude-sonnet-5-5-medium" selected?={ activeModel == "claude-sonnet-5-5-medium" }>Claude Sonnet 5.5 (Medium)</option>
+								<option value="claude-opus-5-5-medium" selected?={ activeModel == "claude-opus-5-5-medium" }>Claude Opus 5.5 (Medium)</option>
+								if activeModel != "" && !isPresetAgyModel(activeModel) {
+									<option value={ activeModel } selected>{ activeModel } (Custom)</option>
+								}
+							</select>
+						</div>
+						<div>
+							<label for="agy-mode-select" class="block text-xs font-semibold text-on-surface mb-1.5">Execution Mode</label>
+							<select
+								id="agy-mode-select"
+								name="mode"
+								class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+							>
+								<option value="accept-edits" selected?={ activeMode == "accept-edits" }>accept-edits (Recommended)</option>
+								<option value="auto" selected?={ activeMode == "auto" }>auto</option>
+								<option value="plan" selected?={ activeMode == "plan" }>plan</option>
+							</select>
+						</div>
+						<div>
+							<label for="agy-effort-select" class="block text-xs font-semibold text-on-surface mb-1.5">Effort Override</label>
+							<select
+								id="agy-effort-select"
+								name="effort"
+								class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+							>
+								<option value="" selected?={ activeEffort == "" }>Model Default (Auto)</option>
+								<option value="low" selected?={ activeEffort == "low" }>Low</option>
+								<option value="medium" selected?={ activeEffort == "medium" }>Medium</option>
+								<option value="high" selected?={ activeEffort == "high" }>High</option>
+							</select>
+						</div>
+					</div>
+					<div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+						<p class="text-[11px] text-on-surface-variant">
+							Suffixed models (like <code class="font-mono">-medium</code>) automatically embed their reasoning effort so <code class="font-mono">--effort</code> is omitted.
+						</p>
 						<button
 							type="submit"
-							id="agy-code-submit-btn"
-							class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-container hover:bg-primary px-5 py-2.5 text-xs font-semibold text-on-primary shadow-sm transition-colors disabled:opacity-50"
+							id="agy-settings-save-btn"
+							class="shrink-0 inline-flex items-center gap-2 rounded-lg bg-primary-container hover:bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-sm transition-colors disabled:opacity-50"
 						>
-							<span id="agy-code-spinner" class="htmx-indicator material-symbols-outlined text-[16px] animate-spin" aria-hidden="true">progress_activity</span>
-							<span>Complete Sign-In</span>
+							<span id="agy-settings-spinner" class="htmx-indicator material-symbols-outlined text-[16px] animate-spin" aria-hidden="true">progress_activity</span>
+							if onboarding {
+								<span>Save Model &amp; Continue to Athena</span>
+								<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+							} else {
+								<span>Save Settings</span>
+							}
 						</button>
 					</div>
 				</form>
-			</div>
-		} else if status.State == agent.AgyAuthAuthenticated {
-			<div class="flex flex-wrap items-center gap-3">
-				<a
-					href="/"
-					class="inline-flex items-center gap-2 rounded-lg bg-primary-container hover:bg-primary px-5 py-2.5 text-xs font-semibold text-on-primary shadow-sm transition-colors"
-				>
-					<span>Return to Dashboard</span>
-					<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
-				</a>
-				<button
-					type="button"
-					hx-post="/api/agy-auth/start"
-					hx-target="#agy-auth-card-wrapper"
-					hx-swap="innerHTML"
-					hx-indicator="#agy-recheck-spinner"
-					hx-disabled-elt="this"
-					class="inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low px-4 py-2.5 text-xs font-medium text-on-surface transition-colors disabled:opacity-50"
-				>
-					<span id="agy-recheck-spinner" class="htmx-indicator material-symbols-outlined text-[16px] animate-spin" aria-hidden="true">progress_activity</span>
-					<span>Re-verify Connection</span>
-				</button>
-			</div>
-		} else {
-			<div class="flex flex-wrap items-center gap-3">
-				<button
-					type="button"
-					id="agy-start-auth-btn"
-					hx-post="/api/agy-auth/start"
-					hx-target="#agy-auth-card-wrapper"
-					hx-swap="innerHTML"
-					hx-indicator="#agy-start-spinner"
-					hx-disabled-elt="this"
-					class="inline-flex items-center gap-2 rounded-lg bg-primary-container hover:bg-primary px-5 py-2.5 text-xs font-semibold text-on-primary shadow-sm transition-colors disabled:opacity-50"
-				>
-					<span id="agy-start-spinner" class="htmx-indicator material-symbols-outlined text-[16px] animate-spin" aria-hidden="true">progress_activity</span>
-					<span>Start Antigravity Sign-In</span>
-				</button>
-			</div>
-		}
+			}
+		</div>
 	</section>
+}
+
+// AgyAuthRequiredBanner is returned by gated AI endpoints when Antigravity CLI
+// sign-in is not yet active in the database.
+templ AgyAuthRequiredBanner(message string) {
+	<div
+		role="alert"
+		data-agy-auth-required="true"
+		class="rounded-xl border border-error/30 bg-error-container/60 px-4 py-3.5 text-xs text-on-error-container flex flex-wrap items-center justify-between gap-3"
+	>
+		<div class="flex items-start gap-2.5">
+			<span class="material-symbols-outlined text-[18px] text-error shrink-0 mt-0.5" aria-hidden="true">lock</span>
+			<div>
+				<p class="font-semibold">{ message }</p>
+				<p class="text-[11px] opacity-90 mt-0.5">Complete the one-time Antigravity sign-in to unlock all AI-powered features.</p>
+			</div>
+		</div>
+		<a
+			href="/settings/agy-auth"
+			class="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-3.5 py-1.5 text-xs font-semibold text-on-primary shadow-xs transition-colors"
+		>
+			<span>Connect Antigravity</span>
+			<span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+		</a>
+	</div>
 }

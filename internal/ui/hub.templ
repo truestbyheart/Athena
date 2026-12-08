@@ -154,6 +154,14 @@ templ DashboardHubPage(user *domain.User, tracks []domain.TargetLanguageTrack) {
 										<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
 										Processing Failed
 									</span>
+								} else if track.CertificateCode != "" {
+									<a
+										href={ templ.SafeURL("/certificates/" + track.CertificateCode) }
+										class="shrink-0 inline-flex items-center gap-1 rounded-full border border-secondary/35 bg-secondary-container/60 hover:bg-secondary-container px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container transition-colors"
+									>
+										<span class="material-symbols-outlined text-[13px] text-secondary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">workspace_premium</span>
+										<span>Certified</span>
+									</a>
 								} else if track.PathID != "" {
 									<span class="shrink-0 inline-flex items-center gap-1 rounded-full border border-secondary/30 bg-secondary-container/50 px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container">
 										<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>

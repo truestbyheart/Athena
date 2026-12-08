@@ -275,6 +275,23 @@ CREATE TABLE IF NOT EXISTS app_settings (
 	value TEXT NOT NULL,
 	updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS certificates (
+	id TEXT PRIMARY KEY,
+	credential_code TEXT NOT NULL UNIQUE,
+	user_id TEXT NOT NULL DEFAULT '',
+	profile_id TEXT NOT NULL DEFAULT '',
+	path_id TEXT NOT NULL UNIQUE,
+	final_exam_id TEXT NOT NULL DEFAULT '',
+	payload_json TEXT NOT NULL,
+	issued_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_certificates_user
+	ON certificates(user_id, issued_at);
+
+CREATE INDEX IF NOT EXISTS idx_certificates_code
+	ON certificates(credential_code);
 `
 
 var profileColumnMigrations = []string{
@@ -293,6 +310,8 @@ var diagnosticExamColumnMigrations = []string{
 	"schema_version TEXT NOT NULL DEFAULT '2.0'",
 	"duration_mins INTEGER NOT NULL DEFAULT 60",
 	"total_points INTEGER NOT NULL DEFAULT 0",
+	"exam_kind TEXT NOT NULL DEFAULT 'diagnostic'",
+	"path_id TEXT NOT NULL DEFAULT ''",
 }
 
 // Open opens a pure-Go SQLite database at dsn, configures WAL mode and foreign

@@ -428,3 +428,133 @@ ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.upd
 	}
 	return nil
 }
+
+const (
+	appSettingAgyAuthConnected = "agy_auth_connected"
+	appSettingAgyAuthMessage   = "agy_auth_message"
+	appSettingAgyAuthCheckedAt = "agy_auth_checked_at"
+)
+
+// AgyAuthRecord represents the persisted Antigravity CLI login status stored in SQLite.
+type AgyAuthRecord struct {
+	Connected bool
+	Message   string
+	CheckedAt time.Time
+}
+
+// GetAgyAuthState loads the persisted Antigravity CLI login status from app_settings
+// in a single query to avoid torn reads across keys.
+// Returns (zero, false, nil) when no status has been recorded yet.
+func (r *Repo) GetAgyAuthState(ctx context.Context) (AgyAuthRecord, bool, error) {
+	const q = `
+SELECT key, value
+FROM app_settings
+WHERE key IN (?, ?, ?);
+`
+	rows, err := r.db.QueryContext(ctx, q, appSettingAgyAuthConnected, appSettingAgyAuthMessage, appSettingAgyAuthCheckedAt)
+	if err != nil {
+		return AgyAuthRecord{}, false, fmt.Errorf("query agy auth state: %w", err)
+	}
+	defer func() {
+		_ = rows.Close()
+	}()
+
+	var (
+		rec   AgyAuthRecord
+		found bool
+	)
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			return AgyAuthRecord{}, false, fmt.Errorf("scan agy auth state: %w", err)
+		}
+		switch k {
+		case appSettingAgyAuthConnected:
+			found = true
+			rec.Connected = v == "1" || strings.EqualFold(v, "true")
+		case appSettingAgyAuthMessage:
+			rec.Message = v
+		case appSettingAgyAuthCheckedAt:
+			if v != "" {
+				if ts, parseErr := parseTime(v); parseErr == nil {
+					rec.CheckedAt = ts
+				}
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return AgyAuthRecord{}, false, fmt.Errorf("iterate agy auth state: %w", err)
+	}
+	if !found {
+		return AgyAuthRecord{}, false, nil
+	}
+	return rec, true, nil
+}
+
+// SaveAgyAuthState atomically persists the Antigravity CLI login status in app_settings.
+func (r *Repo) SaveAgyAuthState(ctx context.Context, rec AgyAuthRecord) (retErr error) {
+	checkedAt := rec.CheckedAt.UTC()
+	if checkedAt.IsZero() {
+		checkedAt = time.Now().UTC()
+	}
+	nowStr := formatTime(time.Now().UTC())
+	connectedStr := "0"
+	if rec.Connected {
+		connectedStr = "1"
+	}
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin tx save agy auth state: %w", err)
+	}
+	defer rollbackTx(tx, &retErr)
+
+	const q = `
+INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
+ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at;
+`
+	entries := [][2]string{
+		{appSettingAgyAuthConnected, connectedStr},
+		{appSettingAgyAuthMessage, strings.TrimSpace(rec.Message)},
+		{appSettingAgyAuthCheckedAt, formatTime(checkedAt)},
+	}
+	for _, kv := range entries {
+		if _, err := tx.ExecContext(ctx, q, kv[0], kv[1], nowStr); err != nil {
+			return fmt.Errorf("save agy auth setting %q: %w", kv[0], err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit save agy auth state: %w", err)
+	}
+	return nil
+}
+
+// SaveAgyRuntimeSettings atomically persists agy_model, agy_effort, and agy_mode
+// inside a single SQLite transaction.
+func (r *Repo) SaveAgyRuntimeSettings(ctx context.Context, model, effort, mode string) (retErr error) {
+	nowStr := formatTime(time.Now().UTC())
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin tx save agy runtime settings: %w", err)
+	}
+	defer rollbackTx(tx, &retErr)
+
+	const q = `
+INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
+ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at;
+`
+	entries := [][2]string{
+		{"agy_model", strings.TrimSpace(model)},
+		{"agy_effort", strings.TrimSpace(effort)},
+		{"agy_mode", strings.TrimSpace(mode)},
+	}
+	for _, kv := range entries {
+		if _, err := tx.ExecContext(ctx, q, kv[0], kv[1], nowStr); err != nil {
+			return fmt.Errorf("save agy runtime setting %q: %w", kv[0], err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit save agy runtime settings: %w", err)
+	}
+	return nil
+}

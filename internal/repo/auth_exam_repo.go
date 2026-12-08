@@ -436,11 +436,13 @@ func (r *Repo) SaveExam(ctx context.Context, exam domain.DiagnosticExam) error {
 
 	const q = `
 INSERT INTO diagnostic_exams (
-	id, schema_version, profile_id, user_id, target_language,
+	id, schema_version, exam_kind, path_id, profile_id, user_id, target_language,
 	duration_mins, total_points, summary, questions_json, status, created_at, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET
 	schema_version  = excluded.schema_version,
+	exam_kind       = excluded.exam_kind,
+	path_id         = excluded.path_id,
 	profile_id      = excluded.profile_id,
 	user_id         = excluded.user_id,
 	target_language = excluded.target_language,
@@ -455,6 +457,8 @@ ON CONFLICT(id) DO UPDATE SET
 		ctx, q,
 		exam.ID,
 		schemaVersion,
+		string(exam.EffectiveKind()),
+		strings.TrimSpace(exam.PathID),
 		exam.ProfileID,
 		exam.UserID,
 		exam.TargetLanguage,
@@ -474,13 +478,14 @@ ON CONFLICT(id) DO UPDATE SET
 // GetExam loads a DiagnosticExam by ID.
 func (r *Repo) GetExam(ctx context.Context, examID string) (domain.DiagnosticExam, error) {
 	const q = `
-SELECT id, schema_version, profile_id, user_id, target_language,
+SELECT id, schema_version, exam_kind, path_id, profile_id, user_id, target_language,
        duration_mins, total_points, summary, questions_json, status, created_at, updated_at
 FROM diagnostic_exams
 WHERE id = ?;
 `
 	var (
 		exam          domain.DiagnosticExam
+		examKindRaw   string
 		questionsJSON string
 		statusRaw     string
 		createdAtRaw  string
@@ -489,6 +494,8 @@ WHERE id = ?;
 	if err := r.db.QueryRowContext(ctx, q, examID).Scan(
 		&exam.ID,
 		&exam.SchemaVersion,
+		&examKindRaw,
+		&exam.PathID,
 		&exam.ProfileID,
 		&exam.UserID,
 		&exam.TargetLanguage,
@@ -509,6 +516,7 @@ WHERE id = ?;
 	if err := json.Unmarshal([]byte(questionsJSON), &exam.Questions); err != nil {
 		return domain.DiagnosticExam{}, fmt.Errorf("unmarshal questions for exam %s: %w", examID, err)
 	}
+	exam.Kind = domain.ExamKind(strings.TrimSpace(examKindRaw))
 	exam.Status = domain.ExamStatus(statusRaw)
 
 	var err error
@@ -802,7 +810,7 @@ SELECT e.id, e.profile_id, e.target_language, e.status, e.duration_mins, e.updat
        COALESCE(er.overall_score, -1)
 FROM diagnostic_exams e
 LEFT JOIN exam_results er ON er.exam_id = e.id
-WHERE e.user_id = ?
+WHERE e.user_id = ? AND (e.exam_kind = '' OR e.exam_kind = 'diagnostic')
 ORDER BY e.updated_at DESC, e.id ASC;
 `
 	examRows, err := r.db.QueryContext(ctx, examQ, userID)
@@ -900,6 +908,9 @@ ORDER BY e.updated_at DESC, e.id ASC;
 			}
 			if lp.UpdatedAt.After(tr.UpdatedAt) {
 				tr.UpdatedAt = lp.UpdatedAt
+			}
+			if cert, cErr := r.GetCertificateByPath(ctx, lp.ID); cErr == nil {
+				tr.CertificateCode = cert.CredentialCode
 			}
 		}
 		tracks = append(tracks, tr)
