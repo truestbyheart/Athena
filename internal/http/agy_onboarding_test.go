@@ -364,3 +364,87 @@ func TestAPIKeyModeDoesNotBlockAIActivities(t *testing.T) {
 		t.Fatalf("POST /api/agy-auth/settings in api_key mode: expected 200, got %d (body=%s)", saveRec.Code, saveRec.Body.String())
 	}
 }
+
+func TestDefaultFallbackSavesLabeledActionableRoadmapOnAgyFailure(t *testing.T) {
+	tmp := t.TempDir()
+	failingBin := filepath.Join(tmp, "failing-agy.sh")
+	if err := os.WriteFile(failingBin, []byte("#!/bin/sh\necho 'simulated agy failure' >&2\nexit 1\n"), 0o755); err != nil {
+		t.Fatalf("write failing agy: %v", err)
+	}
+
+	env := newTestEnv(t, failingBin)
+	// Default server configuration has DisableFallback == false (resilient UX).
+	if env.runner.DisableFallback {
+		t.Fatalf("expected default runner.DisableFallback == false")
+	}
+
+	form := url.Values{
+		"current_stack":   {"Python", "Docker"},
+		"experience":      {"Senior Engineer (5+ yrs)"},
+		"target_language": {"Go"},
+		"target_goal":     {"Production Go HTTP service"},
+	}
+	genReq := httptest.NewRequest(stdhttp.MethodPost, "/api/paths/generate", strings.NewReader(form.Encode()))
+	genReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	genRec := httptest.NewRecorder()
+	env.doAuth(genRec, genReq)
+	if genRec.Code != stdhttp.StatusOK {
+		t.Fatalf("POST /api/paths/generate: expected 200, got %d (body=%s)", genRec.Code, genRec.Body.String())
+	}
+
+	// Extract job/path ID from SSE panel markup.
+	body := genRec.Body.String()
+	const prefix = "/api/jobs/"
+	startIdx := strings.Index(body, prefix)
+	if startIdx < 0 {
+		t.Fatalf("expected SSE stream URL in response body, got: %s", body)
+	}
+	rest := body[startIdx+len(prefix):]
+	endIdx := strings.Index(rest, "/stream")
+	if endIdx <= 0 {
+		t.Fatalf("could not parse job ID from SSE URL: %s", rest)
+	}
+	jobID := rest[:endIdx]
+
+	// Consume SSE stream until completion.
+	streamReq := httptest.NewRequest(stdhttp.MethodGet, "/api/jobs/"+jobID+"/stream", nil)
+	streamRec := httptest.NewRecorder()
+	env.doAuth(streamRec, streamReq)
+	if streamRec.Code != stdhttp.StatusOK {
+		t.Fatalf("GET /api/jobs/%s/stream: expected 200, got %d", jobID, streamRec.Code)
+	}
+	if !strings.Contains(streamRec.Body.String(), "event: done") {
+		t.Fatalf("expected SSE stream to emit event: done, got: %s", streamRec.Body.String())
+	}
+
+	// Dashboard must load the persisted fallback roadmap with a clear fallback notice banner.
+	dashReq := httptest.NewRequest(stdhttp.MethodGet, "/dashboard/"+jobID, nil)
+	dashRec := httptest.NewRecorder()
+	env.doAuth(dashRec, dashReq)
+	if dashRec.Code != stdhttp.StatusOK {
+		t.Fatalf("GET /dashboard/%s: expected 200, got %d", jobID, dashRec.Code)
+	}
+	dashHTML := dashRec.Body.String()
+	if !strings.Contains(dashHTML, "Generated with deterministic fallback because the agy runtime was unavailable.") {
+		t.Fatalf("expected fallback notice banner on dashboard")
+	}
+	if !strings.Contains(dashHTML, "Mark Complete") {
+		t.Fatalf("expected actionable roadmap controls on fallback dashboard")
+	}
+
+	// Confirm the roadmap is persisted in SQLite and Step 1 can be completed to unlock Step 2.
+	lp, err := env.repo.GetPath(context.Background(), jobID)
+	if err != nil {
+		t.Fatalf("expected fallback path persisted in SQLite: %v", err)
+	}
+	if len(lp.Steps) < 2 {
+		t.Fatalf("expected at least 2 fallback steps, got %d", len(lp.Steps))
+	}
+	statusReq := httptest.NewRequest(stdhttp.MethodPost, "/api/paths/"+lp.ID+"/steps/"+lp.Steps[0].ID+"/status", strings.NewReader("status=completed"))
+	statusReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	statusRec := httptest.NewRecorder()
+	env.doAuth(statusRec, statusReq)
+	if statusRec.Code != stdhttp.StatusOK {
+		t.Fatalf("completing step 1 on fallback path: expected 200, got %d (body=%s)", statusRec.Code, statusRec.Body.String())
+	}
+}
