@@ -31,16 +31,40 @@ func questionTypeShortLabel(qt domain.QuestionType) string {
 	}
 }
 
+func questionTypeFullLabel(qt domain.QuestionType) string {
+	switch qt {
+	case domain.QuestionTypeMultipleChoice:
+		return "Multiple Choice"
+	case domain.QuestionTypeCoding:
+		return "Coding Challenge"
+	case domain.QuestionTypeAudio:
+		return "Spoken Audio Response"
+	default:
+		return string(qt)
+	}
+}
+
+func questionTypeIcon(qt domain.QuestionType) string {
+	switch qt {
+	case domain.QuestionTypeCoding:
+		return "code"
+	case domain.QuestionTypeAudio:
+		return "mic"
+	default:
+		return "check_circle"
+	}
+}
+
 func questionTypeBadgeClass(qt domain.QuestionType) string {
 	switch qt {
 	case domain.QuestionTypeMultipleChoice:
-		return "border-sky-500/40 bg-sky-500/15 text-sky-300"
+		return "border-outline-variant bg-surface-container-low text-on-surface-variant"
 	case domain.QuestionTypeCoding:
-		return "border-indigo-500/40 bg-indigo-500/15 text-indigo-300"
+		return "border-primary-fixed bg-primary-fixed text-on-primary-fixed-variant"
 	case domain.QuestionTypeAudio:
-		return "border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-300"
+		return "border-primary-fixed bg-primary-fixed text-on-primary-fixed-variant"
 	default:
-		return "border-slate-700 bg-slate-800 text-slate-300"
+		return "border-outline-variant bg-surface-container-low text-on-surface-variant"
 	}
 }
 
@@ -96,6 +120,53 @@ func effectiveEditorLanguage(q domain.ExamQuestion, targetLang string) string {
 	return "code"
 }
 
+func editorFileName(q domain.ExamQuestion, targetLang string) string {
+	lang := strings.ToLower(effectiveEditorLanguage(q, targetLang))
+	switch lang {
+	case "go", "golang":
+		return "solution.go"
+	case "python", "py":
+		return "solution.py"
+	case "typescript", "ts":
+		return "solution.ts"
+	case "javascript", "js":
+		return "solution.js"
+	case "rust", "rs":
+		return "solution.rs"
+	case "java":
+		return "Solution.java"
+	case "c++", "cpp":
+		return "solution.cpp"
+	case "c#", "csharp", "cs":
+		return "Solution.cs"
+	case "ruby", "rb":
+		return "solution.rb"
+	case "kotlin", "kt":
+		return "Solution.kt"
+	case "swift":
+		return "solution.swift"
+	case "sql":
+		return "solution.sql"
+	default:
+		return "solution." + lang
+	}
+}
+
+func starterLineNumbers(starter string) string {
+	lines := strings.Count(starter, "\n") + 1
+	if lines < 18 {
+		lines = 18
+	}
+	var b strings.Builder
+	for i := 1; i <= lines; i++ {
+		if i > 1 {
+			b.WriteByte('\n')
+		}
+		b.WriteString(strconv.Itoa(i))
+	}
+	return b.String()
+}
+
 func effectiveMaxAudioSecs(q domain.ExamQuestion) int {
 	if q.RenderHints != nil && q.RenderHints.MaxAudioSecs > 0 {
 		return q.RenderHints.MaxAudioSecs
@@ -141,26 +212,13 @@ func examCategoryLabel(cat domain.ExamCategory) string {
 func examCategoryBadgeClass(cat domain.ExamCategory) string {
 	switch cat {
 	case domain.ExamCategoryGeneral:
-		return "border-sky-500/40 bg-sky-500/15 text-sky-300"
+		return "border-outline-variant bg-surface-container-low text-on-surface-variant"
 	case domain.ExamCategoryCoding:
-		return "border-indigo-500/40 bg-indigo-500/15 text-indigo-300"
+		return "border-primary-fixed bg-primary-fixed/60 text-on-primary-fixed-variant"
 	case domain.ExamCategoryAlgorithmic:
-		return "border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-300"
+		return "border-tertiary-fixed-dim bg-tertiary-fixed/60 text-on-tertiary-fixed-variant"
 	default:
-		return "border-slate-700 bg-slate-800 text-slate-300"
-	}
-}
-
-func examDifficultyBadgeClass(difficulty string) string {
-	switch strings.ToLower(strings.TrimSpace(difficulty)) {
-	case "foundational":
-		return "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-	case "intermediate":
-		return "border-amber-500/30 bg-amber-500/10 text-amber-300"
-	case "advanced":
-		return "border-rose-500/30 bg-rose-500/10 text-rose-300"
-	default:
-		return "border-slate-700 bg-slate-800 text-slate-300"
+		return "border-outline-variant bg-surface-container-low text-on-surface-variant"
 	}
 }
 
@@ -180,35 +238,35 @@ func masteryLabel(level domain.MasteryLevel) string {
 func masteryBadgeClass(level domain.MasteryLevel) string {
 	switch level {
 	case domain.MasteryMastered:
-		return "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+		return "border-secondary/30 bg-secondary-container/40 text-on-secondary-container"
 	case domain.MasteryPartial:
-		return "border-amber-500/40 bg-amber-500/15 text-amber-300"
+		return "border-primary-fixed bg-primary-fixed/70 text-on-primary-fixed-variant"
 	case domain.MasteryMissing:
-		return "border-rose-500/40 bg-rose-500/15 text-rose-300"
+		return "border-error/30 bg-error-container text-on-error-container"
 	default:
-		return "border-slate-700 bg-slate-800 text-slate-300"
+		return "border-outline-variant bg-surface-container-low text-on-surface-variant"
 	}
 }
 
-func scoreAccentClass(score int) string {
+func scoreStrokeColor(score int) string {
 	switch {
 	case score >= 80:
-		return "text-emerald-300 border-emerald-500/40 bg-emerald-500/15"
+		return "#006c49"
 	case score >= 50:
-		return "text-amber-300 border-amber-500/40 bg-amber-500/15"
+		return "#2563eb"
 	default:
-		return "text-rose-300 border-rose-500/40 bg-rose-500/15"
+		return "#ba1a1a"
 	}
 }
 
 func scoreBarClass(score int) string {
 	switch {
 	case score >= 80:
-		return "bg-emerald-500"
+		return "bg-secondary"
 	case score >= 50:
-		return "bg-amber-500"
+		return "bg-primary-container"
 	default:
-		return "bg-rose-500"
+		return "bg-error"
 	}
 }
 
@@ -222,156 +280,323 @@ func clampScore(score int) int {
 	return score
 }
 
+func readinessRingDashOffset(score int) string {
+	// Circle radius = 26, circumference = 2 * pi * 26 ~= 163.36
+	const circ = 163.36
+	pct := float64(clampScore(score)) / 100.0
+	offset := circ * (1.0 - pct)
+	return fmt.Sprintf("%.2f", offset)
+}
+
+func conceptsByMastery(result domain.ExamResult, level domain.MasteryLevel) []domain.ConceptMastery {
+	seenAll := make(map[string]struct{}, len(result.ConceptMastery))
+	var out []domain.ConceptMastery
+	for _, cm := range result.ConceptMastery {
+		key := strings.ToLower(strings.TrimSpace(cm.Concept))
+		if key != "" {
+			seenAll[key] = struct{}{}
+		}
+		if cm.Level == level {
+			out = append(out, cm)
+		}
+	}
+	switch level {
+	case domain.MasteryMastered:
+		for _, c := range result.KnownConcepts {
+			key := strings.ToLower(strings.TrimSpace(c))
+			if key == "" {
+				continue
+			}
+			if _, ok := seenAll[key]; !ok {
+				seenAll[key] = struct{}{}
+				out = append(out, domain.ConceptMastery{
+					Concept: c,
+					Level:   domain.MasteryMastered,
+				})
+			}
+		}
+	case domain.MasteryMissing:
+		for _, c := range result.MissingConcepts {
+			key := strings.ToLower(strings.TrimSpace(c))
+			if key == "" {
+				continue
+			}
+			if _, ok := seenAll[key]; !ok {
+				seenAll[key] = struct{}{}
+				out = append(out, domain.ConceptMastery{
+					Concept: c,
+					Level:   domain.MasteryMissing,
+				})
+			}
+		}
+	}
+	return out
+}
+
+func estimatedSavedTimeLabel(result domain.ExamResult) string {
+	mins := len(conceptsByMastery(result, domain.MasteryMastered)) * 25
+	if mins >= 60 {
+		return fmt.Sprintf("~%.1fh", float64(mins)/60.0)
+	}
+	return fmt.Sprintf("~%d min", mins)
+}
+
+func examUserInitials(name string) string {
+	parts := strings.Fields(strings.TrimSpace(name))
+	if len(parts) == 0 {
+		return "AT"
+	}
+	if len(parts) == 1 {
+		r := []rune(parts[0])
+		if len(r) >= 2 {
+			return strings.ToUpper(string(r[:2]))
+		}
+		return strings.ToUpper(string(r))
+	}
+	first := []rune(parts[0])
+	last := []rune(parts[len(parts)-1])
+	return strings.ToUpper(string(first[0]) + string(last[0]))
+}
+
+func questionCardVisibilityClass(idx int) string {
+	base := "w-full bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm p-6 md:p-8 flex flex-col gap-6"
+	if idx == 0 {
+		return base
+	}
+	return "hidden " + base
+}
+
 templ ExamPage(user *domain.User, profile domain.SkillProfile, exam domain.DiagnosticExam) {
-	@LayoutWithUser(fmt.Sprintf("%s Diagnostic Exam — Athena", exam.TargetLanguage), user) {
+	@StitchDocument(
+		fmt.Sprintf("%s Certification Assessment — Athena", exam.TargetLanguage),
+		"bg-surface text-on-surface font-body-md h-screen overflow-hidden flex flex-col antialiased selection:bg-primary-fixed selection:text-on-primary-fixed",
+	) {
 		@examPageBody(profile, exam, domain.NormalizeExamDuration(exam.DurationMins))
 	}
 }
 
 templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, durationMins int) {
-	<div class="space-y-6">
-		<section
-			id="exam-top-bar"
-			class="sticky top-[61px] z-20 rounded-xl border border-slate-800/90 bg-slate-950/95 px-4 py-3.5 shadow-lg backdrop-blur sm:px-5"
-		>
-			<div class="flex flex-wrap items-center justify-between gap-4">
-				<div class="min-w-0 space-y-0.5">
-					<div class="flex flex-wrap items-center gap-2">
-						<span class="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
-							<span>Proctored Exam</span>
-							<span>&bull;</span>
-							<span>{ exam.TargetLanguage }</span>
-						</span>
-						<span class="font-mono text-[11px] text-slate-400">
-							{ strconv.Itoa(durationMins) } min &bull; { strconv.Itoa(examTotalPoints(exam)) } pts
-						</span>
+	<style>
+		@keyframes athena-wave-pulse {
+			0%, 100% { transform: scaleY(0.45); opacity: 0.65; }
+			50% { transform: scaleY(1); opacity: 1; }
+		}
+		.athena-wave-active .athena-wave-bar {
+			animation: athena-wave-pulse 0.85s ease-in-out infinite;
+		}
+		.pane-scroll::-webkit-scrollbar {
+			width: 6px;
+			height: 6px;
+		}
+		.pane-scroll::-webkit-scrollbar-track {
+			background: transparent;
+		}
+		.pane-scroll::-webkit-scrollbar-thumb {
+			background: #c3c6d7;
+			border-radius: 9999px;
+		}
+		.dark-pane-scroll::-webkit-scrollbar-thumb {
+			background: #434655;
+			border-radius: 9999px;
+		}
+	</style>
+	<!-- Full-bleed Sticky White Exam HUD Top Bar -->
+	<header id="exam-top-bar" class="relative shrink-0 h-16 z-40 w-full bg-surface-container-lowest border-b border-outline-variant shadow-sm">
+		<div class="flex justify-between items-center w-full px-6 h-16 gap-3">
+			<!-- Left: Brand & Assessment Title -->
+			<div class="flex items-center gap-3 min-w-0">
+				<a
+					href="/"
+					title="Return to Athena"
+					class="w-9 h-9 rounded-lg bg-primary-container hover:bg-primary text-on-primary flex items-center justify-center shrink-0 shadow-sm transition-colors"
+				>
+					<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">school</span>
+				</a>
+				<div class="flex flex-col min-w-0">
+					<div class="flex items-center gap-2 min-w-0">
+						<span class="text-base font-bold text-on-surface tracking-tight shrink-0">Athena</span>
+						<span class="text-outline-variant shrink-0" aria-hidden="true">&middot;</span>
+						<h1 class="text-sm font-medium text-on-surface-variant truncate">
+							{ exam.TargetLanguage } Readiness Assessment
+						</h1>
 					</div>
-					<h1 class="truncate text-lg font-semibold tracking-tight text-slate-100 sm:text-xl">
-						{ exam.TargetLanguage } Readiness Assessment
-					</h1>
-				</div>
-				<div class="flex flex-wrap items-center gap-3">
-					<div
-						id="exam-timer-pill"
-						class="flex items-center gap-2 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-3 py-1.5 text-indigo-200 transition-colors"
-					>
-						<span class="text-[11px] font-semibold uppercase tracking-wider opacity-80">Time Left</span>
-						<span
-							id="exam-countdown-timer"
-							data-duration-secs={ strconv.Itoa(durationMins * 60) }
-							class="font-mono text-base font-bold tabular-nums"
-						>
-							{ formatExamDurationMMSS(durationMins) }
-						</span>
-						<button
-							type="button"
-							id="exam-timer-toggle"
-							class="rounded border border-slate-700/80 bg-slate-900/90 px-2 py-0.5 text-[11px] font-medium text-slate-200 hover:border-slate-500 hover:text-white transition-colors"
-						>
-							Pause
-						</button>
-					</div>
-					<div class="rounded-lg border border-slate-800 bg-slate-900/90 px-3 py-1.5 font-mono text-xs text-slate-300">
-						<span id="exam-answered-count" class="font-semibold text-emerald-300">0</span>
-						<span> / { strconv.Itoa(len(exam.Questions)) } answered</span>
-					</div>
-					<button
-						type="submit"
-						form="athena-exam-form"
-						class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors"
-					>
-						<span>Submit Exam</span>
-					</button>
+					<span class="hidden sm:block font-mono text-[11px] text-on-surface-variant tabular-nums">
+						{ strconv.Itoa(durationMins) } min &middot; { strconv.Itoa(examTotalPoints(exam)) } pts
+					</span>
 				</div>
 			</div>
-		</section>
-		<div class="grid gap-6 lg:grid-cols-12 items-start">
+			<!-- Center: Tabular-nums Countdown Clock Pill -->
+			<div
+				id="exam-timer-pill"
+				class="flex items-center gap-2 bg-surface-container-low border border-outline-variant rounded-full px-4 py-1.5 text-on-surface transition-colors shrink-0"
+			>
+				<span class="material-symbols-outlined text-base text-primary" aria-hidden="true">schedule</span>
+				<span
+					id="exam-countdown-timer"
+					data-duration-secs={ strconv.Itoa(durationMins * 60) }
+					class="font-mono text-base font-semibold tabular-nums"
+				>
+					{ formatExamDurationMMSS(durationMins) }
+				</span>
+				<span class="hidden sm:inline text-xs font-medium text-on-surface-variant">Remaining</span>
+				<div class="w-px h-4 bg-outline-variant mx-1" aria-hidden="true"></div>
+				<button
+					type="button"
+					id="exam-timer-toggle"
+					title="Pause or resume exam timer"
+					class="inline-flex items-center gap-1 text-xs font-medium text-on-surface-variant hover:text-primary transition-colors rounded-full px-1 py-0.5 active:scale-95"
+				>
+					<span id="exam-timer-toggle-icon" class="material-symbols-outlined text-lg" aria-hidden="true">pause_circle</span>
+					<span id="exam-timer-toggle-label" class="hidden md:inline">Pause</span>
+				</button>
+			</div>
+			<!-- Right: Live Tracking, Full-Screen Toggle, Progress Pill & Primary Submit Button -->
+			<div class="flex items-center gap-2.5 shrink-0">
+				<div
+					id="exam-tracking-pill"
+					title="Live exam session tracking: time on current question and window focus switches"
+					class="hidden lg:flex items-center gap-2 bg-surface-container-low border border-outline-variant text-on-surface-variant rounded-full px-3 py-1 text-xs font-medium"
+				>
+					<span id="exam-tracking-dot" class="w-2 h-2 rounded-full bg-secondary" aria-hidden="true"></span>
+					<span id="exam-q-timer" class="font-mono font-semibold text-on-surface tabular-nums">Q1 00:00</span>
+					<span class="text-outline-variant" aria-hidden="true">&middot;</span>
+					<span id="exam-focus-status" class="font-mono text-[11px] tabular-nums">Focus OK</span>
+				</div>
+				<button
+					type="button"
+					id="exam-fullscreen-btn"
+					title="Toggle full-screen exam mode"
+					class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low px-3 py-1.5 text-xs font-medium text-on-surface transition-colors"
+				>
+					<span id="exam-fullscreen-icon" class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">fullscreen</span>
+					<span id="exam-fullscreen-label">Full-Screen</span>
+				</button>
+				<div class="hidden sm:flex items-center gap-1.5 bg-secondary-container/25 border border-secondary/30 text-secondary rounded-full px-3 py-1 text-xs font-medium">
+					<span class="w-2 h-2 rounded-full bg-secondary" aria-hidden="true"></span>
+					<span id="exam-answered-count" class="font-mono font-semibold tabular-nums">0</span>
+					<span class="font-mono tabular-nums">/ { strconv.Itoa(len(exam.Questions)) } Answered</span>
+				</div>
+				<button
+					type="button"
+					id="exam-open-submit-btn"
+					data-open-submit-modal="true"
+					class="bg-primary-container hover:bg-primary text-on-primary text-sm font-medium px-4 py-2 rounded-lg transition-all duration-150 active:scale-95 shadow-sm"
+				>
+					Submit Exam
+				</button>
+			</div>
+		</div>
+		<!-- Slim 3px Royal Cobalt linear progress bar along bottom edge -->
+		<div class="w-full h-[3px] bg-surface-container-low absolute bottom-0 left-0" aria-hidden="true">
+			<div
+				id="exam-progress-fill"
+				class="h-full bg-primary-container transition-all duration-300"
+				style="width: 0%;"
+			></div>
+		</div>
+	</header>
+	<!-- Main Full-Viewport 2-Column Assessment Workspace -->
+	<main class="flex-1 min-h-0 w-full overflow-y-auto pane-scroll px-6 py-6">
+		<div class="w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row gap-6 items-start">
+			<!-- Left Rail: Question Navigator -->
 			<aside
 				id="exam-question-navigator"
 				aria-label="Question Navigator"
-				class="lg:col-span-3 lg:sticky lg:top-36 rounded-xl border border-slate-800 bg-slate-900/80 p-4 space-y-4 shadow-sm"
+				class="bg-surface-container-lowest w-full lg:w-72 lg:sticky lg:top-0 shrink-0 rounded-xl border border-outline-variant shadow-sm flex flex-col gap-4 p-4"
 			>
-				<div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-					<h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">
-						Question Navigator
-					</h2>
-					<span class="font-mono text-[11px] text-slate-400">
-						{ strconv.Itoa(len(exam.Questions)) } items
+				<div class="flex flex-col gap-1">
+					<div class="flex items-center justify-between">
+						<h2 class="text-base font-semibold text-on-surface">Question Navigator</h2>
+						<span class="font-mono text-xs text-on-surface-variant tabular-nums">
+							{ strconv.Itoa(len(exam.Questions)) } Total
+						</span>
+					</div>
+					<p class="text-[11px] font-semibold tracking-wide text-on-surface-variant truncate">
+						{ exam.TargetLanguage } Readiness Assessment
+					</p>
+				</div>
+				<!-- Format Summary Chips -->
+				<div class="flex items-center gap-1.5 flex-wrap">
+					<span class="bg-surface-container-low border border-outline-variant text-on-surface-variant font-mono text-[11px] font-semibold px-2 py-1 rounded-md tabular-nums">
+						{ strconv.Itoa(countQuestionType(exam.Questions, domain.QuestionTypeMultipleChoice)) } MCQ
+					</span>
+					<span class="bg-surface-container-low border border-outline-variant text-on-surface-variant font-mono text-[11px] font-semibold px-2 py-1 rounded-md tabular-nums">
+						{ strconv.Itoa(countQuestionType(exam.Questions, domain.QuestionTypeCoding)) } Code
+					</span>
+					<span class="bg-surface-container-low border border-outline-variant text-on-surface-variant font-mono text-[11px] font-semibold px-2 py-1 rounded-md tabular-nums">
+						{ strconv.Itoa(countQuestionType(exam.Questions, domain.QuestionTypeAudio)) } Audio
 					</span>
 				</div>
-				<div class="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-3">
+				<!-- Numbered Square Tile Grid -->
+				<div class="grid grid-cols-4 gap-2.5" id="navigator-grid">
 					for idx, q := range exam.Questions {
-						<a
-							href={ templ.SafeURL(fmt.Sprintf("#question-%s", q.ID)) }
+						<button
+							type="button"
+							data-nav-btn={ strconv.Itoa(idx) }
 							data-nav-qid={ q.ID }
-							class="flex flex-col items-center justify-center rounded-lg border border-slate-800 bg-slate-950/80 px-2 py-2 text-center hover:border-indigo-500/60 transition-colors"
+							class="relative h-12 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface flex flex-col items-center justify-center transition-all duration-150 active:scale-95"
 						>
-							<span class="font-mono text-xs font-semibold text-slate-100">
+							<span
+								data-nav-flag-dot={ q.ID }
+								class="hidden w-1.5 h-1.5 rounded-full bg-tertiary absolute top-1.5 right-1.5"
+								aria-hidden="true"
+							></span>
+							<span class="font-mono text-[13px] font-semibold leading-none tabular-nums">
 								{ strconv.Itoa(idx + 1) }
 							</span>
-							<span class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-slate-400">
+							<span class="text-[9px] uppercase tracking-wider opacity-80 mt-0.5 leading-none">
 								{ questionTypeShortLabel(q.EffectiveQuestionType()) }
 							</span>
-						</a>
+						</button>
 					}
 				</div>
-				<div class="space-y-1.5 border-t border-slate-800 pt-3 text-[11px] text-slate-400">
+				<!-- Compact Status Legend -->
+				<div class="pt-3 border-t border-outline-variant grid grid-cols-2 gap-y-2 gap-x-3">
 					<div class="flex items-center gap-2">
-						<span class="h-2.5 w-2.5 rounded-sm border border-slate-700 bg-slate-950"></span>
-						<span>Unanswered</span>
+						<span class="w-2.5 h-2.5 rounded-sm bg-primary-container" aria-hidden="true"></span>
+						<span class="text-xs font-medium text-on-surface-variant">Current</span>
 					</div>
 					<div class="flex items-center gap-2">
-						<span class="h-2.5 w-2.5 rounded-sm border border-emerald-500/60 bg-emerald-500/20"></span>
-						<span>Answered</span>
+						<span class="w-2.5 h-2.5 rounded-sm bg-secondary-container/50 border border-secondary" aria-hidden="true"></span>
+						<span class="text-xs font-medium text-on-surface-variant">Answered</span>
 					</div>
 					<div class="flex items-center gap-2">
-						<span class="h-2.5 w-2.5 rounded-sm border border-amber-500/70 bg-amber-500/20"></span>
-						<span>Flagged for Review</span>
+						<span class="w-2.5 h-2.5 rounded-sm bg-tertiary-fixed border border-tertiary" aria-hidden="true"></span>
+						<span class="text-xs font-medium text-on-surface-variant">Flagged</span>
+					</div>
+					<div class="flex items-center gap-2">
+						<span class="w-2.5 h-2.5 rounded-sm bg-surface-container-lowest border border-outline-variant" aria-hidden="true"></span>
+						<span class="text-xs font-medium text-on-surface-variant">Unanswered</span>
 					</div>
 				</div>
-				<div class="space-y-2 border-t border-slate-800 pt-3">
-					<p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-						Format Breakdown
-					</p>
-					<div class="grid grid-cols-3 gap-2 text-center">
-						<div class="rounded-lg border border-sky-500/30 bg-sky-500/5 px-2 py-1.5">
-							<p class="font-mono text-[10px] uppercase text-sky-300">MCQ</p>
-							<p class="font-mono text-sm font-semibold text-slate-100">
-								{ strconv.Itoa(countQuestionType(exam.Questions, domain.QuestionTypeMultipleChoice)) }
-							</p>
-						</div>
-						<div class="rounded-lg border border-indigo-500/30 bg-indigo-500/5 px-2 py-1.5">
-							<p class="font-mono text-[10px] uppercase text-indigo-300">Coding</p>
-							<p class="font-mono text-sm font-semibold text-slate-100">
-								{ strconv.Itoa(countQuestionType(exam.Questions, domain.QuestionTypeCoding)) }
-							</p>
-						</div>
-						<div class="rounded-lg border border-fuchsia-500/30 bg-fuchsia-500/5 px-2 py-1.5">
-							<p class="font-mono text-[10px] uppercase text-fuchsia-300">Audio</p>
-							<p class="font-mono text-sm font-semibold text-slate-100">
-								{ strconv.Itoa(countQuestionType(exam.Questions, domain.QuestionTypeAudio)) }
-							</p>
-						</div>
-					</div>
+				<div class="pt-3 border-t border-outline-variant">
+					<a
+						href="/"
+						class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs font-medium text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors"
+					>
+						<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+						<span>Exit to Onboarding</span>
+					</a>
 				</div>
 			</aside>
-			<div class="lg:col-span-9 space-y-5">
+			<!-- Right Main Focus Stage -->
+			<div class="flex-1 min-w-0 w-full flex flex-col gap-4">
 				if exam.Summary != "" || profile.Experience != "" || profile.FocusField != "" {
-					<div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800/80 bg-slate-900/60 px-5 py-3.5">
+					<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-5 py-3 shadow-sm">
 						if exam.Summary != "" {
-							<p class="text-xs leading-relaxed text-slate-300 max-w-2xl">
+							<p class="text-xs leading-relaxed text-on-surface-variant max-w-2xl">
 								{ exam.Summary }
 							</p>
 						}
 						if profile.Experience != "" || profile.FocusField != "" {
-							<div class="flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-400">
+							<div class="flex flex-wrap items-center gap-2 font-mono text-[11px] text-on-surface-variant">
 								if profile.Experience != "" {
-									<span class="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-200">
+									<span class="rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-1 font-medium text-on-surface">
 										{ profile.Experience }
 									</span>
 								}
 								if profile.FocusField != "" {
-									<span class="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1">
+									<span class="rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-1">
 										{ profile.FocusField }
 									</span>
 								}
@@ -379,224 +604,383 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 						}
 					</div>
 				}
+				if examHasAudioQuestions(exam) {
+					<div
+						id="athena-mic-banner"
+						class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-5 py-3.5 shadow-sm"
+					>
+						<div class="flex items-start gap-3 min-w-0">
+							<div
+								id="athena-mic-icon-wrap"
+								class="w-9 h-9 rounded-lg bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0 mt-0.5"
+							>
+								<span id="athena-mic-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">mic</span>
+							</div>
+							<div class="min-w-0">
+								<div class="flex flex-wrap items-center gap-2">
+									<span class="text-sm font-semibold text-on-surface">Audio Questions Included</span>
+									<span
+										id="athena-mic-status-pill"
+										class="inline-flex items-center rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-0.5 text-[11px] font-semibold text-on-surface-variant"
+									>
+										Checking Microphone...
+									</span>
+								</div>
+								<p id="athena-mic-status-detail" class="mt-0.5 text-xs text-on-surface-variant leading-relaxed">
+									Grant microphone permission once before starting spoken questions, or switch to Text Mode (graded identically).
+								</p>
+							</div>
+						</div>
+						<div id="athena-mic-actions" class="flex flex-wrap items-center gap-2 shrink-0">
+							<button
+								type="button"
+								id="athena-mic-check-btn"
+								class="inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary px-3.5 py-2 text-xs font-semibold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+							>
+								<span class="material-symbols-outlined text-[16px]" aria-hidden="true">mic</span>
+								<span id="athena-mic-check-label">Allow &amp; Test Microphone</span>
+							</button>
+							<button
+								type="button"
+								id="athena-mic-skip-btn"
+								class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface-variant px-3 py-2 text-xs font-medium transition-colors"
+							>
+								<span>Use Text Mode</span>
+							</button>
+						</div>
+					</div>
+				}
 				<form
 					id="athena-exam-form"
 					method="POST"
 					action={ templ.SafeURL(fmt.Sprintf("/api/exams/%s/submit", exam.ID)) }
-					class="space-y-5"
+					class="w-full"
 				>
+					<input type="hidden" name="timed_out" id="exam-timed-out-input" value="false"/>
+					<input type="hidden" name="async" value="1"/>
 					for idx, q := range exam.Questions {
 						<article
 							id={ fmt.Sprintf("question-%s", q.ID) }
 							data-question-card={ q.ID }
+							data-question-index={ strconv.Itoa(idx) }
 							data-question-type={ string(q.EffectiveQuestionType()) }
-							class="scroll-mt-36 rounded-xl border border-slate-800 bg-slate-900/75 p-5 sm:p-6 space-y-4 shadow-sm"
+							class={ questionCardVisibilityClass(idx) }
 						>
-							<div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
-								<div class="flex flex-wrap items-center gap-2">
-									<span class="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-xs font-semibold text-slate-200">
-										Q{ strconv.Itoa(idx + 1) }
+							<!-- Top Row: Question Metadata & Single Flag Action -->
+							<div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-outline-variant">
+								<div class="flex flex-wrap items-center gap-2.5">
+									<span class="font-mono text-xs font-semibold text-primary bg-surface-container-low border border-primary-fixed px-2.5 py-1 rounded-md tabular-nums">
+										Question { strconv.Itoa(idx + 1) } of { strconv.Itoa(len(exam.Questions)) }
 									</span>
-									<span class={ "rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider " + questionTypeBadgeClass(q.EffectiveQuestionType()) }>
-										{ questionTypeShortLabel(q.EffectiveQuestionType()) }
+									<span class={ "inline-flex items-center gap-1.5 text-xs font-medium border px-2.5 py-1 rounded-md " + questionTypeBadgeClass(q.EffectiveQuestionType()) }>
+										<span class="material-symbols-outlined text-[15px]" aria-hidden="true">{ questionTypeIcon(q.EffectiveQuestionType()) }</span>
+										<span>{ questionTypeFullLabel(q.EffectiveQuestionType()) }</span>
 									</span>
-									<span class={ "rounded-full border px-2 py-0.5 text-[11px] font-medium " + examCategoryBadgeClass(q.Category) }>
+									<span class={ "text-xs font-medium border px-2.5 py-1 rounded-md " + examCategoryBadgeClass(q.Category) }>
 										{ examCategoryLabel(q.Category) }
 									</span>
-									<span class="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-mono text-[11px] text-slate-300">
+									<span class="text-xs font-medium text-on-surface bg-surface-container-low border border-outline-variant px-2.5 py-1 rounded-md">
 										{ q.Concept }
 									</span>
-								</div>
-								<div class="flex flex-wrap items-center gap-2">
 									if q.Difficulty != "" {
-										<span class={ "rounded-full border px-2.5 py-0.5 font-mono text-[11px] capitalize " + examDifficultyBadgeClass(q.Difficulty) }>
+										<span class="text-xs font-medium capitalize text-on-surface-variant bg-surface-container-low border border-outline-variant px-2.5 py-1 rounded-md">
 											{ q.Difficulty }
 										</span>
 									}
-									<span class="rounded-md border border-slate-800 bg-slate-950 px-2 py-0.5 font-mono text-[11px] text-slate-400">
-										~{ strconv.Itoa(effectiveQuestionBudgetMins(q, durationMins, len(exam.Questions))) }m &bull; { strconv.Itoa(effectiveQuestionPoints(q)) } pts
+									<span class="font-mono text-xs text-on-surface-variant tabular-nums ml-0.5">
+										~{ strconv.Itoa(effectiveQuestionBudgetMins(q, durationMins, len(exam.Questions))) } min &middot; { strconv.Itoa(effectiveQuestionPoints(q)) } pts
 									</span>
-									<button
-										type="button"
-										data-flag-btn={ q.ID }
-										aria-pressed="false"
-										class="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:border-amber-500/60 hover:text-amber-200 transition-colors"
-									>
-										Flag for Review
-									</button>
 								</div>
+								<button
+									type="button"
+									data-flag-btn={ q.ID }
+									aria-pressed="false"
+									class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface-variant text-sm font-medium transition-all duration-150 active:scale-95 shrink-0"
+								>
+									<span class="material-symbols-outlined text-lg" data-flag-icon={ q.ID } aria-hidden="true">flag</span>
+									<span data-flag-text={ q.ID }>Flag for Review</span>
+								</button>
 							</div>
-							<p class="text-sm leading-relaxed text-slate-100 whitespace-pre-line">
-								{ q.Prompt }
-							</p>
 							switch q.EffectiveQuestionType() {
 								case domain.QuestionTypeMultipleChoice:
-									<div class="space-y-3">
-										<p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+									<!-- Question Stem -->
+									<div class="flex flex-col gap-3">
+										@RichPrompt(q.Prompt, true)
+										<p class="text-sm text-on-surface-variant">
 											if allowMultipleChoices(q) {
-												Select all options that apply
+												Select all options that apply.
 											} else {
-												Select the best answer
+												Select the single most accurate explanation.
 											}
 										</p>
-										<div class="space-y-2">
-											for optIdx, ch := range q.EffectiveChoices() {
-												<label
-													for={ fmt.Sprintf("choice_%s_opt_%d", q.ID, optIdx) }
-													class="flex items-start gap-3 rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-3 text-sm text-slate-200 hover:border-indigo-500/60 hover:bg-slate-950 cursor-pointer transition-colors"
-												>
-													if allowMultipleChoices(q) {
-														<input
-															id={ fmt.Sprintf("choice_%s_opt_%d", q.ID, optIdx) }
-															type="checkbox"
-															name={ fmt.Sprintf("choice_%s", q.ID) }
-															value={ ch.Text }
-															data-answer-input={ q.ID }
-															class="mt-0.5 h-4 w-4 rounded border-slate-700 bg-slate-950 text-indigo-500 focus:ring-indigo-500"
-														/>
-													} else {
-														<input
-															id={ fmt.Sprintf("choice_%s_opt_%d", q.ID, optIdx) }
-															type="radio"
-															name={ fmt.Sprintf("choice_%s", q.ID) }
-															value={ ch.Text }
-															data-answer-input={ q.ID }
-															class="mt-0.5 h-4 w-4 border-slate-700 bg-slate-950 text-indigo-500 focus:ring-indigo-500"
-														/>
-													}
-													<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-slate-700 bg-slate-900 font-mono text-[11px] font-semibold text-indigo-300">
+									</div>
+									<!-- 2x2 Grid of Clickable Bordered Option Cards -->
+									<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+										for optIdx, ch := range q.EffectiveChoices() {
+											<label
+												for={ fmt.Sprintf("choice_%s_opt_%d", q.ID, optIdx) }
+												class="block cursor-pointer h-full"
+											>
+												if allowMultipleChoices(q) {
+													<input
+														id={ fmt.Sprintf("choice_%s_opt_%d", q.ID, optIdx) }
+														type="checkbox"
+														name={ fmt.Sprintf("choice_%s", q.ID) }
+														value={ ch.Text }
+														data-answer-input={ q.ID }
+														class="sr-only peer"
+													/>
+												} else {
+													<input
+														id={ fmt.Sprintf("choice_%s_opt_%d", q.ID, optIdx) }
+														type="radio"
+														name={ fmt.Sprintf("choice_%s", q.ID) }
+														value={ ch.Text }
+														data-answer-input={ q.ID }
+														class="sr-only peer"
+													/>
+												}
+												<div class="group h-full text-left p-4 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-outline hover:bg-surface-container-low/50 flex items-start gap-3.5 transition-all duration-150 peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-focus-visible:ring-2 peer-focus-visible:ring-primary-container peer-checked:[&_.opt-badge]:border-primary-container peer-checked:[&_.opt-badge]:bg-primary-container peer-checked:[&_.opt-badge]:text-on-primary peer-checked:[&_.opt-check]:text-primary-container peer-checked:[&_.opt-check]:opacity-100">
+													<span class="opt-badge shrink-0 w-7 h-7 rounded-md bg-surface-container-low border border-outline-variant text-on-surface-variant font-mono text-[13px] font-semibold flex items-center justify-center transition-colors">
 														{ ch.Label }
 													</span>
-													<span class="leading-snug">{ ch.Text }</span>
-												</label>
-											}
-										</div>
-										<div>
-											<label
-												for={ fmt.Sprintf("notes_%s", q.ID) }
-												class="block text-xs font-medium text-slate-400 mb-1"
-											>
-												Optional explanation <span class="text-slate-500">(helps Athena calibrate partial mastery)</span>
+													<span class="flex-1 text-sm text-on-surface font-medium leading-relaxed pt-0.5">
+														@RichInline(ch.Text)
+													</span>
+													<span class="opt-check material-symbols-outlined text-outline-variant text-xl shrink-0 mt-0.5 opacity-0 group-hover:opacity-40 transition-opacity" aria-hidden="true">check_circle</span>
+												</div>
+											</label>
+										}
+									</div>
+									<!-- Collapsible Reasoning Note -->
+									<details class="pt-3 border-t border-outline-variant/60 group">
+										<summary class="flex cursor-pointer list-none items-center gap-2 text-on-surface-variant hover:text-on-surface text-sm font-medium py-1 transition-colors">
+											<span class="material-symbols-outlined text-lg transition-transform duration-150 group-open:rotate-180" aria-hidden="true">expand_more</span>
+											<span>Add brief reasoning note (optional)</span>
+										</summary>
+										<div class="mt-3">
+											<label for={ fmt.Sprintf("notes_%s", q.ID) } class="sr-only">
+												Optional reasoning note
 											</label>
 											<textarea
 												id={ fmt.Sprintf("notes_%s", q.ID) }
 												name={ fmt.Sprintf("notes_%s", q.ID) }
 												rows="2"
-												placeholder="Briefly explain why you chose this option..."
-												class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-xs text-slate-200 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+												placeholder="Jot down your reasoning for later review..."
+												class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none transition-all"
 											></textarea>
 										</div>
-									</div>
+									</details>
 								case domain.QuestionTypeCoding:
-									<div class="space-y-3">
-										if len(questionConstraints(q)) > 0 {
-											<div class="rounded-lg border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 space-y-1">
-												<p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Constraints</p>
-												<ul class="list-disc pl-4 space-y-0.5 text-xs text-slate-300">
-													for _, c := range questionConstraints(q) {
-														<li>{ c }</li>
-													}
-												</ul>
+									<!-- 2-Column Split-Pane Coding Workbench -->
+									<div class="flex flex-col xl:flex-row gap-4 items-stretch">
+										<!-- Left Pane (42%): Problem Statement & Constraints -->
+										<div class="w-full xl:w-[42%] bg-surface-bright border border-outline-variant rounded-xl p-5 flex flex-col justify-between gap-5 overflow-y-auto pane-scroll">
+											<div class="space-y-4">
+												<div class="space-y-2.5">
+													<h2 class="text-xl font-semibold text-on-surface leading-snug">
+														{ q.Concept }
+													</h2>
+													@RichPrompt(q.Prompt, false)
+												</div>
+												if len(questionConstraints(q)) > 0 {
+													<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-3">
+														<div class="flex items-center gap-2">
+															<span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">checklist</span>
+															<h3 class="text-sm font-semibold text-on-surface">Requirements &amp; Constraints</h3>
+														</div>
+														<ul class="space-y-2.5">
+															for _, c := range questionConstraints(q) {
+																<li class="flex items-start gap-2.5 text-sm text-on-surface">
+																	<span class="material-symbols-outlined text-[18px] text-secondary mt-0.5 shrink-0" aria-hidden="true">check_circle</span>
+																	<span>@RichInline(c)</span>
+																</li>
+															}
+														</ul>
+													</div>
+												}
 											</div>
-										}
-										<div class="overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
-											<div class="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
-												<div class="flex items-center gap-2">
-													<span class="rounded border border-indigo-500/40 bg-indigo-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-indigo-300">
+											<div class="rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface-variant">
+												<span>Write idiomatic </span>
+												<span class="font-mono font-semibold text-on-surface">{ effectiveEditorLanguage(q, exam.TargetLanguage) }</span>
+												<span>. Press </span>
+												<kbd class="rounded border border-outline-variant bg-surface-container-low px-1.5 py-0.5 font-mono text-[11px] text-on-surface">Tab</kbd>
+												<span>{ " for 2-space indentation." }</span>
+											</div>
+										</div>
+										<!-- Right Pane (58%): Deep Dark IDE -->
+										<div class="w-full xl:w-[58%] bg-[#0F172A] border border-inverse-surface rounded-xl shadow-sm flex flex-col overflow-hidden min-h-[440px]">
+											<!-- IDE Top Tab Bar -->
+											<div class="bg-inverse-surface border-b border-outline/30 px-4 h-12 flex items-center justify-between gap-2 shrink-0">
+												<div class="flex items-center gap-2.5 min-w-0">
+													<div class="flex items-center gap-2 px-3 py-1 rounded-lg bg-[#0F172A] border border-outline/30 shrink-0">
+														<span class="w-2 h-2 rounded-full bg-primary-container" aria-hidden="true"></span>
+														<span class="font-mono text-[13px] font-medium text-inverse-on-surface">
+															{ editorFileName(q, exam.TargetLanguage) }
+														</span>
+													</div>
+													<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed/15 text-inverse-primary text-[11px] font-semibold border border-inverse-primary/20 shrink-0">
 														{ effectiveEditorLanguage(q, exam.TargetLanguage) }
 													</span>
-													<label
-														for={ fmt.Sprintf("code_%s", q.ID) }
-														class="text-xs font-medium text-slate-300"
-													>
+													<span class="hidden sm:inline-flex px-2 py-0.5 rounded-md bg-[#0F172A]/60 text-outline-variant font-mono text-[11px] border border-outline/20 shrink-0">
+														Tab = 2 spaces
+													</span>
+													<label for={ fmt.Sprintf("code_%s", q.ID) } class="sr-only">
 														Code Solution
 													</label>
 												</div>
-												<span class="font-mono text-[11px] text-slate-500">Tab = 2 spaces</span>
+												<button
+													type="button"
+													data-code-reset={ q.ID }
+													class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-inverse-on-surface/80 hover:text-inverse-on-surface hover:bg-[#0F172A]/60 border border-outline/30 text-xs font-medium transition-all duration-150 shrink-0"
+												>
+													<span class="material-symbols-outlined text-[16px]" aria-hidden="true">restart_alt</span>
+													<span>Reset Starter</span>
+												</button>
 											</div>
-											<textarea
-												id={ fmt.Sprintf("code_%s", q.ID) }
-												name={ fmt.Sprintf("code_%s", q.ID) }
-												data-answer-input={ q.ID }
-												data-code-editor="true"
-												data-starter-code={ q.StarterCode }
-												rows="10"
-												spellcheck="false"
-												placeholder="Write your code solution here..."
-												class="w-full bg-slate-950 px-4 py-3 font-mono text-xs leading-relaxed text-slate-100 placeholder-slate-500 focus:outline-none"
-											>{ q.StarterCode }</textarea>
+											<!-- Line-Numbered JetBrains Mono Code Editor -->
+											<div class="flex flex-1 min-h-[380px] bg-[#0F172A] overflow-hidden">
+												<pre
+													data-code-gutter={ q.ID }
+													aria-hidden="true"
+													class="select-none shrink-0 w-12 bg-[#0B1120] border-r border-slate-800/90 py-4 pr-3 pl-2 text-right font-mono text-[13px] leading-6 text-outline overflow-hidden"
+												>{ starterLineNumbers(q.StarterCode) }</pre>
+												<textarea
+													id={ fmt.Sprintf("code_%s", q.ID) }
+													name={ fmt.Sprintf("code_%s", q.ID) }
+													data-answer-input={ q.ID }
+													data-code-editor="true"
+													data-starter-code={ q.StarterCode }
+													rows="18"
+													spellcheck="false"
+													placeholder="Write your code solution here..."
+													class="flex-1 w-full resize-y bg-[#0F172A] px-4 py-4 font-mono text-[13px] leading-6 text-inverse-on-surface placeholder:text-outline focus:outline-none dark-pane-scroll"
+												>{ q.StarterCode }</textarea>
+											</div>
 										</div>
 									</div>
 								case domain.QuestionTypeAudio:
+									<!-- Spoken Audio Response Prompt -->
+									@RichPrompt(q.Prompt, true)
+									<!-- Clean Audio Recorder Studio Panel -->
 									<div
 										data-audio-recorder={ q.ID }
 										data-max-secs={ strconv.Itoa(effectiveMaxAudioSecs(q)) }
-										class="rounded-xl border border-fuchsia-500/30 bg-slate-950/80 p-4 space-y-3.5"
+										class="bg-surface-container-low border border-outline-variant rounded-xl p-6 flex flex-col gap-6"
 									>
-										<div class="flex flex-wrap items-center justify-between gap-3">
-											<div class="flex flex-wrap items-center gap-2">
+										<!-- Row 1: Controls + Timer -->
+										<div class="flex flex-wrap items-center justify-between gap-4">
+											<div class="flex flex-wrap items-center gap-3">
 												<button
 													type="button"
 													data-audio-start={ q.ID }
-													class="inline-flex items-center gap-1.5 rounded-lg bg-fuchsia-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-fuchsia-500 transition-colors"
+													class="inline-flex items-center gap-2 bg-primary-container hover:bg-primary text-on-primary text-sm font-medium px-4 py-2.5 rounded-lg shadow-sm transition-all duration-150 active:scale-95 disabled:opacity-40"
 												>
+													<span class="material-symbols-outlined text-[20px]" aria-hidden="true">mic</span>
 													<span>Start Recording</span>
 												</button>
 												<button
 													type="button"
 													data-audio-stop={ q.ID }
 													disabled
-													class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-300 disabled:opacity-40 hover:border-rose-500/60 hover:text-rose-200 transition-colors"
+													class="inline-flex items-center gap-1.5 bg-error-container hover:bg-error text-on-error-container hover:text-on-error border border-error/30 text-sm font-medium px-3.5 py-2.5 rounded-lg transition-all duration-150 active:scale-95 disabled:opacity-40"
 												>
+													<span class="material-symbols-outlined text-[20px]" aria-hidden="true">stop_circle</span>
 													<span>Stop Recording</span>
 												</button>
 												<button
 													type="button"
 													data-audio-reset={ q.ID }
-													class="hidden inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-500 hover:text-white transition-colors"
+													class="hidden inline-flex items-center gap-1.5 bg-surface-container-lowest hover:bg-surface-container-high border border-outline-variant text-on-surface text-sm font-medium px-3.5 py-2.5 rounded-lg transition-all duration-150 active:scale-95"
 												>
+													<span class="material-symbols-outlined text-[18px]" aria-hidden="true">replay</span>
 													<span>Re-record</span>
 												</button>
 											</div>
-											<div class="flex items-center gap-2.5">
+											<!-- Tabular-nums Recording Timer -->
+											<div class="flex items-center gap-2.5 px-3.5 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg">
+												<span
+													data-audio-dot={ q.ID }
+													class="w-2.5 h-2.5 rounded-full bg-outline-variant"
+													aria-hidden="true"
+												></span>
 												<span
 													data-audio-status={ q.ID }
-													class="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 font-mono text-[11px] text-slate-300"
+													class="font-mono text-xs font-semibold text-on-surface-variant"
 												>
 													Ready
 												</span>
+												<span class="h-3.5 w-px bg-outline-variant" aria-hidden="true"></span>
 												<span
 													data-audio-timer={ q.ID }
-													class="font-mono text-xs font-semibold tabular-nums text-fuchsia-200"
+													class="font-mono text-base font-semibold text-on-surface tabular-nums"
 												>
 													00:00 / { formatAudioLimitMMSS(effectiveMaxAudioSecs(q)) }
 												</span>
 											</div>
 										</div>
-										<p
+										<!-- Cobalt 16-Bar Waveform & Audio Playback Strip -->
+										<div
+											data-audio-waveform={ q.ID }
+											class="flex flex-wrap items-center gap-3 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2.5"
+										>
+											<div class="flex items-center gap-1.5 text-xs font-semibold text-primary shrink-0">
+												<span class="material-symbols-outlined text-[18px]" aria-hidden="true">graphic_eq</span>
+												<span>Audio Studio</span>
+											</div>
+											<div aria-hidden="true" class="flex-1 min-w-[160px] flex items-center justify-between gap-1 h-7 px-2">
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-3"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-5"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-7"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-4"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-6"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-7"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-3"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-5"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-6"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-4"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-7"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-5"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-3"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-6"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-4"></span>
+												<span class="athena-wave-bar w-1 bg-primary-container rounded-full h-2.5"></span>
+											</div>
+											<audio
+												controls
+												data-audio-playback={ q.ID }
+												class="hidden w-full sm:w-auto sm:min-w-[240px] h-9"
+											></audio>
+										</div>
+										<div
 											data-audio-notice={ q.ID }
-											class="hidden rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
-										></p>
-										<audio
-											controls
-											data-audio-playback={ q.ID }
-											class="hidden w-full h-9"
-										></audio>
-										<div>
-											<label
-												for={ fmt.Sprintf("audio_transcript_%s", q.ID) }
-												class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5"
-											>
-												Spoken Explanation Transcript <span class="font-normal normal-case text-slate-500">(auto-transcribed or editable fallback)</span>
-											</label>
+											class="hidden flex items-start gap-2 rounded-lg border border-tertiary-fixed-dim bg-tertiary-fixed/50 px-3.5 py-2.5 text-xs text-on-tertiary-fixed"
+										>
+											<span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5" aria-hidden="true">warning</span>
+											<span data-audio-notice-text={ q.ID }></span>
+										</div>
+										<!-- Row 2: Live Speech-to-Text Transcript (Editable) -->
+										<div class="flex flex-col gap-2">
+											<div class="flex items-center justify-between gap-2">
+												<label
+													for={ fmt.Sprintf("audio_transcript_%s", q.ID) }
+													class="text-sm font-medium text-on-surface"
+												>
+													Live Speech-to-Text Transcript (Editable)
+												</label>
+												<span class="text-[11px] font-semibold text-secondary flex items-center gap-1">
+													<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+													<span>Graded with audio</span>
+												</span>
+											</div>
 											<textarea
 												id={ fmt.Sprintf("audio_transcript_%s", q.ID) }
 												name={ fmt.Sprintf("audio_transcript_%s", q.ID) }
 												data-answer-input={ q.ID }
 												data-audio-transcript={ q.ID }
-												rows="5"
+												rows="4"
 												placeholder="Click Start Recording to explain your reasoning aloud (live speech-to-text appears here), or type/edit your explanation directly..."
-												class="w-full rounded-lg border border-slate-800 bg-slate-900/90 px-3.5 py-2.5 text-sm leading-relaxed text-slate-100 placeholder-slate-500 focus:border-fuchsia-500 focus:outline-none focus:ring-1 focus:ring-fuchsia-500"
+												class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-4 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none resize-y"
 											></textarea>
 										</div>
 										<input
@@ -615,22 +999,189 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 							}
 						</article>
 					}
-					<div class="flex flex-wrap items-center justify-end gap-3 pt-2">
-						<a
-							href="/"
-							class="rounded-lg border border-slate-800 bg-slate-900 px-4 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-slate-100 transition-colors"
-						>
-							Back to Onboarding
-						</a>
-						<button
-							type="submit"
-							class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors"
-						>
-							<span>Submit Exam for AI Evaluation</span>
-						</button>
-					</div>
 				</form>
 			</div>
+		</div>
+	</main>
+	<!-- Pinned Full-Screen Bottom 64px Stepper Footer (never occludes workspace) -->
+	<footer id="exam-stepper-bar" class="shrink-0 bg-surface-container-lowest border-t border-outline-variant z-30 h-16">
+		<div class="w-full max-w-[1600px] mx-auto px-6 h-full flex items-center justify-between">
+			<button
+				type="button"
+				id="exam-prev-btn"
+				disabled
+				class="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-sm font-medium disabled:text-outline disabled:cursor-not-allowed disabled:opacity-60 transition-all duration-150"
+			>
+				<span class="material-symbols-outlined text-lg" aria-hidden="true">arrow_back</span>
+				<span>Previous</span>
+			</button>
+			<span
+				id="exam-stepper-position"
+				class="font-mono text-[13px] text-on-surface-variant font-medium tabular-nums"
+			>
+				Question 1 of { strconv.Itoa(len(exam.Questions)) }
+			</span>
+			<button
+				type="button"
+				id="exam-next-btn"
+				class="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-medium transition-all duration-150 active:scale-95 shadow-sm"
+			>
+				<span id="exam-next-btn-label">Next Question</span>
+				<span class="material-symbols-outlined text-lg" aria-hidden="true">arrow_forward</span>
+			</button>
+		</div>
+	</footer>
+	<!-- Full-Screen Exam Launch Overlay (prompts browser user-gesture fullscreen with live tracking notice) -->
+	<div
+		id="exam-fullscreen-gate"
+		role="dialog"
+		aria-modal="true"
+		aria-labelledby="exam-fullscreen-gate-title"
+		class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/55 backdrop-blur-xs p-4"
+	>
+		<div class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-lg w-full p-7 flex flex-col gap-5">
+			<div class="flex items-start gap-3.5">
+				<div class="w-11 h-11 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shrink-0 shadow-sm">
+					<span class="material-symbols-outlined text-2xl" aria-hidden="true">fullscreen</span>
+				</div>
+				<div>
+					<h2 id="exam-fullscreen-gate-title" class="text-lg font-bold tracking-tight text-on-surface">
+						Full-Screen Tracked Assessment
+					</h2>
+					<p class="mt-1 text-sm text-on-surface-variant leading-relaxed">
+						Your { exam.TargetLanguage } diagnostic exam runs in a distraction-free full-screen workspace. Athena tracks per-question timing, completion progress, and window focus.
+					</p>
+				</div>
+			</div>
+			<div class="grid grid-cols-3 gap-2.5 text-center">
+				<div class="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5">
+					<p class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Questions</p>
+					<p class="mt-0.5 font-mono text-base font-bold tabular-nums text-on-surface">{ strconv.Itoa(len(exam.Questions)) }</p>
+				</div>
+				<div class="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5">
+					<p class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Time Limit</p>
+					<p class="mt-0.5 font-mono text-base font-bold tabular-nums text-primary">{ strconv.Itoa(durationMins) } min</p>
+				</div>
+				<div class="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5">
+					<p class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Tracking</p>
+					<p class="mt-0.5 font-mono text-xs font-semibold text-secondary">Active</p>
+				</div>
+			</div>
+			<div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-1">
+				<button
+					type="button"
+					id="exam-gate-skip-btn"
+					class="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface-variant text-xs font-medium transition-colors"
+				>
+					Continue in Window
+				</button>
+				<button
+					type="button"
+					id="exam-gate-enter-btn"
+					class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold shadow-sm transition-all active:scale-95"
+				>
+					<span class="material-symbols-outlined text-[18px]" aria-hidden="true">fullscreen</span>
+					<span>Enter Full-Screen &amp; Begin Exam</span>
+				</button>
+			</div>
+		</div>
+	</div>
+	<!-- Guarded Submit Confirmation Modal -->
+	<div
+		id="athena-submit-modal"
+		role="dialog"
+		aria-modal="true"
+		aria-labelledby="athena-submit-modal-title"
+		class="hidden fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 backdrop-blur-[2px] p-4"
+	>
+		<div class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl max-w-md w-full p-6 flex flex-col gap-4">
+			<div class="flex items-center gap-3">
+				<div class="w-10 h-10 rounded-full bg-surface-container-low text-primary flex items-center justify-center shrink-0">
+					<span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
+				</div>
+				<div>
+					<h3 id="athena-submit-modal-title" class="text-base font-semibold text-on-surface">
+						Submit Exam for AI Evaluation
+					</h3>
+					<p class="text-[13px] text-on-surface-variant">
+						Review your progress before finishing your { exam.TargetLanguage } Readiness Assessment.
+					</p>
+				</div>
+			</div>
+			<div class="grid grid-cols-3 gap-2.5 text-center">
+				<div class="rounded-lg border border-secondary/30 bg-secondary-container/25 px-3 py-2.5">
+					<p class="text-[11px] font-semibold uppercase tracking-wider text-secondary">Answered</p>
+					<p id="modal-answered-count" class="mt-0.5 font-mono text-lg font-bold tabular-nums text-secondary">0</p>
+				</div>
+				<div class="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2.5">
+					<p class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Unanswered</p>
+					<p id="modal-unanswered-count" class="mt-0.5 font-mono text-lg font-bold tabular-nums text-on-surface">{ strconv.Itoa(len(exam.Questions)) }</p>
+				</div>
+				<div class="rounded-lg border border-tertiary/30 bg-tertiary-fixed/40 px-3 py-2.5">
+					<p class="text-[11px] font-semibold uppercase tracking-wider text-tertiary">Flagged</p>
+					<p id="modal-flagged-count" class="mt-0.5 font-mono text-lg font-bold tabular-nums text-tertiary">0</p>
+				</div>
+			</div>
+			<div class="grid grid-cols-3 gap-2 rounded-lg border border-outline-variant bg-surface-container-low/60 px-3 py-2 text-center">
+				<div>
+					<p class="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">Elapsed</p>
+					<p id="modal-elapsed-time" class="font-mono text-xs font-semibold tabular-nums text-on-surface">00:00</p>
+				</div>
+				<div>
+					<p class="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">Focus Switches</p>
+					<p id="modal-focus-switches" class="font-mono text-xs font-semibold tabular-nums text-on-surface">0</p>
+				</div>
+				<div>
+					<p class="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">FS Exits</p>
+					<p id="modal-fs-exits" class="font-mono text-xs font-semibold tabular-nums text-on-surface">0</p>
+				</div>
+			</div>
+			<div
+				id="modal-warning-banner"
+				class="hidden flex items-start gap-2 rounded-lg border border-tertiary-fixed-dim bg-tertiary-fixed/50 px-3.5 py-2.5 text-xs leading-relaxed text-on-tertiary-fixed"
+			>
+				<span class="material-symbols-outlined text-[18px] text-tertiary shrink-0 mt-0.5" aria-hidden="true">warning</span>
+				<div>
+					<p class="font-semibold text-tertiary">Before you submit</p>
+					<p id="modal-warning-text" class="mt-0.5 text-on-tertiary-fixed-variant"></p>
+				</div>
+			</div>
+			<div class="flex items-center justify-end gap-3 pt-2">
+				<button
+					type="button"
+					id="modal-cancel-btn"
+					class="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-sm font-medium transition-colors"
+				>
+					Continue Exam
+				</button>
+				<button
+					type="submit"
+					form="athena-exam-form"
+					id="modal-confirm-submit-btn"
+					class="px-4 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-medium transition-colors"
+				>
+					Confirm Submit
+				</button>
+			</div>
+		</div>
+	</div>
+	<!-- Grading Progress Overlay -->
+	<div
+		id="athena-grading-overlay"
+		role="status"
+		aria-live="polite"
+		class="hidden fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 backdrop-blur-[2px] px-4"
+	>
+		<div class="w-full max-w-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-6 text-center shadow-xl space-y-3">
+			<div class="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary-container text-on-primary shadow-sm">
+				<span class="material-symbols-outlined text-[24px] animate-pulse" aria-hidden="true">auto_awesome</span>
+			</div>
+			<p class="text-base font-bold tracking-tight text-on-surface">
+				Athena is grading your responses...
+			</p>
+			<p class="text-xs leading-relaxed text-on-surface-variant">
+				Evaluating concept mastery across your answers and preparing your readiness report.
+			</p>
 		</div>
 	</div>
 	<script>
@@ -655,7 +1206,10 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 			window.addEventListener("pagehide", cleanupAllRecorders);
 
 			var examForm = document.getElementById("athena-exam-form");
+			var gradingOverlay = document.getElementById("athena-grading-overlay");
+			var submitModal = document.getElementById("athena-submit-modal");
 			var formSubmitting = false;
+
 			if (examForm) {
 				examForm.addEventListener("submit", function (ev) {
 					if (formSubmitting) {
@@ -664,6 +1218,12 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					}
 					formSubmitting = true;
 					cleanupAllRecorders();
+					if (submitModal) {
+						submitModal.classList.add("hidden");
+					}
+					if (gradingOverlay) {
+						gradingOverlay.classList.remove("hidden");
+					}
 					var submitBtns = Array.prototype.slice.call(examForm.querySelectorAll('button[type="submit"]'))
 						.concat(Array.prototype.slice.call(document.querySelectorAll('button[type="submit"][form="athena-exam-form"]')));
 					submitBtns.forEach(function (btn) {
@@ -673,10 +1233,12 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 				});
 			}
 
-			// 1. Countdown Timer
+			// 1. Countdown Timer (Date.now() deadline with pause/resume drift compensation)
 			var timerEl = document.getElementById("exam-countdown-timer");
 			var timerPill = document.getElementById("exam-timer-pill");
 			var timerToggle = document.getElementById("exam-timer-toggle");
+			var timerToggleIcon = document.getElementById("exam-timer-toggle-icon");
+			var timerToggleLabel = document.getElementById("exam-timer-toggle-label");
 			if (timerEl && timerPill && timerToggle) {
 				var remaining = parseInt(timerEl.getAttribute("data-duration-secs") || "3600", 10);
 				if (isNaN(remaining) || remaining <= 0) remaining = 3600;
@@ -686,16 +1248,16 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 
 				function applyTimerTone() {
 					timerPill.classList.remove(
-						"border-indigo-500/40", "bg-indigo-500/10", "text-indigo-200",
-						"border-amber-500/40", "bg-amber-500/15", "text-amber-300",
-						"border-rose-500/50", "bg-rose-500/15", "text-rose-300"
+						"border-outline-variant", "bg-surface-container-low", "text-on-surface",
+						"border-tertiary-fixed-dim", "bg-tertiary-fixed/60", "text-tertiary",
+						"border-error/40", "bg-error-container", "text-on-error-container"
 					);
 					if (remaining < 5 * 60) {
-						timerPill.classList.add("border-rose-500/50", "bg-rose-500/15", "text-rose-300");
+						timerPill.classList.add("border-error/40", "bg-error-container", "text-on-error-container");
 					} else if (remaining < 15 * 60) {
-						timerPill.classList.add("border-amber-500/40", "bg-amber-500/15", "text-amber-300");
+						timerPill.classList.add("border-tertiary-fixed-dim", "bg-tertiary-fixed/60", "text-tertiary");
 					} else {
-						timerPill.classList.add("border-indigo-500/40", "bg-indigo-500/10", "text-indigo-200");
+						timerPill.classList.add("border-outline-variant", "bg-surface-container-low", "text-on-surface");
 					}
 				}
 
@@ -711,8 +1273,22 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					renderTimer();
 					if (remaining <= 0) {
 						clearInterval(countdownId);
-						timerToggle.textContent = "Time Up";
+						if (timerToggleLabel) {
+							timerToggleLabel.textContent = "Time Up";
+						} else {
+							timerToggle.textContent = "Time Up";
+						}
+						if (timerToggleIcon) timerToggleIcon.textContent = "warning";
 						timerToggle.disabled = true;
+						var timedOutInput = document.getElementById("exam-timed-out-input");
+						if (timedOutInput) timedOutInput.value = "true";
+						if (examForm && !formSubmitting) {
+							if (typeof examForm.requestSubmit === "function") {
+								examForm.requestSubmit();
+							} else {
+								examForm.submit();
+							}
+						}
 					}
 				}, 1000);
 
@@ -727,13 +1303,26 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 						pausedAtMs = 0;
 						paused = false;
 					}
-					timerToggle.textContent = paused ? "Resume" : "Pause";
+					if (timerToggleLabel) {
+						timerToggleLabel.textContent = paused ? "Resume" : "Pause";
+					} else {
+						timerToggle.textContent = paused ? "Resume" : "Pause";
+					}
+					if (timerToggleIcon) {
+						timerToggleIcon.textContent = paused ? "play_circle" : "pause_circle";
+					}
 				});
 			}
 
-			// 2. Question Navigator (Answered & Flagged States + Smooth Jump)
+			// 2. Single-Question Focus Runner, Navigator Tiles, Progress Bar & Stepper
 			var answeredCountEl = document.getElementById("exam-answered-count");
+			var progressFillEl = document.getElementById("exam-progress-fill");
+			var prevBtn = document.getElementById("exam-prev-btn");
+			var nextBtn = document.getElementById("exam-next-btn");
+			var nextBtnLabel = document.getElementById("exam-next-btn-label");
+			var stepperPosEl = document.getElementById("exam-stepper-position");
 			var cards = Array.prototype.slice.call(document.querySelectorAll("[data-question-card]"));
+			var activeIndex = 0;
 			var flagged = {};
 
 			function isQuestionAnswered(card) {
@@ -753,31 +1342,178 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 				return true;
 			}
 
-			function updateNavigator() {
-				var answeredTotal = 0;
+			function computeCounts() {
+				var answered = 0;
+				var flaggedCount = 0;
 				cards.forEach(function (card) {
 					var qid = card.getAttribute("data-question-card");
+					if (isQuestionAnswered(card)) answered++;
+					if (flagged[qid]) flaggedCount++;
+				});
+				return {
+					total: cards.length,
+					answered: answered,
+					unanswered: Math.max(0, cards.length - answered),
+					flagged: flaggedCount
+				};
+			}
+
+			function syncFlagButton(qid) {
+				var isFlagged = !!flagged[qid];
+				var safeQid = escSel(qid);
+				var cardBtn = document.querySelector('[data-flag-btn="' + safeQid + '"]');
+				if (!cardBtn) return;
+				cardBtn.setAttribute("aria-pressed", isFlagged ? "true" : "false");
+				var txt = cardBtn.querySelector('[data-flag-text="' + safeQid + '"]');
+				var icon = cardBtn.querySelector('[data-flag-icon="' + safeQid + '"]');
+				if (txt) {
+					txt.textContent = isFlagged ? "Flagged for Review" : "Flag for Review";
+				}
+				if (icon) {
+					icon.style.fontVariationSettings = isFlagged ? "'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20" : "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20";
+				}
+				cardBtn.classList.toggle("border-tertiary/50", isFlagged);
+				cardBtn.classList.toggle("bg-tertiary-fixed/40", isFlagged);
+				cardBtn.classList.toggle("text-tertiary", isFlagged);
+				cardBtn.classList.toggle("border-outline-variant", !isFlagged);
+				cardBtn.classList.toggle("bg-surface-container-lowest", !isFlagged);
+				cardBtn.classList.toggle("text-on-surface-variant", !isFlagged);
+			}
+
+			function toggleFlag(qid) {
+				if (!qid) return;
+				flagged[qid] = !flagged[qid];
+				syncFlagButton(qid);
+				updateNavigator();
+			}
+
+			function updateNavigator() {
+				var counts = computeCounts();
+				cards.forEach(function (card, idx) {
+					var qid = card.getAttribute("data-question-card");
+					var safeQid = escSel(qid);
 					var answered = isQuestionAnswered(card);
-					if (answered) answeredTotal++;
-					var pill = document.querySelector('[data-nav-qid="' + escSel(qid) + '"]');
+					var pill = document.querySelector('[data-nav-qid="' + safeQid + '"]');
 					if (!pill) return;
+					var flagDot = pill.querySelector('[data-nav-flag-dot="' + safeQid + '"]');
+					if (flagDot) {
+						flagDot.classList.toggle("hidden", !flagged[qid] || idx === activeIndex);
+					}
 					pill.classList.remove(
-						"border-slate-800", "bg-slate-950/80",
-						"border-emerald-500/60", "bg-emerald-500/15",
-						"border-amber-500/70", "bg-amber-500/20"
+						"bg-surface-container-lowest", "border-outline-variant", "text-on-surface-variant",
+						"bg-secondary-container/25", "border-secondary/40", "text-secondary",
+						"bg-tertiary-fixed/40", "border-tertiary/40", "text-tertiary",
+						"bg-primary-container", "border-primary-container", "text-on-primary",
+						"ring-2", "ring-primary-container", "ring-offset-2", "ring-offset-surface-container-lowest", "shadow-sm"
 					);
-					if (flagged[qid]) {
-						pill.classList.add("border-amber-500/70", "bg-amber-500/20");
-					} else if (answered) {
-						pill.classList.add("border-emerald-500/60", "bg-emerald-500/15");
+					if (idx === activeIndex) {
+						pill.classList.add(
+							"bg-primary-container", "border-primary-container", "text-on-primary",
+							"ring-2", "ring-primary-container", "ring-offset-2", "ring-offset-surface-container-lowest", "shadow-sm"
+						);
+						pill.setAttribute("aria-current", "step");
 					} else {
-						pill.classList.add("border-slate-800", "bg-slate-950/80");
+						pill.removeAttribute("aria-current");
+						if (flagged[qid]) {
+							pill.classList.add("bg-tertiary-fixed/40", "border-tertiary/40", "text-tertiary");
+						} else if (answered) {
+							pill.classList.add("bg-secondary-container/25", "border-secondary/40", "text-secondary");
+						} else {
+							pill.classList.add("bg-surface-container-lowest", "border-outline-variant", "text-on-surface-variant");
+						}
 					}
 				});
 				if (answeredCountEl) {
-					answeredCountEl.textContent = String(answeredTotal);
+					answeredCountEl.textContent = String(counts.answered);
+				}
+				if (progressFillEl) {
+					var pct = counts.total > 0 ? Math.round((counts.answered / counts.total) * 100) : 0;
+					progressFillEl.style.width = pct + "%";
 				}
 			}
+
+			function showQuestion(index) {
+				if (cards.length === 0) return;
+				activeIndex = Math.max(0, Math.min(index, cards.length - 1));
+				cards.forEach(function (card, idx) {
+					if (idx === activeIndex) {
+						card.classList.remove("hidden");
+					} else {
+						card.classList.add("hidden");
+					}
+				});
+				if (stepperPosEl) {
+					stepperPosEl.textContent = "Question " + String(activeIndex + 1) + " of " + String(cards.length);
+				}
+				if (prevBtn) {
+					prevBtn.disabled = activeIndex === 0;
+				}
+				if (nextBtnLabel) {
+					if (activeIndex === cards.length - 1) {
+						nextBtnLabel.textContent = "Review & Submit";
+					} else {
+						nextBtnLabel.textContent = "Next Question";
+					}
+				}
+				var activeQid = cards[activeIndex].getAttribute("data-question-card");
+				syncFlagButton(activeQid);
+				updateNavigator();
+				window.scrollTo({ top: 0, behavior: "smooth" });
+			}
+
+			// 3. Guarded Submit Confirmation Modal
+			var modalAnsweredEl = document.getElementById("modal-answered-count");
+			var modalUnansweredEl = document.getElementById("modal-unanswered-count");
+			var modalFlaggedEl = document.getElementById("modal-flagged-count");
+			var modalWarningBanner = document.getElementById("modal-warning-banner");
+			var modalWarningText = document.getElementById("modal-warning-text");
+			var modalCancelBtn = document.getElementById("modal-cancel-btn");
+
+			function openSubmitModal() {
+				if (!submitModal || formSubmitting) return;
+				var counts = computeCounts();
+				if (modalAnsweredEl) modalAnsweredEl.textContent = String(counts.answered);
+				if (modalUnansweredEl) modalUnansweredEl.textContent = String(counts.unanswered);
+				if (modalFlaggedEl) modalFlaggedEl.textContent = String(counts.flagged);
+				if (modalWarningBanner && modalWarningText) {
+					var parts = [];
+					if (counts.unanswered > 0) {
+						parts.push(String(counts.unanswered) + " unanswered " + (counts.unanswered === 1 ? "question" : "questions"));
+					}
+					if (counts.flagged > 0) {
+						parts.push(String(counts.flagged) + " flagged for review");
+					}
+					if (parts.length > 0) {
+						modalWarningText.textContent = "You still have " + parts.join(" and ") + ". You can go back to complete them or submit now.";
+						modalWarningBanner.classList.remove("hidden");
+					} else {
+						modalWarningBanner.classList.add("hidden");
+					}
+				}
+				submitModal.classList.remove("hidden");
+			}
+
+			function closeSubmitModal() {
+				if (!submitModal || formSubmitting) return;
+				submitModal.classList.add("hidden");
+			}
+
+			document.querySelectorAll('[data-open-submit-modal="true"]').forEach(function (btn) {
+				btn.addEventListener("click", openSubmitModal);
+			});
+			if (modalCancelBtn) {
+				modalCancelBtn.addEventListener("click", closeSubmitModal);
+			}
+			if (submitModal) {
+				submitModal.addEventListener("click", function (ev) {
+					if (ev.target === submitModal) closeSubmitModal();
+				});
+			}
+			document.addEventListener("keydown", function (ev) {
+				if (ev.key === "Escape" && submitModal && !submitModal.classList.contains("hidden")) {
+					closeSubmitModal();
+				}
+			});
 
 			document.querySelectorAll("[data-answer-input]").forEach(function (el) {
 				el.addEventListener("input", updateNavigator);
@@ -786,35 +1522,63 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 
 			document.querySelectorAll("[data-flag-btn]").forEach(function (btn) {
 				btn.addEventListener("click", function () {
-					var qid = btn.getAttribute("data-flag-btn");
-					flagged[qid] = !flagged[qid];
-					btn.setAttribute("aria-pressed", flagged[qid] ? "true" : "false");
-					btn.textContent = flagged[qid] ? "Flagged" : "Flag for Review";
-					btn.classList.toggle("border-amber-500/70", !!flagged[qid]);
-					btn.classList.toggle("bg-amber-500/20", !!flagged[qid]);
-					btn.classList.toggle("text-amber-200", !!flagged[qid]);
-					btn.classList.toggle("border-slate-700", !flagged[qid]);
-					btn.classList.toggle("bg-slate-950", !flagged[qid]);
-					btn.classList.toggle("text-slate-300", !flagged[qid]);
-					updateNavigator();
+					toggleFlag(btn.getAttribute("data-flag-btn"));
 				});
 			});
 
-			document.querySelectorAll("[data-nav-qid]").forEach(function (link) {
-				link.addEventListener("click", function (ev) {
-					var qid = link.getAttribute("data-nav-qid");
-					var target = document.getElementById("question-" + qid);
-					if (target) {
-						ev.preventDefault();
-						target.scrollIntoView({ behavior: "smooth", block: "start" });
+			document.querySelectorAll("[data-nav-btn]").forEach(function (btn) {
+				btn.addEventListener("click", function () {
+					var idx = parseInt(btn.getAttribute("data-nav-btn") || "0", 10);
+					if (!isNaN(idx)) showQuestion(idx);
+				});
+			});
+
+			if (prevBtn) {
+				prevBtn.addEventListener("click", function () {
+					if (activeIndex > 0) showQuestion(activeIndex - 1);
+				});
+			}
+
+			if (nextBtn) {
+				nextBtn.addEventListener("click", function () {
+					if (activeIndex < cards.length - 1) {
+						showQuestion(activeIndex + 1);
+					} else {
+						openSubmitModal();
 					}
 				});
-			});
+			}
 
-			updateNavigator();
+			if (cards.length > 0) {
+				showQuestion(0);
+			} else {
+				updateNavigator();
+			}
 
-			// 3. Tab-Key 2-Space Indentation for Coding Editors
+			// 4. Tab-Key 2-Space Indentation, Line-Number Gutter Sync & Starter Reset for Coding Editors
+			function syncGutter(ta) {
+				var qid = ta.getAttribute("data-answer-input");
+				if (!qid) return;
+				var gutter = document.querySelector('[data-code-gutter="' + escSel(qid) + '"]');
+				if (!gutter) return;
+				var lines = Math.max(18, (ta.value.match(/\n/g) || []).length + 1);
+				var nums = [];
+				for (var i = 1; i <= lines; i++) {
+					nums.push(String(i));
+				}
+				gutter.textContent = nums.join("\n");
+				gutter.scrollTop = ta.scrollTop;
+			}
+
 			document.querySelectorAll('[data-code-editor="true"]').forEach(function (ta) {
+				syncGutter(ta);
+				ta.addEventListener("input", function () { syncGutter(ta); });
+				ta.addEventListener("scroll", function () {
+					var qid = ta.getAttribute("data-answer-input");
+					if (!qid) return;
+					var gutter = document.querySelector('[data-code-gutter="' + escSel(qid) + '"]');
+					if (gutter) gutter.scrollTop = ta.scrollTop;
+				});
 				ta.addEventListener("keydown", function (ev) {
 					if (ev.key !== "Tab") return;
 					ev.preventDefault();
@@ -826,7 +1590,128 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 				});
 			});
 
-			// 4. Audio Response Recorders (MediaRecorder + SpeechRecognition fallback)
+			document.querySelectorAll("[data-code-reset]").forEach(function (btn) {
+				btn.addEventListener("click", function () {
+					var qid = btn.getAttribute("data-code-reset");
+					var ta = document.getElementById("code_" + qid);
+					if (!ta) return;
+					ta.value = ta.getAttribute("data-starter-code") || "";
+					ta.dispatchEvent(new Event("input", { bubbles: true }));
+					ta.focus();
+				});
+			});
+
+			// 4b. Pre-Exam Microphone Permission Check Banner
+			var micBanner = document.getElementById("athena-mic-banner");
+			var micPill = document.getElementById("athena-mic-status-pill");
+			var micDetail = document.getElementById("athena-mic-status-detail");
+			var micIconWrap = document.getElementById("athena-mic-icon-wrap");
+			var micIcon = document.getElementById("athena-mic-icon");
+			var micCheckBtn = document.getElementById("athena-mic-check-btn");
+			var micCheckLabel = document.getElementById("athena-mic-check-label");
+			var micSkipBtn = document.getElementById("athena-mic-skip-btn");
+
+			function setMicBannerState(state, detailMsg) {
+				if (!micBanner || !micPill) return;
+				if (state === "granted") {
+					micPill.textContent = "Microphone Ready";
+					micPill.className = "inline-flex items-center rounded-full border border-secondary/30 bg-secondary-container px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container";
+					if (micIconWrap) micIconWrap.className = "w-9 h-9 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 mt-0.5";
+					if (micIcon) micIcon.textContent = "mic";
+					if (micDetail) micDetail.textContent = detailMsg || "Microphone verified and ready. Click Start Recording when you reach an audio question.";
+					if (micCheckBtn) micCheckBtn.classList.add("hidden");
+					if (micSkipBtn) micSkipBtn.classList.add("hidden");
+				} else if (state === "denied") {
+					micPill.textContent = "Mic Blocked — Text Mode";
+					micPill.className = "inline-flex items-center rounded-full border border-tertiary-fixed-dim bg-tertiary-fixed px-2.5 py-0.5 text-[11px] font-semibold text-on-tertiary-fixed";
+					if (micIconWrap) micIconWrap.className = "w-9 h-9 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0 mt-0.5";
+					if (micIcon) micIcon.textContent = "mic_off";
+					if (micDetail) micDetail.textContent = detailMsg || "Microphone permission is blocked in your browser. Unlock it in the address bar or type your answers directly (graded identically).";
+					if (micCheckBtn) {
+						micCheckBtn.disabled = false;
+						micCheckBtn.classList.remove("hidden");
+						if (micCheckLabel) micCheckLabel.textContent = "Retry Microphone";
+					}
+				} else if (state === "insecure") {
+					micPill.textContent = "HTTPS Required — Text Mode";
+					micPill.className = "inline-flex items-center rounded-full border border-tertiary-fixed-dim bg-tertiary-fixed px-2.5 py-0.5 text-[11px] font-semibold text-on-tertiary-fixed";
+					if (micIconWrap) micIconWrap.className = "w-9 h-9 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0 mt-0.5";
+					if (micIcon) micIcon.textContent = "mic_off";
+					if (micDetail) micDetail.textContent = detailMsg || "Browsers require HTTPS or localhost for microphone access. Type your spoken responses in the transcript box — they are graded identically.";
+					if (micCheckBtn) micCheckBtn.classList.add("hidden");
+					if (micSkipBtn) micSkipBtn.classList.add("hidden");
+				} else if (state === "text_mode") {
+					micPill.textContent = "Text Mode Active";
+					micPill.className = "inline-flex items-center rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-0.5 text-[11px] font-semibold text-on-surface-variant";
+					if (micIconWrap) micIconWrap.className = "w-9 h-9 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center shrink-0 mt-0.5";
+					if (micIcon) micIcon.textContent = "keyboard";
+					if (micDetail) micDetail.textContent = detailMsg || "You can type your explanations directly in the transcript box (graded identically), or enable your mic anytime.";
+					if (micSkipBtn) micSkipBtn.classList.add("hidden");
+					if (micCheckBtn && micCheckLabel) micCheckLabel.textContent = "Enable Microphone";
+				} else {
+					micPill.textContent = "Permission Needed";
+					micPill.className = "inline-flex items-center rounded-full border border-primary-fixed bg-primary-fixed/60 px-2.5 py-0.5 text-[11px] font-semibold text-on-primary-fixed-variant";
+					if (micIconWrap) micIconWrap.className = "w-9 h-9 rounded-lg bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0 mt-0.5";
+					if (micIcon) micIcon.textContent = "mic";
+					if (micDetail) micDetail.textContent = detailMsg || "Grant microphone permission once before starting spoken questions, or switch to Text Mode (graded identically).";
+					if (micCheckBtn) {
+						micCheckBtn.disabled = false;
+						micCheckBtn.classList.remove("hidden");
+					}
+					if (micCheckLabel) micCheckLabel.textContent = "Allow & Test Microphone";
+					if (micSkipBtn) micSkipBtn.classList.remove("hidden");
+				}
+			}
+
+			if (micBanner) {
+				if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+					setMicBannerState("insecure");
+				} else if (navigator.permissions && navigator.permissions.query) {
+					navigator.permissions.query({ name: "microphone" }).then(function (status) {
+						setMicBannerState(status.state);
+						status.onchange = function () {
+							setMicBannerState(status.state);
+						};
+					}).catch(function () {
+						setMicBannerState("prompt");
+					});
+				} else {
+					setMicBannerState("prompt");
+				}
+
+				if (micCheckBtn) {
+					micCheckBtn.addEventListener("click", function () {
+						if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+							setMicBannerState("insecure");
+							return;
+						}
+						micCheckBtn.disabled = true;
+						if (micCheckLabel) micCheckLabel.textContent = "Testing Microphone...";
+						navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+							try {
+								stream.getTracks().forEach(function (t) { t.stop(); });
+							} catch (_) {}
+							setMicBannerState("granted");
+						}).catch(function (err) {
+							micCheckBtn.disabled = false;
+							var name = (err && err.name) ? err.name : "";
+							if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+								setMicBannerState("denied", "No microphone device was detected. Type your answers in the transcript box — they are graded identically.");
+							} else {
+								setMicBannerState("denied", "Microphone access was declined. Click the lock/mic icon in your browser address bar to allow it, or continue in Text Mode.");
+							}
+						});
+					});
+				}
+
+				if (micSkipBtn) {
+					micSkipBtn.addEventListener("click", function () {
+						setMicBannerState("text_mode");
+					});
+				}
+			}
+
+			// 5. Audio Response Recorders (MediaRecorder + SpeechRecognition fallback)
 			var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 			document.querySelectorAll("[data-audio-recorder]").forEach(function (box) {
 				var qid = box.getAttribute("data-audio-recorder");
@@ -839,7 +1724,10 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 				var resetBtn = box.querySelector('[data-audio-reset="' + safeQid + '"]');
 				var timerLabel = box.querySelector('[data-audio-timer="' + safeQid + '"]');
 				var statusBadge = box.querySelector('[data-audio-status="' + safeQid + '"]');
+				var recDot = box.querySelector('[data-audio-dot="' + safeQid + '"]');
+				var waveformEl = box.querySelector('[data-audio-waveform="' + safeQid + '"]');
 				var noticeEl = box.querySelector('[data-audio-notice="' + safeQid + '"]');
+				var noticeTextEl = box.querySelector('[data-audio-notice-text="' + safeQid + '"]');
 				var playbackEl = box.querySelector('[data-audio-playback="' + safeQid + '"]');
 				var transcriptEl = box.querySelector('[data-audio-transcript="' + safeQid + '"]');
 				var durationEl = box.querySelector('[data-audio-duration="' + safeQid + '"]');
@@ -856,8 +1744,23 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 
 				function showNotice(msg) {
 					if (!noticeEl) return;
-					noticeEl.textContent = msg;
+					if (noticeTextEl) {
+						noticeTextEl.textContent = msg;
+					} else {
+						noticeEl.textContent = msg;
+					}
 					noticeEl.classList.remove("hidden");
+				}
+
+				function setRecordingVisual(active) {
+					if (recDot) {
+						recDot.classList.toggle("bg-error", active);
+						recDot.classList.toggle("animate-pulse", active);
+						recDot.classList.toggle("bg-outline-variant", !active);
+					}
+					if (waveformEl) {
+						waveformEl.classList.toggle("athena-wave-active", active);
+					}
 				}
 
 				function updateRecTimer() {
@@ -887,6 +1790,7 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					}
 					if (startBtn) startBtn.disabled = false;
 					if (stopBtn) stopBtn.disabled = true;
+					setRecordingVisual(false);
 					if (statusBadge) statusBadge.textContent = "Recorded";
 				}
 
@@ -943,11 +1847,13 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 								mediaRecorder = null;
 								startBtn.disabled = false;
 								if (stopBtn) stopBtn.disabled = true;
+								setRecordingVisual(false);
 								showNotice("Audio recording failed to start in this browser. Please type your spoken explanation in the transcript box below.");
 								if (transcriptEl) transcriptEl.focus();
 								return;
 							}
 							if (stopBtn) stopBtn.disabled = false;
+							setRecordingVisual(true);
 							if (statusBadge) statusBadge.textContent = "Recording...";
 
 							tickId = setInterval(function () {
@@ -1020,200 +1926,702 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					});
 				}
 			});
+
+			// --- Full-Screen Exam Mode & Live Session Tracking ---
+			var fsGate = document.getElementById("exam-fullscreen-gate");
+			var fsGateEnter = document.getElementById("exam-gate-enter-btn");
+			var fsGateSkip = document.getElementById("exam-gate-skip-btn");
+			var fsBtn = document.getElementById("exam-fullscreen-btn");
+			var fsIcon = document.getElementById("exam-fullscreen-icon");
+			var fsLabel = document.getElementById("exam-fullscreen-label");
+			var qTimerEl = document.getElementById("exam-q-timer");
+			var focusStatusEl = document.getElementById("exam-focus-status");
+			var trackingDotEl = document.getElementById("exam-tracking-dot");
+			var modalElapsedEl = document.getElementById("modal-elapsed-time");
+			var modalFocusEl = document.getElementById("modal-focus-switches");
+			var modalFsExitsEl = document.getElementById("modal-fs-exits");
+
+			var totalElapsedSecs = 0;
+			var questionTimeSecs = {};
+			var focusSwitches = 0;
+			var fsExits = 0;
+			var wasInFullscreen = false;
+
+			function fmtMMSS(secs) {
+				var m = Math.floor(secs / 60);
+				var s = secs % 60;
+				return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+			}
+
+			function activeQuestionID() {
+				for (var i = 0; i < cards.length; i++) {
+					if (!cards[i].classList.contains("hidden")) {
+						return { idx: i, qid: cards[i].getAttribute("data-question-card") || String(i) };
+					}
+				}
+				return { idx: 0, qid: "0" };
+			}
+
+			function syncTrackingUI() {
+				var cur = activeQuestionID();
+				var qSecs = questionTimeSecs[cur.qid] || 0;
+				if (qTimerEl) qTimerEl.textContent = "Q" + (cur.idx + 1) + " " + fmtMMSS(qSecs);
+				if (focusStatusEl) {
+					focusStatusEl.textContent = focusSwitches === 0 ? "Focus OK" : ("Switched x" + focusSwitches);
+				}
+				if (trackingDotEl) {
+					trackingDotEl.className = focusSwitches === 0 ? "w-2 h-2 rounded-full bg-secondary" : "w-2 h-2 rounded-full bg-tertiary";
+				}
+				if (modalElapsedEl) modalElapsedEl.textContent = fmtMMSS(totalElapsedSecs);
+				if (modalFocusEl) modalFocusEl.textContent = String(focusSwitches);
+				if (modalFsExitsEl) modalFsExitsEl.textContent = String(fsExits);
+			}
+
+			function updateFullscreenButton() {
+				var active = !!document.fullscreenElement;
+				if (wasInFullscreen && !active) {
+					fsExits++;
+					syncTrackingUI();
+				}
+				wasInFullscreen = active;
+				if (fsIcon) fsIcon.textContent = active ? "fullscreen_exit" : "fullscreen";
+				if (fsLabel) fsLabel.textContent = active ? "Full-Screen Active" : "Full-Screen";
+			}
+
+			function requestExamFullscreen() {
+				if (document.documentElement && document.documentElement.requestFullscreen) {
+					document.documentElement.requestFullscreen().catch(function () {});
+				}
+			}
+
+			if (fsGateEnter) {
+				fsGateEnter.addEventListener("click", function () {
+					requestExamFullscreen();
+					if (fsGate) fsGate.classList.add("hidden");
+				});
+			}
+			if (fsGateSkip) {
+				fsGateSkip.addEventListener("click", function () {
+					if (fsGate) fsGate.classList.add("hidden");
+				});
+			}
+			if (fsBtn) {
+				fsBtn.addEventListener("click", function () {
+					if (document.fullscreenElement) {
+						if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
+					} else {
+						requestExamFullscreen();
+					}
+				});
+			}
+
+			document.addEventListener("fullscreenchange", updateFullscreenButton);
+			document.addEventListener("visibilitychange", function () {
+				if (document.hidden && (!fsGate || fsGate.classList.contains("hidden"))) {
+					focusSwitches++;
+					syncTrackingUI();
+				}
+			});
+			window.setInterval(function () {
+				if (fsGate && !fsGate.classList.contains("hidden")) return;
+				var cur = activeQuestionID();
+				totalElapsedSecs++;
+				questionTimeSecs[cur.qid] = (questionTimeSecs[cur.qid] || 0) + 1;
+				syncTrackingUI();
+			}, 1000);
+			syncTrackingUI();
 		})();
 	</script>
 }
 
 templ ExamResultPage(user *domain.User, profile domain.SkillProfile, exam domain.DiagnosticExam, result domain.ExamResult, usedFallback bool) {
-	@LayoutWithUser(fmt.Sprintf("%s Diagnostic Results — Athena", exam.TargetLanguage), user) {
-		<div class="mx-auto max-w-5xl space-y-6">
-			if usedFallback {
-				<div class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-					<p class="font-semibold text-amber-300">Deterministic Fallback Grading Active</p>
-					<p class="mt-0.5 text-xs text-amber-200/90">
-						The AI grader was unavailable or timed out, so Athena evaluated your exam deterministically. You can still generate your tailored learning path below.
+	@StitchDocument(
+		fmt.Sprintf("%s Certification Score Report — Athena", exam.TargetLanguage),
+		"bg-background text-on-surface font-body-md antialiased min-h-screen flex flex-col",
+	) {
+		@examResultBody(user, exam, result, usedFallback, conceptsByMastery(result, domain.MasteryMastered), conceptsByMastery(result, domain.MasteryPartial), conceptsByMastery(result, domain.MasteryMissing))
+	}
+}
+
+templ examResultBody(user *domain.User, exam domain.DiagnosticExam, result domain.ExamResult, usedFallback bool, mastered, partial, missing []domain.ConceptMastery) {
+	{{ donut := computeReportDonut(result, mastered, partial, missing) }}
+	{{ allConcepts := reportAllConceptsOrdered(mastered, partial, missing) }}
+	{{ gapConcepts := reportGapConceptsOrdered(partial, missing) }}
+	{{ clampedOverall := clampScore(result.OverallScore) }}
+	{{ examMins := domain.NormalizeExamDuration(exam.DurationMins) }}
+	<!-- Sticky Top Navigation Bar with Top-Right Create Learning Path CTA -->
+	<header class="sticky top-0 z-40 h-16 w-full bg-surface-container-lowest border-b border-outline-variant shadow-sm">
+		<div class="max-w-6xl mx-auto h-full px-6 flex items-center justify-between gap-4">
+			<!-- Left: Athena Cobalt Grad-Cap Logo + Breadcrumb -->
+			<div class="flex items-center gap-4 min-w-0">
+				<a href="/" class="flex items-center gap-2.5 shrink-0 group">
+					<div class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-sm">
+						<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">school</span>
+					</div>
+					<span class="text-base font-bold text-on-surface tracking-tight">Athena</span>
+				</a>
+				<span aria-hidden="true" class="h-4 w-px bg-outline-variant hidden sm:inline-block"></span>
+				<nav aria-label="Breadcrumb" class="hidden md:flex items-center gap-1.5 truncate">
+					<span class="text-[13px] text-on-surface-variant truncate">{ exam.TargetLanguage } Readiness Assessment</span>
+					<span class="text-[13px] text-outline" aria-hidden="true">&rsaquo;</span>
+					<span class="text-sm text-on-surface font-semibold">Proficiency Report</span>
+				</nav>
+			</div>
+			<!-- Right: Top-Right Create Learning Path Primary CTA + User Pill -->
+			<div class="flex items-center gap-3 shrink-0">
+				if exam.EffectiveKind() == domain.ExamKindFinal {
+					if exam.Status == domain.ExamStatusGraded && result.OverallScore >= domain.FinalExamPassThresholdPct && exam.PathID != "" {
+						<a
+							href={ templ.SafeURL(fmt.Sprintf("/paths/%s/certificate", exam.PathID)) }
+							id="view-certificate-btn"
+							class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary hover:opacity-90 text-on-secondary text-xs sm:text-sm font-semibold transition-all active:scale-95 shadow-sm"
+						>
+							<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">workspace_premium</span>
+							<span>View Mastery Certificate</span>
+						</a>
+					} else {
+						<form method="POST" action={ templ.SafeURL(fmt.Sprintf("/api/exams/%s/retake", exam.ID)) }>
+							<button
+								type="submit"
+								class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-error hover:opacity-90 text-on-error text-xs sm:text-sm font-semibold transition-opacity shadow-sm"
+							>
+								<span class="material-symbols-outlined text-[18px]" aria-hidden="true">replay</span>
+								<span>Retake Final Exam (&ge;{ strconv.Itoa(domain.FinalExamPassThresholdPct) }% Needed)</span>
+							</button>
+						</form>
+					}
+				} else if exam.Status == domain.ExamStatusIncomplete || exam.Status == domain.ExamStatusFailed {
+					<form method="POST" action={ templ.SafeURL(fmt.Sprintf("/api/exams/%s/retake", exam.ID)) }>
+						<button
+							type="submit"
+							class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-error hover:opacity-90 text-on-error text-xs sm:text-sm font-semibold transition-opacity shadow-sm"
+						>
+							<span class="material-symbols-outlined text-[18px]" aria-hidden="true">replay</span>
+							<span>Retake { strconv.Itoa(examMins) }-Min Exam</span>
+						</button>
+					</form>
+				} else {
+					<button
+						type="button"
+						id="build-plan-btn"
+						data-build-plan-btn="true"
+						hx-post={ fmt.Sprintf("/api/exams/%s/plan", exam.ID) }
+						hx-vals='{"async":"1"}'
+						hx-target="#plan-generation-area"
+						hx-swap="innerHTML show:#plan-generation-area:top"
+						hx-indicator="#build-plan-spinner"
+						hx-disabled-elt="#build-plan-btn, [data-build-plan-btn]"
+						class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-xs sm:text-sm font-semibold transition-all active:scale-95 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+					>
+						<span id="build-plan-spinner" class="htmx-indicator material-symbols-outlined text-[16px] animate-spin" aria-hidden="true">progress_activity</span>
+						<span class="material-symbols-outlined text-[18px]" aria-hidden="true">route</span>
+						<span>Create Learning Path</span>
+					</button>
+				}
+				if user != nil {
+					<div class="hidden sm:flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-surface-container-low border border-outline-variant">
+						<div class="w-6 h-6 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center text-[11px] font-semibold">
+							{ examUserInitials(user.Name) }
+						</div>
+						<span class="text-xs font-medium text-on-surface">{ user.Name }</span>
+					</div>
+				} else {
+					<a
+						href="/login"
+						class="rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors"
+					>
+						Sign In
+					</a>
+				}
+			</div>
+		</div>
+	</header>
+	<!-- Main Centered Report Container -->
+	<main class="flex-1 w-full max-w-6xl mx-auto px-6 py-7 flex flex-col gap-6">
+		<!-- Live Async Learning Path Generation Area (immediately visible when top-right CTA is clicked) -->
+		<div id="plan-generation-area" class="empty:hidden space-y-4"></div>
+		if usedFallback {
+			<div class="flex items-start gap-3 rounded-xl border border-tertiary-fixed-dim bg-tertiary-fixed/50 px-4 py-3.5 text-sm text-on-tertiary-fixed">
+				<span class="material-symbols-outlined text-[20px] text-tertiary shrink-0 mt-0.5" aria-hidden="true">warning</span>
+				<div>
+					<p class="font-semibold text-tertiary">Deterministic Fallback Grading Active</p>
+					<p class="mt-0.5 text-xs text-on-tertiary-fixed-variant">
+						The AI grader was unavailable or timed out, so Athena evaluated your exam deterministically. You can still generate your tailored learning path above.
 					</p>
 				</div>
-			}
-			<section class="rounded-xl border border-slate-800 bg-slate-900/75 p-6 shadow-sm">
-				<div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-					<div class="space-y-2 max-w-2xl">
-						<div class="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
-							<span>Diagnostic Results</span>
-							<span>&bull;</span>
-							<span>{ exam.TargetLanguage }</span>
-						</div>
-						<h1 class="text-2xl font-semibold tracking-tight text-slate-100">
-							Your { exam.TargetLanguage } Readiness Profile
-						</h1>
-						<p class="text-sm leading-relaxed text-slate-300">
-							{ result.ReadinessSummary }
-						</p>
-						if result.RecommendedFocus != "" {
-							<p class="text-xs text-indigo-300">
-								<span class="font-semibold uppercase tracking-wider text-indigo-400">Recommended Focus:</span>
-								<span> { result.RecommendedFocus }</span>
-							</p>
-						}
+			</div>
+		}
+		if exam.Status == domain.ExamStatusIncomplete || exam.Status == domain.ExamStatusFailed {
+			<section class="bg-surface-container-lowest rounded-xl border border-error/40 border-l-4 border-l-error p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+				<div class="flex items-start gap-3">
+					<div class="w-9 h-9 rounded-lg bg-error-container text-error flex items-center justify-center shrink-0">
+						<span class="material-symbols-outlined text-[20px]" aria-hidden="true">replay</span>
 					</div>
-					<div class="flex shrink-0 flex-col items-center justify-center rounded-2xl border border-slate-800 bg-slate-950/90 px-6 py-4 min-w-[160px]">
-						<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-							Overall Readiness
+					<div>
+						<p class="text-sm font-bold text-on-error-container">
+							if exam.Status == domain.ExamStatusIncomplete {
+								Exam Incomplete &mdash; { strconv.Itoa(examMins) }-Minute Time Limit Exceeded
+							} else {
+								Exam Failed &mdash; Retake Required (&le;60% Questions Answered)
+							}
+						</p>
+						<p class="mt-0.5 text-xs text-on-surface-variant">
+							Complete more than 60% of the questions within { strconv.Itoa(examMins) } minutes to unlock your tailored 20-minute chapter learning plan.
+						</p>
+					</div>
+				</div>
+				<a
+					href="/"
+					class="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-xs font-semibold transition-colors shrink-0"
+				>
+					Dashboard
+				</a>
+			</section>
+		}
+		<!-- 1. Executive Summary Banner -->
+		<section class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm flex flex-col gap-4">
+			<div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+				<div class="space-y-2 max-w-3xl">
+					<div class="flex flex-wrap items-center gap-2">
+						<span class="text-[11px] font-semibold uppercase text-primary-container tracking-wider">
+							DIAGNOSTIC PROFICIENCY REPORT &middot; { strings.ToUpper(exam.TargetLanguage) }
 						</span>
-						<span class={ "mt-1.5 rounded-xl border px-3.5 py-1 font-mono text-3xl font-bold " + scoreAccentClass(result.OverallScore) }>
-							{ strconv.Itoa(result.OverallScore) }%
+						<span class="inline-flex items-center gap-1 rounded-full border border-primary-fixed bg-primary-fixed/60 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-on-primary-fixed-variant tabular-nums">
+							{ strconv.Itoa(clampedOverall) }% Proficient &middot; +{ strconv.Itoa(donut.GapPct) }% to Reach 100%
 						</span>
-						<div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-							<div
-								class={ "h-full rounded-full transition-all " + scoreBarClass(result.OverallScore) }
-								style={ fmt.Sprintf("width: %d%%", clampScore(result.OverallScore)) }
-							></div>
+					</div>
+					<h1 class="text-2xl font-bold tracking-tight text-on-surface">
+						{ exam.TargetLanguage } Proficiency Report
+					</h1>
+					<p class="text-sm text-on-surface-variant leading-relaxed">
+						{ result.ReadinessSummary }
+					</p>
+					if result.RecommendedFocus != "" {
+						<p class="rounded-lg border border-outline-variant bg-surface-container-low px-3.5 py-2 text-xs text-on-surface-variant">
+							<span class="font-semibold uppercase tracking-wider text-primary">Priority Focus:</span>
+							<span> { result.RecommendedFocus }</span>
+						</p>
+					}
+				</div>
+				<!-- KPI Stat Pills -->
+				<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 shrink-0 lg:w-72">
+					<div class="rounded-lg border border-secondary/30 bg-secondary-container/30 px-3 py-2">
+						<p class="text-[10px] font-semibold uppercase tracking-wider text-secondary">Mastered</p>
+						<p class="mt-0.5 font-mono text-lg font-bold tabular-nums text-on-surface">{ strconv.Itoa(len(mastered)) }</p>
+						<p class="text-[10px] text-on-surface-variant">Will Skip</p>
+					</div>
+					<div class="rounded-lg border border-tertiary-fixed-dim/70 bg-tertiary-fixed/40 px-3 py-2">
+						<p class="text-[10px] font-semibold uppercase tracking-wider text-tertiary">Partial</p>
+						<p class="mt-0.5 font-mono text-lg font-bold tabular-nums text-on-surface">{ strconv.Itoa(len(partial)) }</p>
+						<p class="text-[10px] text-on-surface-variant">Sharpen</p>
+					</div>
+					<div class="rounded-lg border border-error/30 bg-error-container/40 px-3 py-2">
+						<p class="text-[10px] font-semibold uppercase tracking-wider text-error">Lacking</p>
+						<p class="mt-0.5 font-mono text-lg font-bold tabular-nums text-on-surface">{ strconv.Itoa(len(missing)) }</p>
+						<p class="text-[10px] text-on-surface-variant">Must Cover</p>
+					</div>
+					<div class="rounded-lg border border-primary-fixed bg-primary-fixed/40 px-3 py-2">
+						<p class="text-[10px] font-semibold uppercase tracking-wider text-primary">Time Saved</p>
+						<p class="mt-0.5 font-mono text-base font-bold tabular-nums text-primary">{ estimatedSavedTimeLabel(result) }</p>
+						<p class="text-[10px] text-on-surface-variant">Via Skips</p>
+					</div>
+				</div>
+			</div>
+		</section>
+		<!-- 2. Two-Column Statistics & Analytics Charts Row -->
+		<section aria-label="Proficiency Statistics Charts" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+			<!-- Left Card (5 cols): Path to 100% Proficiency Donut Chart -->
+			<div class="lg:col-span-5 bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm flex flex-col justify-between gap-5">
+				<div class="flex items-start justify-between gap-2">
+					<div>
+						<h2 class="text-base font-semibold text-on-surface">Path to 100% Proficiency</h2>
+						<p class="mt-0.5 text-xs text-on-surface-variant">
+							Visual breakdown of current mastery vs. remaining gap to close.
+						</p>
+					</div>
+					<span class="font-mono text-xs font-semibold text-primary bg-primary-fixed px-2.5 py-1 rounded-md tabular-nums">
+						Goal: 100%
+					</span>
+				</div>
+				<div class="flex flex-col sm:flex-row items-center gap-6 py-1">
+					<!-- Multi-segment SVG Donut Chart -->
+					<div class="relative w-40 h-40 shrink-0 flex items-center justify-center">
+						<svg viewBox="0 0 112 112" class="w-40 h-40 -rotate-90" role="img" aria-label={ fmt.Sprintf("Proficiency Donut Chart: %d percent proficient, %d percent gap to 100 percent", result.OverallScore, donut.GapPct) }>
+							<circle cx="56" cy="56" r="44" fill="none" stroke="#e5eeff" stroke-width="12"></circle>
+							if donut.MasteredPct > 0 {
+								<circle
+									cx="56"
+									cy="56"
+									r="44"
+									fill="none"
+									stroke="#10b981"
+									stroke-width="12"
+									stroke-dasharray={ donut.MasteredDash }
+									stroke-dashoffset="0"
+								></circle>
+							}
+							if donut.PartialPct > 0 {
+								<circle
+									cx="56"
+									cy="56"
+									r="44"
+									fill="none"
+									stroke="#f59e0b"
+									stroke-width="12"
+									stroke-dasharray={ donut.PartialDash }
+									stroke-dashoffset={ donut.PartialOffset }
+								></circle>
+							}
+							if donut.GapPct > 0 {
+								<circle
+									cx="56"
+									cy="56"
+									r="44"
+									fill="none"
+									stroke="#ef4444"
+									stroke-opacity="0.28"
+									stroke-width="12"
+									stroke-dasharray={ donut.GapDash }
+									stroke-dashoffset={ donut.GapOffset }
+								></circle>
+							}
+						</svg>
+						<div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+							<span class="font-mono text-3xl font-bold leading-none text-on-surface tabular-nums">
+								{ strconv.Itoa(clampedOverall) }%
+							</span>
+							<span class="mt-1 text-[11px] font-semibold text-on-surface-variant">
+								Current Score
+							</span>
+						</div>
+					</div>
+					<!-- Legend & Exact Gap Summary -->
+					<div class="flex-1 w-full space-y-2.5">
+						<div class="flex items-center justify-between text-xs">
+							<span class="inline-flex items-center gap-2 text-on-surface font-medium">
+								<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+								Strong / Mastered
+							</span>
+							<span class="font-mono font-semibold text-secondary tabular-nums">{ strconv.Itoa(donut.MasteredPct) }%</span>
+						</div>
+						<div class="flex items-center justify-between text-xs">
+							<span class="inline-flex items-center gap-2 text-on-surface font-medium">
+								<span class="w-2.5 h-2.5 rounded-full bg-tertiary-fixed-dim"></span>
+								Partial Delta
+							</span>
+							<span class="font-mono font-semibold text-tertiary tabular-nums">{ strconv.Itoa(donut.PartialPct) }%</span>
+						</div>
+						<div class="flex items-center justify-between text-xs">
+							<span class="inline-flex items-center gap-2 text-on-surface font-medium">
+								<span class="w-2.5 h-2.5 rounded-full bg-error/60"></span>
+								Remaining Gap to 100%
+							</span>
+							<span class="font-mono font-semibold text-error tabular-nums">+{ strconv.Itoa(donut.GapPct) }%</span>
+						</div>
+						<div class="pt-2 border-t border-outline-variant/70 text-[11px] text-on-surface-variant leading-relaxed">
+							if donut.ChaptersNeeded > 0 {
+								<span>Cover </span>
+								<strong class="text-on-surface font-semibold">{ strconv.Itoa(donut.ChaptersNeeded) } focused 20-min chapters</strong>
+								<span> (~{ strconv.Itoa(donut.EstimatedEstMins) } min + timed tests) to close the remaining { strconv.Itoa(donut.GapPct) }% gap.</span>
+							} else {
+								<span class="text-secondary font-semibold">All tested concepts mastered — ready for capstone drills!</span>
+							}
 						</div>
 					</div>
 				</div>
-			</section>
-			<section class="grid gap-6 md:grid-cols-2">
-				<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-5 space-y-3">
-					<div class="flex items-center justify-between">
-						<h2 class="text-sm font-semibold text-emerald-300">
-							What You Already Know (Will Skip)
-						</h2>
-						<span class="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-xs text-emerald-200">
-							{ strconv.Itoa(len(result.KnownConcepts)) }
-						</span>
+				<!-- Stacked Horizontal Progress Bar -->
+				<div class="space-y-1.5">
+					<div class="flex items-center justify-between text-[11px] font-semibold text-on-surface-variant">
+						<span>0% Baseline</span>
+						<span>100% Proficiency Target</span>
 					</div>
-					if len(result.KnownConcepts) == 0 {
-						<p class="text-xs text-slate-400">
+					<div class="w-full h-2.5 rounded-full bg-error-container/50 overflow-hidden flex">
+						if donut.MasteredPct > 0 {
+							<div class="h-full bg-secondary" style={ fmt.Sprintf("width: %d%%;", donut.MasteredPct) }></div>
+						}
+						if donut.PartialPct > 0 {
+							<div class="h-full bg-tertiary-fixed-dim" style={ fmt.Sprintf("width: %d%%;", donut.PartialPct) }></div>
+						}
+					</div>
+				</div>
+			</div>
+			<!-- Right Card (7 cols): Concept Mastery Horizontal Bar Chart -->
+			<div class="lg:col-span-7 bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm flex flex-col gap-4">
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<div>
+						<h2 class="text-base font-semibold text-on-surface">Concept Mastery Breakdown</h2>
+						<p class="mt-0.5 text-xs text-on-surface-variant">
+							Where you are strong vs. where you are lacking across every tested topic.
+						</p>
+					</div>
+					<div class="flex items-center gap-3 text-[11px] font-medium text-on-surface-variant">
+						<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-secondary"></span>Strong (&ge;80%)</span>
+						<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-tertiary-fixed-dim"></span>Partial</span>
+						<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-error"></span>Lacking</span>
+					</div>
+				</div>
+				if len(allConcepts) == 0 {
+					<div class="flex-1 flex items-center justify-center rounded-lg border border-outline-variant bg-surface-container-low p-6 text-xs text-on-surface-variant">
+						No concept mastery data recorded for this exam yet.
+					</div>
+				} else {
+					<div class="relative flex-1 flex flex-col justify-center gap-3 pt-1">
+						for _, cm := range allConcepts {
+							{{ sc := reportConceptScore(cm) }}
+							<div class="space-y-1">
+								<div class="flex items-center justify-between gap-3 text-xs">
+									<span class="font-semibold text-on-surface truncate">{ cm.Concept }</span>
+									<div class="flex items-center gap-2 shrink-0">
+										<span class={ "rounded-full border px-2 py-0.5 text-[10px] font-semibold " + masteryBadgeClass(cm.Level) }>
+											{ masteryLabel(cm.Level) }
+										</span>
+										<span class={ "font-mono text-xs font-bold tabular-nums w-9 text-right " + reportBarTextClass(cm.Level, sc) }>
+											{ strconv.Itoa(sc) }%
+										</span>
+									</div>
+								</div>
+								<div class="relative w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden border border-outline-variant/40">
+									<div
+										class={ "h-full rounded-full transition-all duration-500 " + reportBarFillClass(cm.Level, sc) }
+										style={ fmt.Sprintf("width: %d%%;", sc) }
+									></div>
+									<!-- 80% pass reference marker -->
+									<span
+										aria-hidden="true"
+										title="80% Mastery Threshold"
+										class="absolute top-0 bottom-0 left-[80%] w-px border-l border-dashed border-outline/70"
+									></span>
+								</div>
+							</div>
+						}
+						<div class="flex items-center justify-between text-[10px] font-mono text-on-surface-variant pt-1 border-t border-outline-variant/60">
+							<span>0%</span>
+							<span>50%</span>
+							<span class="text-primary font-semibold">80% Mastery</span>
+							<span class="text-on-surface font-semibold">100% Target</span>
+						</div>
+					</div>
+				}
+			</div>
+		</section>
+		<!-- 3. Clear 3-Column Diagnostic Insights Grid (Strengths / Gaps / Roadmap to 100%) -->
+		<section aria-label="Concept Mastery Map" class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+			<!-- Column 1: Where You're Strong (Mastered · Will Skip) -->
+			<div class="bg-surface-container-lowest rounded-xl border border-outline-variant border-t-4 border-t-secondary overflow-hidden shadow-sm">
+				<div class="px-4 py-3 bg-surface-container-low border-b border-outline-variant flex items-center justify-between">
+					<div>
+						<h2 class="text-sm text-secondary font-semibold">Where You&rsquo;re Strong</h2>
+						<p class="mt-0.5 text-[11px] text-on-surface-variant">What You Already Know (Will Skip)</p>
+					</div>
+					<span class="font-mono text-xs font-semibold text-secondary tabular-nums">
+						{ strconv.Itoa(len(mastered)) }
+					</span>
+				</div>
+				<div class="p-4 flex flex-col gap-3">
+					if len(mastered) == 0 {
+						<p class="p-3.5 rounded-lg border border-outline-variant bg-surface-bright text-xs text-on-surface-variant leading-relaxed">
 							No concepts marked for automatic skipping yet. Athena will start from foundational deltas.
 						</p>
 					} else {
-						<ul class="flex flex-wrap gap-2">
-							for _, concept := range result.KnownConcepts {
-								<li class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-slate-950/80 px-3 py-1.5 text-xs font-medium text-emerald-200">
-									<span class="text-emerald-400">&#10003;</span>
-									<span>{ concept }</span>
-								</li>
-							}
-						</ul>
+						for _, cm := range mastered {
+							<div class="p-3.5 rounded-lg border border-outline-variant bg-surface-container-lowest">
+								<div class="flex items-center justify-between gap-2 mb-1">
+									<span class="text-sm text-on-surface font-semibold">{ cm.Concept }</span>
+									<span class="font-mono text-xs text-secondary tabular-nums font-semibold">{ strconv.Itoa(reportConceptScore(cm)) }%</span>
+								</div>
+								if cm.Evidence != "" {
+									<p class="text-[13px] text-on-surface-variant leading-relaxed">@RichInline(cm.Evidence)</p>
+								}
+							</div>
+						}
 					}
 				</div>
-				<div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-5 space-y-3">
-					<div class="flex items-center justify-between">
-						<h2 class="text-sm font-semibold text-amber-300">
-							Remaining Gaps to Master
-						</h2>
-						<span class="rounded-full bg-amber-500/20 px-2 py-0.5 font-mono text-xs text-amber-200">
-							{ strconv.Itoa(len(result.MissingConcepts)) }
-						</span>
+			</div>
+			<!-- Column 2: Where You're Lacking (Remaining Gaps to Master) -->
+			<div class="bg-surface-container-lowest rounded-xl border border-outline-variant border-t-4 border-t-error overflow-hidden shadow-sm">
+				<div class="px-4 py-3 bg-surface-container-low border-b border-outline-variant flex items-center justify-between">
+					<div>
+						<h2 class="text-sm text-error font-semibold">Where You&rsquo;re Lacking</h2>
+						<p class="mt-0.5 text-[11px] text-on-surface-variant">Remaining Gaps to Master</p>
 					</div>
-					if len(result.MissingConcepts) == 0 {
-						<p class="text-xs text-slate-400">
+					<span class="font-mono text-xs font-semibold text-error tabular-nums">
+						{ strconv.Itoa(len(gapConcepts)) }
+					</span>
+				</div>
+				<div class="p-4 flex flex-col gap-3">
+					if len(gapConcepts) == 0 {
+						<p class="p-3.5 rounded-lg border border-outline-variant bg-surface-bright text-xs text-on-surface-variant leading-relaxed">
 							Strong coverage across all tested concepts. Athena will focus on advanced idiomatic patterns and capstone integration.
 						</p>
 					} else {
-						<ul class="flex flex-wrap gap-2">
-							for _, concept := range result.MissingConcepts {
-								<li class="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-slate-950/80 px-3 py-1.5 text-xs font-medium text-amber-200">
-									<span class="text-amber-400">&rarr;</span>
-									<span>{ concept }</span>
-								</li>
-							}
-						</ul>
-					}
-				</div>
-			</section>
-			<section class="rounded-xl border border-indigo-500/40 bg-indigo-500/10 p-6 space-y-4">
-				<div class="flex flex-wrap items-center justify-between gap-4">
-					<div class="space-y-1">
-						<h2 class="text-base font-semibold text-slate-100">
-							Ready to build your personalized delta roadmap?
-						</h2>
-						<p class="text-xs text-slate-300">
-							Athena will skip mastered concepts and generate atomic &le;25-minute micro-sprints targeting your remaining gaps.
-						</p>
-					</div>
-					<button
-						type="button"
-						hx-post={ fmt.Sprintf("/api/exams/%s/plan", exam.ID) }
-						hx-target="#plan-generation-area"
-						hx-swap="innerHTML"
-						class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors"
-					>
-						<span>Generate My Tailored Learning Path</span>
-					</button>
-				</div>
-				<div id="plan-generation-area" class="space-y-4"></div>
-			</section>
-			if len(result.ConceptMastery) > 0 {
-				<section class="rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
-					<div class="flex items-center justify-between">
-						<h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">
-							Per-Concept Mastery Breakdown
-						</h2>
-						<span class="font-mono text-xs text-slate-400">
-							{ strconv.Itoa(len(result.ConceptMastery)) } concepts evaluated
-						</span>
-					</div>
-					<div class="grid gap-3 sm:grid-cols-2">
-						for _, cm := range result.ConceptMastery {
-							<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-4 space-y-2">
-								<div class="flex items-center justify-between gap-2">
-									<h3 class="text-sm font-semibold text-slate-100">{ cm.Concept }</h3>
-									<div class="flex items-center gap-2">
-										<span class="font-mono text-xs text-slate-400">{ strconv.Itoa(cm.Score) }%</span>
-										<span class={ "rounded-full border px-2 py-0.5 text-[11px] font-semibold " + masteryBadgeClass(cm.Level) }>
+						for _, cm := range gapConcepts {
+							<div class="p-3.5 rounded-lg border border-outline-variant bg-surface-container-lowest">
+								<div class="flex items-center justify-between gap-2 mb-1.5">
+									<span class="text-sm text-on-surface font-semibold">{ cm.Concept }</span>
+									<div class="flex items-center gap-1.5 shrink-0">
+										<span class={ "font-mono text-xs tabular-nums font-semibold " + reportBarTextClass(cm.Level, reportConceptScore(cm)) }>
+											{ strconv.Itoa(reportConceptScore(cm)) }%
+										</span>
+										<span class={ "rounded-full border px-2 py-0.5 text-[10px] font-semibold " + masteryBadgeClass(cm.Level) }>
 											{ masteryLabel(cm.Level) }
 										</span>
 									</div>
 								</div>
-								<p class="text-xs leading-relaxed text-slate-400">{ cm.Evidence }</p>
+								if cm.Evidence != "" {
+									<p class="text-[13px] text-on-surface-variant leading-relaxed">@RichInline(cm.Evidence)</p>
+								}
 							</div>
 						}
+					}
+				</div>
+			</div>
+			<!-- Column 3: Roadmap to 100% Proficiency (20-Min Chapters Preview) -->
+			<div class="bg-surface-container-lowest rounded-xl border border-outline-variant border-t-4 border-t-primary-container overflow-hidden shadow-sm">
+				<div class="px-4 py-3 bg-surface-container-low border-b border-outline-variant flex items-center justify-between">
+					<div>
+						<h2 class="text-sm text-primary-container font-semibold">Roadmap to 100% Proficiency</h2>
+						<p class="mt-0.5 text-[11px] text-on-surface-variant">20-min chapters + full-screen timed tests</p>
 					</div>
-				</section>
-			}
-			if len(result.QuestionFeedback) > 0 {
-				<section class="rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
-					<div class="flex items-center justify-between">
-						<h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">
-							Question-by-Question Feedback
-						</h2>
-						<span class="font-mono text-xs text-slate-400">
-							{ strconv.Itoa(len(result.QuestionFeedback)) } responses graded
-						</span>
-					</div>
-					<div class="space-y-3">
-						for idx, qf := range result.QuestionFeedback {
-							<article class="rounded-lg border border-slate-800 bg-slate-950/70 p-4 space-y-2">
-								<div class="flex flex-wrap items-center justify-between gap-2">
-									<div class="flex flex-wrap items-center gap-2">
-										<span class="rounded bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-300">
-											Q{ strconv.Itoa(idx + 1) }
-										</span>
-										<span class={ "rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider " + examCategoryBadgeClass(qf.Category) }>
-											{ examCategoryLabel(qf.Category) }
-										</span>
-										<span class="text-sm font-medium text-slate-100">{ qf.Concept }</span>
-									</div>
-									<div class="flex items-center gap-2">
-										<span class="font-mono text-xs text-slate-400">{ strconv.Itoa(qf.Score) }%</span>
-										if qf.Passed {
-											<span class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-												Passed
-											</span>
-										} else {
-											<span class="rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-rose-300">
-												Needs Review
-											</span>
-										}
-									</div>
+					<span class="font-mono text-xs font-semibold text-primary-container tabular-nums">
+						+{ strconv.Itoa(donut.GapPct) }%
+					</span>
+				</div>
+				<div class="p-4 flex flex-col gap-3">
+					if len(gapConcepts) == 0 {
+						<div class="p-3.5 rounded-lg border border-primary-fixed bg-primary-fixed/30 text-xs text-on-surface leading-relaxed">
+							<p class="font-semibold text-primary">Capstone Mastery Sprint · 20 min</p>
+							<p class="mt-1 text-on-surface-variant">Synthesize all mastered concepts into a production-grade capstone chapter with a timed coding verification.</p>
+						</div>
+					} else {
+						for idx, cm := range gapConcepts {
+							<div class="p-3.5 rounded-lg border border-outline-variant bg-surface-container-lowest flex items-start gap-3">
+								<span class="shrink-0 w-6 h-6 rounded-md bg-primary-fixed text-on-primary-fixed-variant font-mono text-xs font-bold flex items-center justify-center">
+									{ strconv.Itoa(idx + 1) }
+								</span>
+								<div class="min-w-0 flex-1">
+									<p class="text-sm font-semibold text-on-surface truncate">Ch { strconv.Itoa(idx + 1) }: { cm.Concept }</p>
+									<p class="mt-0.5 text-[11px] font-mono text-on-surface-variant">
+										20 min Study &middot; 30s/MCQ &amp; Timed Coding Test
+									</p>
 								</div>
-								<p class="text-xs leading-relaxed text-slate-300">{ qf.Feedback }</p>
-							</article>
+							</div>
 						}
+					}
+					if exam.Status != domain.ExamStatusIncomplete && exam.Status != domain.ExamStatusFailed {
+						<button
+							type="button"
+							data-build-plan-btn="true"
+							hx-post={ fmt.Sprintf("/api/exams/%s/plan", exam.ID) }
+							hx-vals='{"async":"1"}'
+							hx-target="#plan-generation-area"
+							hx-swap="innerHTML show:#plan-generation-area:top"
+							hx-disabled-elt="#build-plan-btn, [data-build-plan-btn]"
+							class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold transition-all active:scale-95 shadow-sm disabled:opacity-50"
+						>
+							<span>Generate My Tailored Learning Path</span>
+							<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+						</button>
+					}
+				</div>
+			</div>
+		</section>
+		<!-- 4. Filterable Question-by-Question Evaluation Card -->
+		if len(result.QuestionFeedback) > 0 {
+			{{ passedQ := reportPassedQuestionCount(result.QuestionFeedback) }}
+			{{ reviewQ := len(result.QuestionFeedback) - passedQ }}
+			<section class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden shadow-sm">
+				<div class="px-6 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3">
+					<div>
+						<h2 class="text-base font-semibold text-on-surface">Question-by-Question Evaluation</h2>
+						<p class="text-xs text-on-surface-variant">Review detailed grading feedback per diagnostic item.</p>
 					</div>
-				</section>
-			}
-		</div>
-	}
+					<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter graded questions">
+						<button
+							type="button"
+							data-qfilter="all"
+							class="px-3 py-1 rounded-full text-xs font-semibold bg-primary-container text-on-primary transition-colors"
+						>
+							All ({ strconv.Itoa(len(result.QuestionFeedback)) })
+						</button>
+						<button
+							type="button"
+							data-qfilter="review"
+							class="px-3 py-1 rounded-full text-xs font-semibold border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-colors"
+						>
+							Needs Review ({ strconv.Itoa(reviewQ) })
+						</button>
+						<button
+							type="button"
+							data-qfilter="passed"
+							class="px-3 py-1 rounded-full text-xs font-semibold border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-colors"
+						>
+							Passed ({ strconv.Itoa(passedQ) })
+						</button>
+					</div>
+				</div>
+				<div class="divide-y divide-outline-variant" id="report-question-list">
+					for idx, qf := range result.QuestionFeedback {
+						<div
+							data-qrow-passed={ strconv.FormatBool(qf.Passed) }
+							class="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4 hover:bg-surface-container-low/50 transition-colors"
+						>
+							<div class="flex-1 flex flex-col gap-1.5">
+								<div class="flex flex-wrap items-center gap-2.5">
+									<span class="font-mono text-xs font-semibold text-on-surface bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant">
+										Q{ strconv.Itoa(idx + 1) }
+									</span>
+									<span class={ "rounded-md border px-2 py-0.5 text-[11px] font-medium " + examCategoryBadgeClass(qf.Category) }>
+										{ examCategoryLabel(qf.Category) }
+									</span>
+									<span class="text-sm font-semibold text-on-surface">{ qf.Concept }</span>
+									<span class="font-mono text-xs text-on-surface-variant tabular-nums">
+										&middot; { strconv.Itoa(qf.Score) }%
+									</span>
+									if qf.Passed {
+										<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-semibold">
+											Passed
+										</span>
+									} else if qf.Score >= 50 {
+										<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-[11px] font-semibold">
+											Partial
+										</span>
+									} else {
+										<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container text-[11px] font-semibold">
+											Needs Review
+										</span>
+									}
+								</div>
+								<p class="text-sm text-on-surface-variant leading-relaxed">
+									@RichInline(qf.Feedback)
+								</p>
+							</div>
+						</div>
+					}
+				</div>
+			</section>
+			<script>
+				(function () {
+					var btns = document.querySelectorAll("[data-qfilter]");
+					var rows = document.querySelectorAll("#report-question-list [data-qrow-passed]");
+					if (!btns.length || !rows.length) return;
+					btns.forEach(function (btn) {
+						btn.addEventListener("click", function () {
+							var mode = btn.getAttribute("data-qfilter") || "all";
+							btns.forEach(function (b) {
+								var active = b === btn;
+								b.className = active
+									? "px-3 py-1 rounded-full text-xs font-semibold bg-primary-container text-on-primary transition-colors"
+									: "px-3 py-1 rounded-full text-xs font-semibold border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-colors";
+							});
+							rows.forEach(function (row) {
+								var passed = row.getAttribute("data-qrow-passed") === "true";
+								var show = mode === "all" || (mode === "passed" && passed) || (mode === "review" && !passed);
+								row.classList.toggle("hidden", !show);
+							});
+						});
+					});
+				})();
+			</script>
+		}
+	</main>
 }

@@ -166,24 +166,29 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** tagged `Decision: D11`
 
 ### D12. Official-docs Knowledge Base built on `agy` CLI + SQLite FTS5
-
-- **When:** day 2
-- **Area:** knowledge base / agent runtime
-- **Context:** Manual `target_docs` copy-paste cannot keep exams, learning paths, and blocker hints grounded in version-accurate official language documentation.
-- **Options considered:** (1) External vector DB + ad-hoc HTML scraper; (2) Hybrid Go fetcher (`github_md`/`llms_txt`/`sitemap_html`) + headless `agy` CLI `kb-distiller` skill emitting `kb_chunks.json` into pure-Go SQLite FTS5 with deterministic Markdown-chunker fallback.
-- **Choice:** Hybrid Go fetch + `agy` CLI distillation into SQLite FTS5 (`KBSource`, `KBChunk`, `KBChunkBatch`), staged as `@input/kb_context.md` for downstream skills.
-- **Why:** Zero extra infra, reuses `agy` workspace/hooks/SSE/repair loop, cites canonical official doc URLs, and degrades cleanly offline.
-- **Commits:** tagged `Decision: D12`
+- **When:** day 2 | **Area:** knowledge base / agent runtime | **Commits:** tagged `Decision: D12`
+- **Choice & Why:** Hybrid Go fetcher (`github_md`/`llms_txt`/`sitemap_html`) + `agy` `kb-distiller` into SQLite FTS5 (`KBSource`, `KBChunk`), staged as `@input/kb_context.md`; zero extra infra, cites official URLs, degrades offline.
 
 ### D13. Exam-style v3 assessment (up to 90 min, MCQ/coding/audio) & frontend-agnostic JSON API
+- **When:** day 2 | **Area:** assessment / UI / API contract | **Commits:** tagged `Decision: D13`
+- **Choice & Why:** Extended `SkillProfile` and `DiagnosticExam` (`QuestionType`, `ExamChoice`, `QuestionRenderHints`, `ExamPublicEnvelope`) with browser `MediaRecorder` audio capture for a distraction-free timed exam and reusable JSON API.
 
-- **When:** day 2
-- **Area:** assessment / UI / API contract
-- **Context:** Needed rich developer experience profiling (per-language duration + years), up-to-90-min exams with MCQ, coding, and audio responses, and a frontend-agnostic JSON contract from `agy` CLI.
-- **Choice:** Extended `SkillProfile` (`LanguageExperience`, `ExperienceYears`, `ExamDurationMins`) and `DiagnosticExam` (`QuestionType`, `ExamChoice`, `QuestionRenderHints`, `ExamPublicEnvelope` stripping rubrics) with browser `MediaRecorder` + editable transcript audio capture.
-- **Why:** Any frontend can render exams directly from JSON without HTML coupling, while Athena's `templ`+HTMX UI delivers a distraction-free timed exam experience.
-- **Commits:** tagged `Decision: D13`
+### D14. Crisp Slate Certification Runner UI (Stitch) & `/kb` Knowledge Ground
+- **When:** day 2 | **Area:** UI / design system | **Commits:** tagged `Decision: D14`
+- **Choice & Why:** Rebuilt templates from 8 approved Stitch EdTech screens (`StitchDocument`/`StitchTopNav`, Royal Cobalt `#2563EB`, `#0F172A` IDE) and added `GET /kb` for official-docs FTS5 search.
 
-## Anything else
+### D15. Pure-Go HS256 JWT auth, guarded page/API routes & HTMX `hx-boost` routing
+- **When:** day 2 | **Area:** security / routing | **Commits:** tagged `Decision: D15`
+- **Choice & Why:** Replaced custom token with stdlib RFC 7519 HS256 JWT (`HttpOnly` cookie or Bearer token), guarded all page + `/api/*` routes with `requireAuth`/`guestOnly`, and added `hx-boost="true"` + 401 guard.
 
-Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
+### D16. Persistent per-language silos, enforced Go harness & fixed mechanical runtime hooks
+- **When:** day 3 | **Area:** agent runtime / persistence / guardrails | **Commits:** tagged `Decision: D16`
+- **Choice & Why:** Moved `WORKSPACE_ROOT` to `/data/workspaces/<user>/<lang>/`, added SQLite `language_tracks`/`concept_mastery`/`memory_entries` (FTS5), serialized `openTurn`/`execInSilo`/`commitTurn` with `--conversation` resume, fixed hooks to camelCase JSON, and added progress/recalibrator/compactor skills.
+
+### D17. Strict sequential lesson progression gating & full-lockdown 20-min study UI
+- **When:** day 3 | **Area:** domain / HTTP / UI | **Commits:** tagged `Decision: D17`
+- **Choice & Why:** Added `LearningPath.IsStepIndexUnlocked`/`IsStepUnlocked` requiring every prior step to be `completed` (disabling `skipped` bypass), enforced server-side redirects (`303`) on locked chapter pages and `403 Forbidden` on locked chapter test/status/verify/friction APIs, locked subsequent cards in `LearningTimeline` + `ChapterTestResultPage`, and upgraded `ChapterStudyPage` to an exam-style full-screen lockdown workspace (no-pause timer, focus tracking, sequential section unlock, and guarded exit modal).
+
+### D18. Post-completion Final Certification Exam & publicly verifiable Mastery Certificate
+- **When:** day 3 | **Area:** domain / data / agent / HTTP / UI | **Commits:** tagged `Decision: D18`
+- **Choice & Why:** Added `ExamKind` (`diagnostic`|`final`), `domain.Certificate` + `CompetencyDelta`, SQLite `certificates` table, `Runner.GenerateFinalExam` (30-min capstone/chapter-grounded exam), `POST /api/paths/{id}/final-exam` (strictly gated on `100%` chapter completion), auto-minting on `>=80%` final pass, and a Stitch-designed print-ready public verification page (`GET /certificates/{code}`) with Before vs. After transcript.

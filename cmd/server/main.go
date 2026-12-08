@@ -57,7 +57,34 @@ func run() error {
 	runner.Model = cfg.AGYModel
 	runner.Effort = cfg.AGYEffort
 	runner.Mode = cfg.AGYMode
+	runner.DisableFallback = true
 	runner.KB = dbRepo
+	runner.Silo = dbRepo
+	// Restore persisted AI model/effort/mode preferences if configured via UI.
+	savedModel, _ := dbRepo.GetAppSetting(ctx, "agy_model")
+	savedEffort, _ := dbRepo.GetAppSetting(ctx, "agy_effort")
+	savedMode, _ := dbRepo.GetAppSetting(ctx, "agy_mode")
+	if savedModel != "" || savedMode != "" {
+		m, e, md := runner.GetRuntimeSettings()
+		if savedModel != "" {
+			m = savedModel
+		}
+		if savedEffort != "" || savedModel != "" {
+			e = savedEffort
+		}
+		if savedMode != "" {
+			md = savedMode
+		}
+		runner.SetRuntimeSettings(m, e, md)
+	}
+	if rootErr := agent.EnsureGlobalRuntimeRoot(cfg.WorkspaceRoot, cfg.RuntimeSkillsDir); rootErr != nil {
+		slog.Warn("ensure global runtime root failed", "workspace_root", cfg.WorkspaceRoot, "err", rootErr)
+	}
+	if recovered, recErr := dbRepo.RecoverStaleGeneratingExams(ctx); recErr != nil {
+		slog.Warn("recover stale generating exams failed", "err", recErr)
+	} else if recovered > 0 {
+		slog.Info("recovered stale generating exams to error state", "count", recovered)
+	}
 	appServer := athenahttp.NewServer(dbRepo, graph, runner, broker, cfg.AGYBin)
 	authMgr := &auth.Manager{
 		ClientID:           cfg.GoogleClientID,
@@ -69,6 +96,7 @@ func run() error {
 	}
 	appServer.SetAuth(authMgr, cfg.AGYAuthMode)
 	appServer.SetAllowDemoLogin(cfg.AllowDemoLogin)
+	appServer.InitAgyAuth(ctx)
 
 	if cfg.AGYAuthMode == "google_subscription" {
 		if home, err := os.UserHomeDir(); err == nil {

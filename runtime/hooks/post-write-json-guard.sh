@@ -1,37 +1,56 @@
 #!/usr/bin/env bash
-# PostToolUse guard for Athena's isolated agy runtime workspace.
-# Verifies that any JSON file written under ./output/*.json is raw valid JSON
-# without markdown code fences.
+# PostToolUse guard for Athena's agy runtime workspace (write_file|edit_file).
+# Parses Antigravity's camelCase payload (.toolCall.args.Path, .cwd), resolves
+# relative paths against .cwd, verifies JSON files have no markdown fences and
+# pass jq validation, and returns {"overwriteResult":"..."} on violation.
 set -euo pipefail
 
+ok() {
+  printf '{}\n'
+  exit 0
+}
+
+flag_error() {
+  local msg="$1"
+  if command -v jq >/dev/null 2>&1; then
+    jq -nc --arg m "$msg" '{"overwriteResult":$m}'
+  else
+    printf '{"overwriteResult":"INVALID JSON detected by runtime-json-guard"}\n'
+  fi
+  exit 0
+}
+
 PAYLOAD="$(cat || true)"
-if [ -z "$PAYLOAD" ]; then
-  exit 0
+if [ -z "$PAYLOAD" ] || ! command -v jq >/dev/null 2>&1; then
+  ok
 fi
 
-TARGET_PATH=""
-if command -v jq >/dev/null 2>&1; then
-  TARGET_PATH="$(printf '%s' "$PAYLOAD" | jq -r '.tool_input.Path // .tool_input.path // .parameters.Path // .parameters.path // ""' 2>/dev/null || true)"
+TARGET_PATH="$(printf '%s' "$PAYLOAD" | jq -r '.toolCall.args.Path // .toolCall.args.path // .toolCall.args.TargetFile // .toolCall.args.file_path // .tool_input.Path // .tool_input.path // .parameters.Path // .parameters.path // ""' 2>/dev/null || true)"
+CWD="$(printf '%s' "$PAYLOAD" | jq -r '.cwd // ""' 2>/dev/null || true)"
+
+if [ -z "$TARGET_PATH" ]; then
+  ok
 fi
 
-if [ -z "$TARGET_PATH" ] || [ ! -f "$TARGET_PATH" ]; then
-  exit 0
+RESOLVED_PATH="$TARGET_PATH"
+if [[ "$TARGET_PATH" != /* ]] && [ -n "$CWD" ]; then
+  RESOLVED_PATH="${CWD%/}/${TARGET_PATH#./}"
 fi
 
-case "$TARGET_PATH" in
+if [ ! -f "$RESOLVED_PATH" ]; then
+  ok
+fi
+
+case "$RESOLVED_PATH" in
   *.json)
-    if grep -q '```' "$TARGET_PATH"; then
-      echo "BLOCKED by runtime-json-guard: $TARGET_PATH contains markdown fences. Write raw JSON starting with { and ending with }." >&2
-      exit 2
+    if head -c 64 "$RESOLVED_PATH" | grep -Eq '^[[:space:]]*```'; then
+      flag_error "BLOCKED by runtime-json-guard: $TARGET_PATH starts with a markdown code fence. Rewrite it as raw JSON starting with { and ending with }."
     fi
-    if command -v jq >/dev/null 2>&1; then
-      if ! jq empty "$TARGET_PATH" >/dev/null 2>&1; then
-        ERR_MSG="$(jq empty "$TARGET_PATH" 2>&1 || true)"
-        echo "BLOCKED by runtime-json-guard: $TARGET_PATH is invalid JSON: $ERR_MSG" >&2
-        exit 2
-      fi
+    if ! jq empty "$RESOLVED_PATH" >/dev/null 2>&1; then
+      ERR_MSG="$(jq empty "$RESOLVED_PATH" 2>&1 || true)"
+      flag_error "BLOCKED by runtime-json-guard: $TARGET_PATH is invalid JSON ($ERR_MSG). Fix the syntax immediately."
     fi
     ;;
 esac
 
-exit 0
+ok

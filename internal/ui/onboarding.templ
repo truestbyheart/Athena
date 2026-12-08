@@ -21,490 +21,899 @@ func userEmail(user *domain.User) string {
 	return user.Email
 }
 
+func pathProgress(lp domain.LearningPath) (completed int, total int, pct int) {
+	total = len(lp.Steps)
+	if total == 0 {
+		return 0, 0, 0
+	}
+	for _, s := range lp.Steps {
+		if s.Status == domain.StepCompleted {
+			completed++
+		}
+	}
+	pct = (completed * 100) / total
+	return completed, total, pct
+}
+
 templ OnboardingPage(skills []domain.SkillNode, existingPaths []domain.LearningPath) {
 	@OnboardingPageForUser(nil, skills, existingPaths)
 }
 
 templ OnboardingPageForUser(user *domain.User, skills []domain.SkillNode, existingPaths []domain.LearningPath) {
-	@LayoutWithUser("Athena — Adaptive Learning Path Engine", user) {
-		<div class="grid gap-8 lg:grid-cols-12">
-			<section class="lg:col-span-8 space-y-6">
-				<div class="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm">
-					<div class="mb-6">
-						<h1 class="text-2xl font-semibold tracking-tight text-slate-100">
-							Build Your Delta Learning Path
-						</h1>
-						<p class="mt-1.5 text-sm text-slate-400">
-							Skip what you already know. Take a quick AI diagnostic exam or jump straight into atomic &le;25-minute micro-sprints tailored to your stack.
-						</p>
-					</div>
-					<form
-						hx-post="/api/exams/generate"
-						hx-target="#generation-area"
-						hx-swap="innerHTML"
-						class="space-y-7"
-					>
-						<fieldset class="space-y-4 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5">
-							<legend class="px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
-								1. Developer Profile &amp; Experience
-							</legend>
-							<div class="grid gap-4 sm:grid-cols-2">
-								<div>
-									<label for="name" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-										Full Name
-									</label>
-									<input
-										id="name"
-										type="text"
-										name="name"
-										value={ userName(user) }
-										placeholder="e.g. Ada Lovelace"
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-									/>
-								</div>
-								<div>
-									<label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-										Email
-									</label>
-									<input
-										id="email"
-										type="email"
-										name="email"
-										value={ userEmail(user) }
-										placeholder="e.g. ada@athena.dev"
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-									/>
-								</div>
-							</div>
-							<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-								<div>
-									<label for="experience" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-										Seniority Level
-									</label>
-									<select
-										id="experience"
-										name="experience"
-										required
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+	@StitchDocument("Athena — Technical Assessment & Mastery", "bg-background text-on-background min-h-screen antialiased flex flex-col") {
+		@StitchTopNav(user, "onboarding")
+		<main class="max-w-4xl w-full mx-auto px-6 py-8">
+			<div class="space-y-6">
+				<section class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+						<!-- 3-Step Horizontal Wizard Stepper -->
+						<nav aria-label="Onboarding steps" class="px-6 sm:px-8 py-6 bg-surface-container-low border-b border-outline-variant">
+							<ol id="wizard-stepper" class="flex items-center justify-between">
+								<!-- Step 1 -->
+								<li class="shrink-0">
+									<button
+										type="button"
+										data-wizard-tab="1"
+										aria-current="step"
+										class="group flex items-center gap-3 text-left focus:outline-none"
 									>
-										<option value="Junior Engineer (0-2 yrs)">0-2 yrs (Junior)</option>
-										<option value="Mid-Level Engineer (2-5 yrs)">2-5 yrs (Mid-Level)</option>
-										<option value="Senior Engineer (5+ yrs)" selected>5+ yrs (Senior)</option>
-										<option value="Staff / Principal Engineer (8+ yrs)">8+ yrs (Staff / Principal)</option>
-									</select>
-								</div>
-								<div>
-									<label for="experience_years" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-										Total Experience (Years)
-									</label>
-									<input
-										id="experience_years"
-										type="number"
-										name="experience_years"
-										min="0"
-										max="50"
-										value="5"
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 font-mono text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-									/>
-								</div>
-								<div>
-									<label for="focus_field" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-										Focus Field
-									</label>
-									<select
-										id="focus_field"
-										name="focus_field"
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-									>
-										<option value="Backend" selected>Backend</option>
-										<option value="Frontend">Frontend</option>
-										<option value="Full-Stack">Full-Stack</option>
-										<option value="Data / ML">Data / ML</option>
-										<option value="DevOps / Platform">DevOps / Platform</option>
-										<option value="Mobile">Mobile</option>
-									</select>
-								</div>
-								<div>
-									<label for="industry" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-										Industry
-									</label>
-									<select
-										id="industry"
-										name="industry"
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-									>
-										<option value="FinTech">FinTech</option>
-										<option value="SaaS / B2B" selected>SaaS / B2B</option>
-										<option value="E-Commerce">E-Commerce</option>
-										<option value="HealthTech">HealthTech</option>
-										<option value="AI / Developer Tools">AI / Developer Tools</option>
-										<option value="Gaming">Gaming</option>
-										<option value="Other">Other</option>
-									</select>
-								</div>
-							</div>
-							<div class="space-y-2.5 pt-2 border-t border-slate-800/80">
-								<div class="flex flex-wrap items-center justify-between gap-2">
-									<div>
-										<span class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-											Programming Languages &amp; Time Used
+										<span
+											data-step-badge="1"
+											class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 shadow-sm transition-colors"
+										>
+											1
 										</span>
-										<span class="block text-[11px] text-slate-500">
-											Record each language you have shipped with and how many years you used it.
+										<span class="hidden sm:block leading-tight">
+											<span data-step-kicker="1" class="block font-label-sm text-[11px] font-semibold tracking-wider text-primary">Step 1</span>
+											<span data-step-title="1" class="block font-label-lg text-sm font-semibold text-on-surface">Profile &amp; Languages</span>
+										</span>
+									</button>
+								</li>
+								<!-- Connector 1 -> 2 -->
+								<li aria-hidden="true" data-step-connector="1" class="flex-1 h-0.5 mx-4 bg-outline-variant transition-colors"></li>
+								<!-- Step 2 -->
+								<li class="shrink-0">
+									<button
+										type="button"
+										data-wizard-tab="2"
+										class="group flex items-center gap-3 text-left focus:outline-none"
+									>
+										<span
+											data-step-badge="2"
+											class="w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors"
+										>
+											2
+										</span>
+										<span class="hidden sm:block leading-tight">
+											<span data-step-kicker="2" class="block font-label-sm text-[11px] font-semibold tracking-wider text-on-surface-variant group-hover:text-primary transition-colors">Step 2</span>
+											<span data-step-title="2" class="block font-label-lg text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors">Current Stack</span>
+										</span>
+									</button>
+								</li>
+								<!-- Connector 2 -> 3 -->
+								<li aria-hidden="true" data-step-connector="2" class="flex-1 h-0.5 mx-4 bg-outline-variant transition-colors"></li>
+								<!-- Step 3 -->
+								<li class="shrink-0">
+									<button
+										type="button"
+										data-wizard-tab="3"
+										class="group flex items-center gap-3 text-left focus:outline-none"
+									>
+										<span
+											data-step-badge="3"
+											class="w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors"
+										>
+											3
+										</span>
+										<span class="hidden sm:block leading-tight">
+											<span data-step-kicker="3" class="block font-label-sm text-[11px] font-semibold tracking-wider text-on-surface-variant group-hover:text-primary transition-colors">Step 3</span>
+											<span data-step-title="3" class="block font-label-lg text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors">Goal &amp; Exam Setup</span>
+										</span>
+									</button>
+								</li>
+							</ol>
+						</nav>
+						<!-- Wizard Form -->
+						<form
+							id="onboarding-wizard-form"
+							hx-post="/api/exams/generate"
+							hx-target="#generation-area"
+							hx-swap="innerHTML"
+							hx-indicator="#onboarding-submit-spinner"
+							hx-disabled-elt="#start-exam-btn, #skip-exam-btn"
+							hx-on::before-request="if ('Notification' in window && Notification.permission === 'default') { Notification.requestPermission().catch(function(){}); }"
+							hx-on::after-request="document.getElementById('generation-area')?.scrollIntoView({behavior:'smooth',block:'start'})"
+							class="p-6 sm:p-8 space-y-6"
+						>
+							<input type="hidden" name="async" value="1"/>
+							<!-- Step 1: Profile & Languages -->
+							<div data-wizard-step="1" class="space-y-6">
+								<div>
+									<h1 class="font-headline-lg text-2xl font-semibold tracking-tight text-on-surface">Profile &amp; Languages</h1>
+									<p class="font-body-md text-sm text-on-surface-variant mt-1">
+										Build Your Delta Learning Path — calibrate diagnostic question depth to your real engineering background.
+									</p>
+								</div>
+								<div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+									<div>
+										<label for="name" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
+											Full Name
+										</label>
+										<input
+											id="name"
+											type="text"
+											name="name"
+											value={ userName(user) }
+											placeholder="e.g. Ada Lovelace"
+											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+										/>
+									</div>
+									<div>
+										<label for="email" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
+											Email
+										</label>
+										<input
+											id="email"
+											type="email"
+											name="email"
+											value={ userEmail(user) }
+											placeholder="e.g. ada@athena.dev"
+											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+										/>
+									</div>
+								</div>
+								<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+									<div>
+										<label for="experience" class="block font-label-lg text-sm font-medium text-on-surface mb-2 whitespace-nowrap">
+											Seniority Level
+										</label>
+										<div class="relative">
+											<select
+												id="experience"
+												name="experience"
+												required
+												class="w-full appearance-none bg-none rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 pr-9 font-body-md text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											>
+												<option value="Junior Engineer (0-2 yrs)">0-2 yrs (Junior)</option>
+												<option value="Mid-Level Engineer (2-5 yrs)">2-5 yrs (Mid-Level)</option>
+												<option value="Senior Engineer (5+ yrs)" selected>5+ yrs (Senior)</option>
+												<option value="Staff / Principal Engineer (8+ yrs)">8+ yrs (Staff / Principal)</option>
+											</select>
+											<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" aria-hidden="true">
+												keyboard_arrow_down
+											</span>
+										</div>
+									</div>
+									<div>
+										<label for="experience_years" class="block font-label-lg text-sm font-medium text-on-surface mb-2 whitespace-nowrap">
+											Experience (Yrs)
+										</label>
+										<input
+											id="experience_years"
+											type="number"
+											name="experience_years"
+											min="0"
+											max="50"
+											value="5"
+											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-mono-code tabular-nums text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+										/>
+									</div>
+									<div>
+										<label for="focus_field" class="block font-label-lg text-sm font-medium text-on-surface mb-2 whitespace-nowrap">
+											Focus Field
+										</label>
+										<div class="relative">
+											<select
+												id="focus_field"
+												name="focus_field"
+												class="w-full appearance-none bg-none rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 pr-9 font-body-md text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											>
+												<option value="Backend" selected>Backend</option>
+												<option value="Frontend">Frontend</option>
+												<option value="Full-Stack">Full-Stack</option>
+												<option value="Data / ML">Data / ML</option>
+												<option value="DevOps / Platform">DevOps / Platform</option>
+												<option value="Mobile">Mobile</option>
+											</select>
+											<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" aria-hidden="true">
+												keyboard_arrow_down
+											</span>
+										</div>
+									</div>
+									<div>
+										<label for="industry" class="block font-label-lg text-sm font-medium text-on-surface mb-2 whitespace-nowrap">
+											Industry
+										</label>
+										<div class="relative">
+											<select
+												id="industry"
+												name="industry"
+												class="w-full appearance-none bg-none rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 pr-9 font-body-md text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											>
+												<option value="FinTech">FinTech</option>
+												<option value="SaaS / B2B" selected>SaaS / B2B</option>
+												<option value="E-Commerce">E-Commerce</option>
+												<option value="HealthTech">HealthTech</option>
+												<option value="AI / Developer Tools">AI / Developer Tools</option>
+												<option value="Gaming">Gaming</option>
+												<option value="Other">Other</option>
+											</select>
+											<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" aria-hidden="true">
+												keyboard_arrow_down
+											</span>
+										</div>
+									</div>
+								</div>
+								<!-- Repeatable Programming Languages Section -->
+								<div class="space-y-3 pt-5 border-t border-outline-variant">
+									<div class="flex flex-wrap items-center justify-between gap-3">
+										<div>
+											<span class="block font-label-lg text-sm font-semibold text-on-surface">
+												Programming Languages &amp; Time Used
+											</span>
+											<span class="block font-body-sm text-[13px] text-on-surface-variant mt-0.5">
+												Record each language you have shipped with so Athena bridges from familiar idioms.
+											</span>
+										</div>
+										<button
+											type="button"
+											id="add-lang-exp-btn"
+											class="inline-flex items-center gap-1.5 rounded-lg border border-primary-fixed bg-surface-container-low px-3 py-1.5 font-label-md text-xs font-semibold text-primary hover:bg-primary-container hover:border-primary-container hover:text-on-primary transition-colors"
+										>
+											<span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+											<span>Add Language</span>
+										</button>
+									</div>
+									<div class="hidden sm:grid sm:grid-cols-12 gap-2.5 px-1 font-label-sm text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+										<span class="sm:col-span-5">Language</span>
+										<span class="sm:col-span-3">Years Used</span>
+										<span class="sm:col-span-3">Proficiency</span>
+										<span class="sm:col-span-1 text-right"></span>
+									</div>
+									<div id="lang-exp-rows" class="space-y-2.5">
+										<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-lg border border-outline-variant bg-surface-container-low/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
+											<input
+												type="text"
+												name="lang_exp_name"
+												value="Python"
+												placeholder="Language (e.g. Python, Go)"
+												class="sm:col-span-5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											/>
+											<input
+												type="number"
+												name="lang_exp_years"
+												min="0"
+												max="50"
+												step="0.5"
+												value="3"
+												placeholder="Years"
+												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-mono-code tabular-nums text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											/>
+											<select
+												name="lang_exp_level"
+												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body-md text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											>
+												<option value="foundational">Foundational</option>
+												<option value="working">Working</option>
+												<option value="production" selected>Production</option>
+												<option value="expert">Expert</option>
+											</select>
+											<div class="sm:col-span-1 flex justify-end">
+												<button
+													type="button"
+													data-remove-lang-row="true"
+													aria-label="Remove language row"
+													class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest text-sm font-semibold text-on-surface-variant hover:border-error/40 hover:bg-error-container hover:text-error transition-colors"
+												>
+													&times;
+												</button>
+											</div>
+										</div>
+										<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-lg border border-outline-variant bg-surface-container-low/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
+											<input
+												type="text"
+												name="lang_exp_name"
+												value="TypeScript"
+												placeholder="Language (e.g. Python, Go)"
+												class="sm:col-span-5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											/>
+											<input
+												type="number"
+												name="lang_exp_years"
+												min="0"
+												max="50"
+												step="0.5"
+												value="2"
+												placeholder="Years"
+												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-mono-code tabular-nums text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											/>
+											<select
+												name="lang_exp_level"
+												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body-md text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											>
+												<option value="foundational">Foundational</option>
+												<option value="working" selected>Working</option>
+												<option value="production">Production</option>
+												<option value="expert">Expert</option>
+											</select>
+											<div class="sm:col-span-1 flex justify-end">
+												<button
+													type="button"
+													data-remove-lang-row="true"
+													aria-label="Remove language row"
+													class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest text-sm font-semibold text-on-surface-variant hover:border-error/40 hover:bg-error-container hover:text-error transition-colors"
+												>
+													&times;
+												</button>
+											</div>
+										</div>
+									</div>
+									<template id="lang-exp-row-template">
+										<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-lg border border-outline-variant bg-surface-container-low/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
+											<input
+												type="text"
+												name="lang_exp_name"
+												placeholder="Language (e.g. Rust, Java, C++)"
+												class="sm:col-span-5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											/>
+											<input
+												type="number"
+												name="lang_exp_years"
+												min="0"
+												max="50"
+												step="0.5"
+												value="1"
+												placeholder="Years"
+												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-mono-code tabular-nums text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											/>
+											<select
+												name="lang_exp_level"
+												class="sm:col-span-3 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body-md text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+											>
+												<option value="foundational">Foundational</option>
+												<option value="working" selected>Working</option>
+												<option value="production">Production</option>
+												<option value="expert">Expert</option>
+											</select>
+											<div class="sm:col-span-1 flex justify-end">
+												<button
+													type="button"
+													data-remove-lang-row="true"
+													aria-label="Remove language row"
+													class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest text-sm font-semibold text-on-surface-variant hover:border-error/40 hover:bg-error-container hover:text-error transition-colors"
+												>
+													&times;
+												</button>
+											</div>
+										</div>
+									</template>
+								</div>
+								<!-- Step 1 Footer Actions -->
+								<div class="pt-4 border-t border-outline-variant flex items-center justify-end">
+									<button
+										type="button"
+										id="wizard-next-step-1"
+										data-wizard-goto="2"
+										disabled
+										class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-primary-container disabled:active:scale-100"
+									>
+										<span>Next: Current Stack</span>
+										<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+									</button>
+								</div>
+							</div>
+							<!-- Step 2: Current Stack -->
+							<div data-wizard-step="2" class="hidden space-y-6">
+								<div>
+									<h1 class="font-headline-lg text-2xl font-semibold tracking-tight text-on-surface">Current Stack</h1>
+									<p class="font-body-md text-sm text-on-surface-variant mt-1">
+										Select technologies you already know so Athena skips redundant fundamentals and maps mental models cleanly.
+									</p>
+								</div>
+								<div class="space-y-4">
+									if len(skills) > 0 {
+										<div class="flex flex-wrap items-center justify-between gap-3">
+											<div class="relative flex-1 min-w-[200px]">
+												<span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]" aria-hidden="true">search</span>
+												<input
+													id="skill-filter-input"
+													type="search"
+													placeholder="Filter skills &amp; tools..."
+													aria-label="Filter skills and tools"
+													class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-10 pr-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+												/>
+											</div>
+											<span id="skill-filter-count" class="rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 font-mono-code text-xs font-medium tabular-nums text-on-surface-variant">
+												{ strconv.Itoa(len(skills)) } skills
+											</span>
+										</div>
+										<div id="skill-chip-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-low/50 p-3">
+											for _, skill := range skills {
+												<label data-skill-chip="true" data-skill-name={ skill.Name } class="relative cursor-pointer select-none">
+													<input
+														type="checkbox"
+														name="current_stack"
+														value={ skill.Name }
+														class="sr-only peer"
+													/>
+													<span class="flex items-center justify-between gap-2 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs font-medium text-on-surface-variant hover:border-primary-container hover:bg-surface-container-low hover:text-on-surface peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:text-primary peer-checked:font-semibold peer-checked:shadow-sm peer-checked:[&>.skill-dot]:border-primary-container peer-checked:[&>.skill-dot]:bg-primary-container peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-colors">
+														<span class="truncate">{ skill.Name }</span>
+														<span class="skill-dot h-2 w-2 shrink-0 rounded-full border border-outline-variant bg-surface-container-low transition-colors"></span>
+													</span>
+												</label>
+											}
+											<p id="skill-filter-empty" class="hidden col-span-full py-4 text-center font-body-sm text-[13px] text-on-surface-variant">
+												No matching skills in catalog. Add custom tools below.
+											</p>
+										</div>
+									}
+									<div>
+										<label for="custom_stack" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
+											Additional Stack &amp; Tools <span class="text-on-surface-variant font-normal">(optional)</span>
+										</label>
+										<input
+											id="custom_stack"
+											type="text"
+											name="custom_stack"
+											placeholder="Comma-separated tools not listed above (e.g. FastAPI, Kafka, Terraform)"
+											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+										/>
+									</div>
+								</div>
+								<!-- Step 2 Footer Actions -->
+								<div class="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-4">
+									<button
+										type="button"
+										data-wizard-goto="1"
+										class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low font-label-lg text-sm font-medium text-on-surface transition-colors"
+									>
+										<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+										<span>Back</span>
+									</button>
+									<button
+										type="button"
+										id="wizard-next-step-2"
+										data-wizard-goto="3"
+										disabled
+										class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-primary-container disabled:active:scale-100"
+									>
+										<span>Next: Goal &amp; Exam Setup</span>
+										<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+									</button>
+								</div>
+							</div>
+							<!-- Step 3: Goal & Exam Setup -->
+							<div data-wizard-step="3" class="hidden space-y-6">
+								<!-- Compact Summary Bar of Step 1 & 2 -->
+								<div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg bg-surface-container-low border border-outline-variant">
+									<div class="flex items-center gap-2.5 min-w-0">
+										<span class="material-symbols-outlined text-secondary text-[18px] shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+										<span class="font-body-sm text-[13px] text-on-surface-variant truncate">
+											<span class="font-semibold text-on-surface">Profile Summary:</span>
+											<span id="wizard-profile-summary" class="ml-1">5 yrs experience · Python (3y), TypeScript (2y) · Backend</span>
 										</span>
 									</div>
 									<button
 										type="button"
-										id="add-lang-exp-btn"
-										class="inline-flex items-center gap-1 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 transition-colors"
+										data-wizard-goto="1"
+										class="font-label-md text-xs font-medium text-primary hover:underline shrink-0"
 									>
-										<span>+ Add Language</span>
+										Edit
 									</button>
 								</div>
-								<div class="hidden sm:grid sm:grid-cols-12 gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-									<span class="sm:col-span-5">Language</span>
-									<span class="sm:col-span-3">Years Used</span>
-									<span class="sm:col-span-3">Proficiency</span>
-									<span class="sm:col-span-1 text-right"></span>
+								<!-- Section Header -->
+								<div>
+									<h1 class="font-headline-lg text-2xl font-semibold tracking-tight text-on-surface">Goal &amp; Exam Setup</h1>
+									<p class="font-body-md text-sm text-on-surface-variant mt-1">
+										Define your target language, project objective, and diagnostic exam format.
+									</p>
 								</div>
-								<div id="lang-exp-rows" class="space-y-2">
-									<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-slate-800/80 bg-slate-950/70 p-2 sm:border-0 sm:bg-transparent sm:p-0">
-										<input
-											type="text"
-											name="lang_exp_name"
-											value="Python"
-											placeholder="Language (e.g. Python, Go)"
-											class="sm:col-span-5 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-										/>
-										<input
-											type="number"
-											name="lang_exp_years"
-											min="0"
-											max="50"
-											step="0.5"
-											value="3"
-											placeholder="Years"
-											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-										/>
-										<select
-											name="lang_exp_level"
-											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-										>
-											<option value="foundational">Foundational</option>
-											<option value="working">Working</option>
-											<option value="production" selected>Production</option>
-											<option value="expert">Expert</option>
-										</select>
-										<div class="sm:col-span-1 flex justify-end">
-											<button
-												type="button"
-												data-remove-lang-row="true"
-												aria-label="Remove language row"
-												class="rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition-colors"
-											>
-												&times;
-											</button>
-										</div>
-									</div>
-									<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-slate-800/80 bg-slate-950/70 p-2 sm:border-0 sm:bg-transparent sm:p-0">
-										<input
-											type="text"
-											name="lang_exp_name"
-											value="TypeScript"
-											placeholder="Language (e.g. Python, Go)"
-											class="sm:col-span-5 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-										/>
-										<input
-											type="number"
-											name="lang_exp_years"
-											min="0"
-											max="50"
-											step="0.5"
-											value="2"
-											placeholder="Years"
-											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-										/>
-										<select
-											name="lang_exp_level"
-											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-										>
-											<option value="foundational">Foundational</option>
-											<option value="working" selected>Working</option>
-											<option value="production">Production</option>
-											<option value="expert">Expert</option>
-										</select>
-										<div class="sm:col-span-1 flex justify-end">
-											<button
-												type="button"
-												data-remove-lang-row="true"
-												aria-label="Remove language row"
-												class="rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition-colors"
-											>
-												&times;
-											</button>
-										</div>
-									</div>
-								</div>
-								<template id="lang-exp-row-template">
-									<div class="lang-exp-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-slate-800/80 bg-slate-950/70 p-2 sm:border-0 sm:bg-transparent sm:p-0">
-										<input
-											type="text"
-											name="lang_exp_name"
-											placeholder="Language (e.g. Rust, Java, C++)"
-											class="sm:col-span-5 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-										/>
-										<input
-											type="number"
-											name="lang_exp_years"
-											min="0"
-											max="50"
-											step="0.5"
-											value="1"
-											placeholder="Years"
-											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-										/>
-										<select
-											name="lang_exp_level"
-											class="sm:col-span-3 w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-										>
-											<option value="foundational">Foundational</option>
-											<option value="working" selected>Working</option>
-											<option value="production">Production</option>
-											<option value="expert">Expert</option>
-										</select>
-										<div class="sm:col-span-1 flex justify-end">
-											<button
-												type="button"
-												data-remove-lang-row="true"
-												aria-label="Remove language row"
-												class="rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition-colors"
-											>
-												&times;
-											</button>
-										</div>
-									</div>
-								</template>
-							</div>
-						</fieldset>
-						<fieldset class="space-y-3 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5">
-							<legend class="px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
-								2. Proficient Languages &amp; Stack
-							</legend>
-							if len(skills) > 0 {
-								<div class="grid grid-cols-2 gap-2 sm:grid-cols-3 max-h-56 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/70 p-3">
-									for _, skill := range skills {
-										<label class="flex items-center gap-2 rounded-md border border-slate-800/80 bg-slate-900/80 px-2.5 py-1.5 text-xs text-slate-200 hover:border-indigo-500/50 cursor-pointer transition-colors">
-											<input
-												type="checkbox"
-												name="current_stack"
-												value={ skill.Name }
-												class="h-3.5 w-3.5 rounded border-slate-700 bg-slate-950 text-indigo-500 focus:ring-indigo-500"
-											/>
-											<span class="truncate">{ skill.Name }</span>
+								<!-- Form Fields -->
+								<div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+									<!-- Target Language -->
+									<div class="md:col-span-4">
+										<label for="target_language" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
+											Target Language
 										</label>
-									}
+										<input
+											id="target_language"
+											type="text"
+											name="target_language"
+											list="target-language-options"
+											required
+											placeholder="e.g. Go, Rust, TypeScript"
+											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+										/>
+										<datalist id="target-language-options">
+											for _, skill := range skills {
+												<option value={ skill.Name }></option>
+											}
+										</datalist>
+									</div>
+									<!-- Specific Project Goal -->
+									<div class="md:col-span-8">
+										<label for="target_goal" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
+											Specific Project Goal <span class="text-on-surface-variant font-normal">(optional)</span>
+										</label>
+										<input
+											id="target_goal"
+											type="text"
+											name="target_goal"
+											placeholder="Build concurrent Go HTTP services with SQLite"
+											class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+										/>
+									</div>
 								</div>
-							}
-							<input
-								type="text"
-								name="custom_stack"
-								placeholder="Add comma-separated skills not listed above (e.g. FastAPI, Kafka, Terraform)"
-								class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-							/>
-						</fieldset>
-						<fieldset class="space-y-4 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 sm:p-5">
-							<legend class="px-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
-								3. Goal &amp; Exam Configuration
-							</legend>
-							<div class="grid gap-4 sm:grid-cols-2">
+								<!-- 3-Card Certification Exam Duration Selector -->
 								<div>
-									<label for="target_language" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-										Target Language
-									</label>
-									<input
-										id="target_language"
-										type="text"
-										name="target_language"
-										list="target-language-options"
-										required
-										placeholder="e.g. Go, Rust, TypeScript"
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-									/>
-									<datalist id="target-language-options">
-										for _, skill := range skills {
-											<option value={ skill.Name }></option>
-										}
-									</datalist>
+									<span class="block font-label-lg text-sm font-medium text-on-surface mb-3">
+										Certification Exam Duration
+									</span>
+									<div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="duration-selector">
+										<!-- Option 1: 30 min -->
+										<label class="relative cursor-pointer block">
+											<input
+												type="radio"
+												name="exam_duration_mins"
+												value="30"
+												class="peer sr-only"
+											/>
+											<div class="h-full text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3">
+												<div class="flex items-center justify-between w-full">
+													<span class="dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface">30 min</span>
+													<span class="dur-timer material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">timer</span>
+													<span class="dur-check hidden material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+												</div>
+												<div>
+													<p class="dur-title font-label-lg text-sm font-medium text-on-surface">Quick Check</p>
+													<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5">6 Questions</p>
+												</div>
+											</div>
+										</label>
+										<!-- Option 2: 60 min (Default Checked) -->
+										<label class="relative cursor-pointer block">
+											<input
+												type="radio"
+												name="exam_duration_mins"
+												value="60"
+												checked
+												class="peer sr-only"
+											/>
+											<div class="h-full text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3">
+												<div class="flex items-center justify-between w-full">
+													<span class="dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface">60 min</span>
+													<span class="dur-timer material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">timer</span>
+													<span class="dur-check hidden material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+												</div>
+												<div>
+													<p class="dur-title font-label-lg text-sm font-medium text-on-surface">Standard Assessment</p>
+													<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5">9 Questions</p>
+												</div>
+											</div>
+										</label>
+										<!-- Option 3: 90 min -->
+										<label class="relative cursor-pointer block">
+											<input
+												type="radio"
+												name="exam_duration_mins"
+												value="90"
+												class="peer sr-only"
+											/>
+											<div class="h-full text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low peer-checked:border-2 peer-checked:border-primary-container peer-checked:bg-surface-container-low peer-checked:shadow-sm peer-checked:[&_.dur-time]:text-primary peer-checked:[&_.dur-title]:font-semibold peer-checked:[&_.dur-timer]:hidden peer-checked:[&_.dur-check]:inline-block peer-focus-visible:ring-2 peer-focus-visible:ring-primary-fixed transition-all flex flex-col justify-between gap-3">
+												<div class="flex items-center justify-between w-full">
+													<span class="dur-time font-mono-timer tabular-nums text-base font-semibold text-on-surface">90 min</span>
+													<span class="dur-timer material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">timer</span>
+													<span class="dur-check hidden material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+												</div>
+												<div>
+													<p class="dur-title font-label-lg text-sm font-medium text-on-surface">Deep Certification</p>
+													<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5">12 Questions &middot; MCQ, Coding &amp; Audio</p>
+												</div>
+											</div>
+										</label>
+									</div>
 								</div>
+								<!-- Optional Target Docs -->
 								<div>
-									<label for="target_goal" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-										Specific Project / Role Goal <span class="text-slate-500 font-normal normal-case">(optional)</span>
+									<label for="target_docs" class="block font-label-lg text-sm font-medium text-on-surface mb-2">
+										Target Docs / RFC / Repo URL <span class="text-on-surface-variant font-normal">(optional)</span>
 									</label>
-									<input
-										id="target_goal"
-										type="text"
-										name="target_goal"
-										placeholder="e.g. Production Go concurrency & net/http services"
-										class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-									/>
+									<textarea
+										id="target_docs"
+										name="target_docs"
+										rows="3"
+										placeholder="Paste documentation URLs, architecture notes, or specific APIs you need to ship with..."
+										class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-md text-sm text-on-surface placeholder-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+									></textarea>
 								</div>
-							</div>
-							<div class="space-y-2">
-								<span class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-									Exam Duration
-								</span>
-								<div class="grid gap-3 sm:grid-cols-3">
-									<label class="relative cursor-pointer">
-										<input
-											type="radio"
-											name="exam_duration_mins"
-											value="30"
-											class="peer sr-only"
-										/>
-										<div class="h-full rounded-lg border border-slate-800 bg-slate-950/80 p-3 hover:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors">
-											<div class="flex items-center justify-between gap-2">
-												<span class="font-mono text-sm font-semibold text-slate-100">30 min</span>
-												<span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-400">Fast</span>
-											</div>
-											<p class="mt-1 text-xs font-medium text-slate-200">Quick Check</p>
-											<p class="mt-0.5 text-[11px] text-slate-400">Focused conceptual &amp; syntax baseline.</p>
-										</div>
-									</label>
-									<label class="relative cursor-pointer">
-										<input
-											type="radio"
-											name="exam_duration_mins"
-											value="60"
-											checked
-											class="peer sr-only"
-										/>
-										<div class="h-full rounded-lg border border-slate-800 bg-slate-950/80 p-3 hover:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors">
-											<div class="flex items-center justify-between gap-2">
-												<span class="font-mono text-sm font-semibold text-slate-100">60 min</span>
-												<span class="rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] uppercase text-indigo-300">Default</span>
-											</div>
-											<p class="mt-1 text-xs font-medium text-slate-200">Standard — Default</p>
-											<p class="mt-0.5 text-[11px] text-slate-400">Balanced MCQ, coding &amp; explanation.</p>
-										</div>
-									</label>
-									<label class="relative cursor-pointer">
-										<input
-											type="radio"
-											name="exam_duration_mins"
-											value="90"
-											class="peer sr-only"
-										/>
-										<div class="h-full rounded-lg border border-slate-800 bg-slate-950/80 p-3 hover:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition-colors">
-											<div class="flex items-center justify-between gap-2">
-												<span class="font-mono text-sm font-semibold text-slate-100">90 min</span>
-												<span class="rounded bg-fuchsia-500/20 px-1.5 py-0.5 font-mono text-[10px] uppercase text-fuchsia-300">Full</span>
-											</div>
-											<p class="mt-1 text-xs font-medium text-slate-200">Deep Comprehensive</p>
-											<p class="mt-0.5 text-[11px] text-slate-400">MCQ + Coding + Audio proctored exam.</p>
-										</div>
-									</label>
-								</div>
-							</div>
-							<div>
-								<label for="target_docs" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-									Target Docs / RFC / Repo URL <span class="text-slate-500 font-normal normal-case">(optional)</span>
-								</label>
-								<textarea
-									id="target_docs"
-									name="target_docs"
-									rows="3"
-									placeholder="Paste documentation URLs, architecture notes, or specific APIs you need to ship with..."
-									class="w-full rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-								></textarea>
-							</div>
-						</fieldset>
-						<div class="flex flex-wrap items-center justify-end gap-3 pt-1">
-							<button
-								type="button"
-								hx-post="/api/paths/generate"
-								hx-target="#generation-area"
-								hx-swap="innerHTML"
-								hx-include="closest form"
-								class="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-medium text-slate-300 hover:border-slate-600 hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors"
-							>
-								<span>Skip Exam &amp; Generate Path Directly</span>
-							</button>
-							<button
-								type="submit"
-								class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-950 transition-colors"
-							>
-								<span>Take AI Diagnostic Exam</span>
-							</button>
-						</div>
-					</form>
-				</div>
-				<div id="generation-area" class="space-y-4"></div>
-			</section>
-			<aside class="lg:col-span-4 space-y-4">
-				<div class="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
-					<div class="flex items-center justify-between mb-4">
-						<h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">
-							Saved Learning Paths
-						</h2>
-						<span class="rounded-full bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-400">
-							{ strconv.Itoa(len(existingPaths)) }
-						</span>
-					</div>
-					if len(existingPaths) == 0 {
-						<p class="text-xs text-slate-500">
-							No saved paths yet. Submit your stack and target language to take a diagnostic exam or generate your first micro-sprint roadmap.
-						</p>
-					} else {
-						<ul class="space-y-2.5">
-							for _, lp := range existingPaths {
-								<li>
-									<a
-										href={ templ.SafeURL(fmt.Sprintf("/dashboard/%s", lp.ID)) }
-										class="block rounded-lg border border-slate-800 bg-slate-950/70 p-3.5 hover:border-indigo-500/50 hover:bg-slate-900 transition-colors"
+								<!-- Footer Actions -->
+								<div class="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-4">
+									<button
+										type="button"
+										data-wizard-goto="2"
+										class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low font-label-lg text-sm font-medium text-on-surface transition-colors"
 									>
-										<p class="text-sm font-medium text-slate-100 line-clamp-2">
-											{ lp.CapstoneProject }
-										</p>
-										<div class="mt-2 flex items-center gap-3 font-mono text-[11px] text-slate-400">
-											<span>{ strconv.Itoa(len(lp.Steps)) } steps</span>
-											<span>&bull;</span>
-											<span>{ strconv.Itoa(lp.TotalMins) } mins</span>
-										</div>
-									</a>
-								</li>
-							}
-						</ul>
+										<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+										<span>Back</span>
+									</button>
+									<div class="flex flex-wrap items-center justify-end gap-3">
+										<button
+											type="button"
+											id="skip-exam-btn"
+											disabled
+											hx-post="/api/paths/generate"
+											hx-target="#generation-area"
+											hx-swap="innerHTML"
+											hx-include="closest form"
+											hx-indicator="#skip-exam-spinner"
+											hx-disabled-elt="#start-exam-btn, #skip-exam-btn"
+											class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low hover:border-primary-container hover:text-primary font-label-lg text-sm font-medium text-on-surface transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+										>
+											<span id="skip-exam-spinner" class="htmx-indicator material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
+											<span>Skip Exam &amp; Generate Path Directly</span>
+										</button>
+										<button
+											type="submit"
+											id="start-exam-btn"
+											disabled
+											class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-sm font-medium shadow-sm transition-all active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-primary-container disabled:active:scale-100"
+										>
+											<span id="onboarding-submit-spinner" class="htmx-indicator material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
+											<span id="start-exam-btn-label">Take AI Diagnostic Exam</span>
+											<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+										</button>
+									</div>
+								</div>
+							</div>
+					</form>
+				</section>
+				<!-- Live SSE Generation Area -->
+				<div id="generation-area" class="space-y-4">
+					if AgyAuthBlocked(ctx) {
+						@AgyAuthRequiredBanner("Sign in to Antigravity CLI before generating a diagnostic exam or learning path.")
 					}
 				</div>
-			</aside>
-		</div>
+			</div>
+		</main>
 		<script>
 			(function () {
+				var wizardForm = document.getElementById("onboarding-wizard-form");
+				var stepPanels = Array.prototype.slice.call(document.querySelectorAll("[data-wizard-step]"));
+				var stepTabs = Array.prototype.slice.call(document.querySelectorAll("[data-wizard-tab]"));
+				var connector1 = document.querySelector('[data-step-connector="1"]');
+				var connector2 = document.querySelector('[data-step-connector="2"]');
+				var summaryEl = document.getElementById("wizard-profile-summary");
+				var currentStep = 1;
+
+				function updateProfileSummary() {
+					if (!summaryEl || !wizardForm) return;
+					var parts = [];
+					var yrsEl = wizardForm.querySelector('input[name="experience_years"]');
+					if (yrsEl && yrsEl.value !== "") {
+						parts.push(yrsEl.value + " yrs experience");
+					}
+					var langNames = wizardForm.querySelectorAll('input[name="lang_exp_name"]');
+					var langYears = wizardForm.querySelectorAll('input[name="lang_exp_years"]');
+					var langs = [];
+					for (var i = 0; i < langNames.length; i++) {
+						var lname = (langNames[i].value || "").trim();
+						if (!lname) continue;
+						var lyr = langYears[i] ? (langYears[i].value || "").trim() : "";
+						langs.push(lyr ? (lname + " (" + lyr + "y)") : lname);
+					}
+					if (langs.length > 0) {
+						parts.push(langs.slice(0, 3).join(", "));
+					}
+					var focusEl = wizardForm.querySelector('select[name="focus_field"]');
+					if (focusEl && focusEl.value) {
+						parts.push(focusEl.value);
+					}
+					summaryEl.textContent = parts.length > 0 ? parts.join(" \u00b7 ") : "Profile configured";
+				}
+
+				function setWizardStep(targetStep) {
+					var n = parseInt(targetStep, 10);
+					if (isNaN(n) || n < 1 || n > stepPanels.length) return;
+					currentStep = n;
+
+					stepPanels.forEach(function (panel) {
+						var idx = parseInt(panel.getAttribute("data-wizard-step"), 10);
+						panel.classList.toggle("hidden", idx !== currentStep);
+					});
+
+					if (currentStep === 3) {
+						updateProfileSummary();
+					}
+
+					if (connector1) {
+						var c1Color = currentStep > 2 ? "bg-secondary" : (currentStep === 2 ? "bg-primary-container" : "bg-outline-variant");
+						connector1.className = "flex-1 h-0.5 mx-4 transition-colors " + c1Color;
+					}
+					if (connector2) {
+						var c2Color = currentStep > 2 ? "bg-primary-container" : "bg-outline-variant";
+						connector2.className = "flex-1 h-0.5 mx-4 transition-colors " + c2Color;
+					}
+
+					stepTabs.forEach(function (tab) {
+						var idx = parseInt(tab.getAttribute("data-wizard-tab"), 10);
+						var badge = tab.querySelector("[data-step-badge]");
+						var kicker = tab.querySelector("[data-step-kicker]");
+						var title = tab.querySelector("[data-step-title]");
+
+						if (idx === currentStep) {
+							tab.setAttribute("aria-current", "step");
+							if (badge) {
+								badge.className = "w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 shadow-sm transition-colors";
+								badge.textContent = String(idx);
+							}
+							if (kicker) {
+								kicker.className = "block font-label-sm text-[11px] font-semibold tracking-wider text-primary";
+							}
+							if (title) {
+								title.className = "block font-label-lg text-sm font-semibold text-on-surface";
+							}
+						} else if (idx < currentStep) {
+							tab.removeAttribute("aria-current");
+							if (badge) {
+								badge.className = "w-8 h-8 rounded-full bg-secondary text-on-secondary flex items-center justify-center shrink-0 transition-colors";
+								badge.innerHTML = '<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: \'FILL\' 1;" aria-hidden="true">check</span>';
+							}
+							if (kicker) {
+								kicker.className = "block font-label-sm text-[11px] font-semibold tracking-wider text-secondary";
+							}
+							if (title) {
+								title.className = "block font-label-lg text-sm font-medium text-on-surface";
+							}
+						} else {
+							tab.removeAttribute("aria-current");
+							if (badge) {
+								badge.className = "w-8 h-8 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant flex items-center justify-center font-mono-code text-[13px] font-semibold shrink-0 group-hover:border-primary-container group-hover:text-primary transition-colors";
+								badge.textContent = String(idx);
+							}
+							if (kicker) {
+								kicker.className = "block font-label-sm text-[11px] font-semibold tracking-wider text-on-surface-variant group-hover:text-primary transition-colors";
+							}
+							if (title) {
+								title.className = "block font-label-lg text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors";
+							}
+						}
+					});
+				}
+
+				function isStepValid(stepNum, report) {
+					var panel = stepPanels[stepNum - 1];
+					if (!panel) return true;
+					var fields = panel.querySelectorAll("input, select, textarea");
+					for (var i = 0; i < fields.length; i++) {
+						if (fields[i].disabled) continue;
+						var isValid = fields[i].validity ? fields[i].validity.valid : true;
+						if (!isValid) {
+							if (report && typeof fields[i].reportValidity === "function") {
+								fields[i].reportValidity();
+							}
+							return false;
+						}
+					}
+					if (stepNum === 2) {
+						var checkedStack = panel.querySelectorAll('input[name="current_stack"]:checked').length;
+						var customEl = panel.querySelector('input[name="custom_stack"]');
+						var hasCustom = customEl && (customEl.value || "").trim().length > 0;
+						return checkedStack > 0 || hasCustom;
+					}
+					if (stepNum === 3) {
+						var langEl = panel.querySelector('input[name="target_language"]');
+						return !!(langEl && (langEl.value || "").trim().length > 0);
+					}
+					return true;
+				}
+
+				function updateStepButtons() {
+					var s1 = isStepValid(1, false);
+					var s2 = isStepValid(2, false);
+					var s3 = isStepValid(3, false);
+					var next1 = document.getElementById("wizard-next-step-1");
+					var next2 = document.getElementById("wizard-next-step-2");
+					var startBtn = document.getElementById("start-exam-btn");
+					var skipBtn = document.getElementById("skip-exam-btn");
+					if (next1) next1.disabled = !s1;
+					if (next2) next2.disabled = !s2;
+					if (startBtn) startBtn.disabled = !(s1 && s2 && s3);
+					if (skipBtn) skipBtn.disabled = !(s1 && s2 && s3);
+				}
+
+				function validateCurrentStep() {
+					return isStepValid(currentStep, true);
+				}
+
+				if (wizardForm) {
+					wizardForm.addEventListener("input", updateStepButtons);
+					wizardForm.addEventListener("change", updateStepButtons);
+					wizardForm.addEventListener("htmx:beforeRequest", function () {
+						var lbl = document.getElementById("start-exam-btn-label");
+						if (lbl) lbl.textContent = "Starting...";
+					});
+					wizardForm.addEventListener("htmx:afterRequest", function () {
+						var lbl = document.getElementById("start-exam-btn-label");
+						if (lbl) lbl.textContent = "Take AI Diagnostic Exam";
+						updateStepButtons();
+					});
+				}
+				updateStepButtons();
+
+				stepTabs.forEach(function (tab) {
+					tab.addEventListener("click", function () {
+						var target = parseInt(tab.getAttribute("data-wizard-tab"), 10);
+						if (target > currentStep && !validateCurrentStep()) return;
+						setWizardStep(target);
+					});
+				});
+
+				if (wizardForm) {
+					wizardForm.addEventListener("click", function (ev) {
+						var btn = ev.target.closest("[data-wizard-goto]");
+						if (!btn) return;
+						var target = parseInt(btn.getAttribute("data-wizard-goto"), 10);
+						if (target > currentStep && !validateCurrentStep()) return;
+						setWizardStep(target);
+					});
+					wizardForm.addEventListener("invalid", function (ev) {
+						var panel = ev.target.closest("[data-wizard-step]");
+						if (panel) {
+							setWizardStep(panel.getAttribute("data-wizard-step"));
+						}
+					}, true);
+				}
+
 				var addBtn = document.getElementById("add-lang-exp-btn");
 				var rows = document.getElementById("lang-exp-rows");
 				var tpl = document.getElementById("lang-exp-row-template");
-				if (!addBtn || !rows || !tpl) return;
-				addBtn.addEventListener("click", function () {
-					var frag = tpl.content.cloneNode(true);
-					rows.appendChild(frag);
-					var inputs = rows.querySelectorAll('input[name="lang_exp_name"]');
-					if (inputs.length > 0) {
-						inputs[inputs.length - 1].focus();
-					}
-				});
-				rows.addEventListener("click", function (ev) {
-					var btn = ev.target.closest('[data-remove-lang-row="true"]');
-					if (!btn) return;
-					var row = btn.closest(".lang-exp-row");
-					if (!row) return;
-					if (rows.querySelectorAll(".lang-exp-row").length > 1) {
-						row.remove();
-					} else {
-						row.querySelectorAll("input").forEach(function (inp) {
-							inp.value = inp.type === "number" ? "0" : "";
+				if (addBtn && rows && tpl) {
+					addBtn.addEventListener("click", function () {
+						var frag = tpl.content.cloneNode(true);
+						rows.appendChild(frag);
+						var inputs = rows.querySelectorAll('input[name="lang_exp_name"]');
+						if (inputs.length > 0) {
+							inputs[inputs.length - 1].focus();
+						}
+					});
+					rows.addEventListener("click", function (ev) {
+						var btn = ev.target.closest('[data-remove-lang-row="true"]');
+						if (!btn) return;
+						var row = btn.closest(".lang-exp-row");
+						if (!row) return;
+						if (rows.querySelectorAll(".lang-exp-row").length > 1) {
+							row.remove();
+						} else {
+							row.querySelectorAll("input").forEach(function (inp) {
+								inp.value = inp.type === "number" ? "0" : "";
+							});
+						}
+					});
+				}
+
+				var filterInput = document.getElementById("skill-filter-input");
+				var chipGrid = document.getElementById("skill-chip-grid");
+				var countBadge = document.getElementById("skill-filter-count");
+				var emptyMsg = document.getElementById("skill-filter-empty");
+				if (filterInput && chipGrid) {
+					var chips = Array.prototype.slice.call(chipGrid.querySelectorAll('[data-skill-chip="true"]'));
+					var totalCount = chips.length;
+					filterInput.addEventListener("input", function () {
+						var q = (filterInput.value || "").trim().toLowerCase();
+						var shown = 0;
+						chips.forEach(function (chip) {
+							var name = (chip.getAttribute("data-skill-name") || "").toLowerCase();
+							var match = q === "" || name.indexOf(q) !== -1;
+							chip.classList.toggle("hidden", !match);
+							if (match) shown++;
 						});
-					}
-				});
+						if (countBadge) {
+							countBadge.textContent = q === "" ? (totalCount + " skills") : (shown + " / " + totalCount);
+						}
+						if (emptyMsg) {
+							emptyMsg.classList.toggle("hidden", shown > 0);
+						}
+					});
+				}
 			})();
 		</script>
 	}
@@ -516,34 +925,50 @@ templ ExamStreamPanel(jobID, examID string) {
 		hx-ext="sse"
 		sse-connect={ fmt.Sprintf("/api/jobs/%s/stream", jobID) }
 		sse-close="done"
-		class="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4"
+		class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6 shadow-sm space-y-4"
 	>
-		<div class="flex items-center justify-between border-b border-slate-800 pb-3">
+		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3.5">
 			<div class="flex items-center gap-2.5">
-				<span class="h-2.5 w-2.5 rounded-full bg-indigo-400 animate-pulse"></span>
-				<h2 class="text-sm font-semibold text-slate-100">Athena Diagnostic Exam Generator</h2>
+				<span class="material-symbols-outlined text-primary text-[20px] animate-pulse" aria-hidden="true">auto_awesome</span>
+				<h2 class="font-headline-sm text-sm font-bold tracking-tight text-on-surface">Athena Diagnostic Exam Generator</h2>
 			</div>
-			<span class="font-mono text-xs text-slate-500">job:{ jobID }</span>
+			<span class="rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-mono-code text-[11px] text-on-surface-variant">job:{ jobID }</span>
 		</div>
-		<details open class="rounded-lg border border-slate-800 bg-slate-950/80">
-			<summary class="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-300 hover:text-indigo-300">
-				Athena's Thought Process
+		<div class="flex flex-wrap items-center gap-2 rounded-lg border border-primary-fixed bg-surface-container-low px-3.5 py-2.5 text-xs font-medium text-on-surface-variant">
+			<span class="inline-flex items-center gap-1.5 text-on-surface font-semibold">
+				<span class="h-1.5 w-1.5 rounded-full bg-secondary"></span>
+				Analyzing Profile
+			</span>
+			<span class="text-outline-variant">&middot;</span>
+			<span class="inline-flex items-center gap-1.5 text-on-surface font-semibold">
+				<span class="h-1.5 w-1.5 rounded-full bg-primary-container"></span>
+				Grounding in Official Docs
+			</span>
+			<span class="text-outline-variant">&middot;</span>
+			<span class="inline-flex items-center gap-1.5 text-primary font-semibold">
+				<span class="h-1.5 w-1.5 rounded-full bg-primary-container animate-pulse"></span>
+				Calibrating Assessment
+			</span>
+		</div>
+		<details open class="overflow-hidden rounded-xl border border-inverse-surface bg-inverse-surface text-inverse-on-surface font-mono-code">
+			<summary class="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-inverse-primary hover:text-white transition-colors">
+				Agent Oracle Trace &middot; Athena's Thought Process
 			</summary>
 			<div
 				sse-swap="thought"
 				hx-swap="beforeend"
 				aria-live="polite"
-				class="max-h-56 overflow-y-auto border-t border-slate-800/80 px-4 py-3 font-mono text-xs text-slate-300 space-y-1.5"
+				class="max-h-56 overflow-y-auto border-t border-white/10 px-4 py-3 text-xs text-inverse-on-surface space-y-1.5"
 			>
-				<p class="text-slate-500">Crafting diagnostic questions calibrated to your stack...</p>
+				<p class="text-inverse-primary/80">Crafting diagnostic questions calibrated to your stack...</p>
 			</div>
 		</details>
 		<div sse-swap="artifact" hx-swap="beforeend" class="space-y-4"></div>
 		<div sse-swap="error" hx-swap="innerHTML"></div>
 		<div sse-swap="done" hx-swap="innerHTML">
 			if examID != "" {
-				<p class="text-xs text-slate-500">
-					Preparing diagnostic exam <span class="font-mono text-slate-400">{ examID }</span>...
+				<p class="text-xs text-on-surface-variant">
+					Preparing diagnostic exam <span class="font-mono-code text-on-surface">{ examID }</span>...
 				</p>
 			}
 		</div>
@@ -551,17 +976,35 @@ templ ExamStreamPanel(jobID, examID string) {
 }
 
 templ ExamReadyBanner(examID string) {
-	<div class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-4 py-3.5">
-		<div>
-			<p class="text-sm font-semibold text-indigo-200">Diagnostic exam ready</p>
-			<p class="text-xs text-indigo-200/80">Answer a focused set of conceptual, coding, and algorithmic questions so Athena skips what you already know.</p>
+	<div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-secondary/30 bg-secondary-fixed/25 px-4 py-3.5">
+		<div class="flex items-start gap-2.5">
+			<span class="material-symbols-outlined text-secondary text-[20px] mt-0.5 shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+			<div>
+				<p class="text-sm font-bold text-on-secondary-fixed-variant">Diagnostic exam ready</p>
+				<p class="mt-0.5 text-xs text-on-surface-variant">Answer a focused set of conceptual, coding, and algorithmic questions so Athena skips what you already know.</p>
+			</div>
 		</div>
-		<a
-			href={ templ.SafeURL(fmt.Sprintf("/exams/%s", examID)) }
-			class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition-colors"
-		>
-			<span>Start Diagnostic Exam &rarr;</span>
-		</a>
+		<div class="flex flex-wrap items-center gap-2">
+			<a
+				id="auto-redirect-hub-link"
+				href="/"
+				class="inline-flex items-center gap-1.5 rounded-lg bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary shadow-sm hover:bg-primary transition-colors"
+			>
+				<span>Go to Dashboard</span>
+				<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+			</a>
+			<a
+				href={ templ.SafeURL(fmt.Sprintf("/exams/%s", examID)) }
+				class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-low transition-colors"
+			>
+				<span>Start Diagnostic Exam</span>
+			</a>
+		</div>
+		<script>
+			(function () {
+				window.location.assign("/");
+			})();
+		</script>
 	</div>
 }
 
@@ -571,34 +1014,50 @@ templ LiveStreamPanel(jobID, pathID string) {
 		hx-ext="sse"
 		sse-connect={ fmt.Sprintf("/api/jobs/%s/stream", jobID) }
 		sse-close="done"
-		class="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4"
+		class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6 shadow-sm space-y-4"
 	>
-		<div class="flex items-center justify-between border-b border-slate-800 pb-3">
+		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3.5">
 			<div class="flex items-center gap-2.5">
-				<span class="h-2.5 w-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
-				<h2 class="text-sm font-semibold text-slate-100">Athena Generation Pipeline</h2>
+				<span class="material-symbols-outlined text-primary text-[20px] animate-pulse" aria-hidden="true">auto_awesome</span>
+				<h2 class="font-headline-sm text-sm font-bold tracking-tight text-on-surface">Athena Generation Pipeline</h2>
 			</div>
-			<span class="font-mono text-xs text-slate-500">job:{ jobID }</span>
+			<span class="rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-mono-code text-[11px] text-on-surface-variant">job:{ jobID }</span>
 		</div>
-		<details open class="rounded-lg border border-slate-800 bg-slate-950/80">
-			<summary class="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-300 hover:text-indigo-300">
-				Athena's Thought Process
+		<div class="flex flex-wrap items-center gap-2 rounded-lg border border-primary-fixed bg-surface-container-low px-3.5 py-2.5 text-xs font-medium text-on-surface-variant">
+			<span class="inline-flex items-center gap-1.5 text-on-surface font-semibold">
+				<span class="h-1.5 w-1.5 rounded-full bg-secondary"></span>
+				Analyzing Profile
+			</span>
+			<span class="text-outline-variant">&middot;</span>
+			<span class="inline-flex items-center gap-1.5 text-on-surface font-semibold">
+				<span class="h-1.5 w-1.5 rounded-full bg-primary-container"></span>
+				Grounding in Official Docs
+			</span>
+			<span class="text-outline-variant">&middot;</span>
+			<span class="inline-flex items-center gap-1.5 text-primary font-semibold">
+				<span class="h-1.5 w-1.5 rounded-full bg-primary-container animate-pulse"></span>
+				Calibrating Assessment
+			</span>
+		</div>
+		<details open class="overflow-hidden rounded-xl border border-inverse-surface bg-inverse-surface text-inverse-on-surface font-mono-code">
+			<summary class="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-inverse-primary hover:text-white transition-colors">
+				Agent Oracle Trace &middot; Athena's Thought Process
 			</summary>
 			<div
 				sse-swap="thought"
 				hx-swap="beforeend"
 				aria-live="polite"
-				class="max-h-56 overflow-y-auto border-t border-slate-800/80 px-4 py-3 font-mono text-xs text-slate-300 space-y-1.5"
+				class="max-h-56 overflow-y-auto border-t border-white/10 px-4 py-3 text-xs text-inverse-on-surface space-y-1.5"
 			>
-				<p class="text-slate-500">Connecting to Athena agent runtime...</p>
+				<p class="text-inverse-primary/80">Connecting to Athena agent runtime...</p>
 			</div>
 		</details>
 		<div sse-swap="artifact" hx-swap="beforeend" class="space-y-4"></div>
 		<div sse-swap="error" hx-swap="innerHTML"></div>
 		<div sse-swap="done" hx-swap="innerHTML">
 			if pathID != "" {
-				<p class="text-xs text-slate-500">
-					Preparing dashboard for path <span class="font-mono text-slate-400">{ pathID }</span>...
+				<p class="text-xs text-on-surface-variant">
+					Preparing dashboard for path <span class="font-mono-code text-on-surface">{ pathID }</span>...
 				</p>
 			}
 		</div>
@@ -607,40 +1066,53 @@ templ LiveStreamPanel(jobID, pathID string) {
 
 templ ThoughtLine(text string) {
 	<div class="flex items-start gap-2 leading-relaxed">
-		<span class="select-none text-indigo-400">&rsaquo;</span>
-		<span class="text-slate-300">{ text }</span>
+		<span class="select-none text-inverse-primary">&rsaquo;</span>
+		<span class="text-inverse-on-surface">{ text }</span>
 	</div>
 }
 
 templ ErrorBanner(message string, fallback bool) {
 	if fallback {
-		<div class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-			<div class="flex items-center gap-2 font-semibold text-amber-300">
+		<div class="rounded-xl border border-tertiary-fixed-dim bg-tertiary-fixed/40 px-4 py-3 text-sm text-on-surface">
+			<div class="flex items-center gap-2 font-semibold text-tertiary">
 				<span>Deterministic Fallback Active</span>
 			</div>
-			<p class="mt-1 text-xs text-amber-200/90">{ message }</p>
+			<p class="mt-1 text-xs text-on-tertiary-fixed-variant">{ message }</p>
 		</div>
 	} else {
-		<div class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-			<div class="flex items-center gap-2 font-semibold text-rose-300">
+		<div class="rounded-xl border border-error/30 bg-error-container px-4 py-3 text-sm text-on-surface">
+			<div class="flex items-center gap-2 font-semibold text-error">
 				<span>Generation Error</span>
 			</div>
-			<p class="mt-1 text-xs text-rose-200/90">{ message }</p>
+			<p class="mt-1 text-xs text-on-error-container">{ message }</p>
 		</div>
 	}
 }
 
 templ StreamDoneBanner(pathID string) {
-	<div class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3.5">
-		<div>
-			<p class="text-sm font-semibold text-emerald-300">Learning path ready</p>
-			<p class="text-xs text-emerald-200/80">Your delta roadmap, katas, and pre-standup queue have been saved.</p>
+	<div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-secondary/30 bg-secondary-fixed/25 px-4 py-3.5">
+		<div class="flex items-start gap-2.5">
+			<span class="material-symbols-outlined text-secondary text-[20px] mt-0.5 shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+			<div>
+				<p class="text-sm font-bold text-on-secondary-fixed-variant">Learning path ready</p>
+				<p class="mt-0.5 text-xs text-on-surface-variant">Your delta roadmap, katas, and pre-standup queue have been saved.</p>
+			</div>
 		</div>
 		<a
+			id="auto-redirect-dashboard-link"
 			href={ templ.SafeURL(fmt.Sprintf("/dashboard/%s", pathID)) }
-			class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 transition-colors"
+			class="inline-flex items-center gap-1.5 rounded-lg bg-secondary px-4 py-2 text-xs font-semibold text-on-secondary shadow-sm hover:bg-on-secondary-fixed-variant transition-colors"
 		>
-			<span>Open Dashboard &rarr;</span>
+			<span>Open Dashboard</span>
+			<span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
 		</a>
+		<script>
+			(function () {
+				var link = document.getElementById("auto-redirect-dashboard-link");
+				if (link && link.getAttribute("href")) {
+					window.location.assign(link.getAttribute("href"));
+				}
+			})();
+		</script>
 	</div>
 }

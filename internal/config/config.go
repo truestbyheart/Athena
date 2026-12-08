@@ -45,13 +45,13 @@ func Load() (Config, error) {
 	cfg := Config{
 		Port:                     envOr("PORT", "8080"),
 		DBPath:                   envOr("DB_PATH", "./data/athena.db"),
-		WorkspaceRoot:            envOr("WORKSPACE_ROOT", "/tmp/workspaces"),
+		WorkspaceRoot:            envOr("WORKSPACE_ROOT", "./data/workspaces"),
 		SkillsGraphPath:          envOr("SKILLS_GRAPH_PATH", "./skills.json"),
 		RuntimeSkillsDir:         envOr("RUNTIME_SKILLS_DIR", "./runtime/skills"),
 		AGYBin:                   envOr("AGY_BIN", "agy"),
-		AGYTimeout:               2 * time.Minute,
-		AGYModel:                 envOr("AGY_MODEL", "gemini-3.8-flash-low"),
-		AGYEffort:                envOr("AGY_EFFORT", "low"),
+		AGYTimeout:               0, // 0 = indefinite (no deadline)
+		AGYModel:                 envOr("AGY_MODEL", "gemini-4-neon-medium"),
+		AGYEffort:                envOr("AGY_EFFORT", ""),
 		AGYMode:                  envOr("AGY_MODE", "accept-edits"),
 		AGYAuthMode:              strings.ToLower(envOr("AGY_AUTH_MODE", "auto")),
 		GoogleClientID:           strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
@@ -61,7 +61,9 @@ func Load() (Config, error) {
 		LogFormat:                strings.ToLower(envOr("LOG_FORMAT", "text")),
 	}
 
-	if rawDemo := strings.TrimSpace(os.Getenv("ALLOW_DEMO_LOGIN")); rawDemo != "" {
+	if isTruthyEnv(os.Getenv("DISABLE_DEVELOPER_LOGIN")) {
+		cfg.AllowDemoLogin = false
+	} else if rawDemo := strings.TrimSpace(os.Getenv("ALLOW_DEMO_LOGIN")); rawDemo != "" {
 		cfg.AllowDemoLogin = strings.EqualFold(rawDemo, "true") || rawDemo == "1"
 	} else {
 		// Default demo login ON only when Google OAuth is not configured.
@@ -94,8 +96,8 @@ func Load() (Config, error) {
 		if err != nil {
 			return Config{}, fmt.Errorf("parse AGY_TIMEOUT %q: %w", rawTimeout, err)
 		}
-		if d <= 0 {
-			return Config{}, fmt.Errorf("AGY_TIMEOUT must be positive, got %s", d)
+		if d < 0 {
+			return Config{}, fmt.Errorf("AGY_TIMEOUT must be >= 0 (0 = indefinite), got %s", d)
 		}
 		cfg.AGYTimeout = d
 	}
@@ -144,4 +146,13 @@ func envOr(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func isTruthyEnv(raw string) bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "1", "true", "yes", "on":
+		return true
+	default:
+		return false
+	}
 }

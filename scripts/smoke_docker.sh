@@ -5,8 +5,10 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 BASE_URL="${ATHENA_SMOKE_URL:-http://localhost:8080}"
+COOKIE_JAR="$(mktemp)"
 
 cleanup() {
+  rm -f "$COOKIE_JAR"
   echo "[smoke] Tearing down docker compose stack..."
   docker compose down --remove-orphans >/dev/null 2>&1 || true
 }
@@ -35,27 +37,38 @@ wait_for_healthz
 
 echo "[smoke] Verifying agy CLI is installed and healthy in /healthz..."
 HEALTHZ_JSON="$(curl -fsS "${BASE_URL}/healthz")"
-if ! printf '%s' "$HEALTHZ_JSON" | grep -q '"agy":"ok"'; then
+if ! grep -q '"agy":"ok"' <<<"$HEALTHZ_JSON"; then
   echo "[smoke] ERROR: /healthz did not report agy=ok: ${HEALTHZ_JSON}" >&2
   exit 1
 fi
 echo "[smoke] /healthz reports agy=ok: ${HEALTHZ_JSON}"
 
-echo "[smoke] Checking GET ${BASE_URL}/ ..."
-ONBOARD_HTML="$(curl -fsS "${BASE_URL}/")"
-if ! printf '%s' "$ONBOARD_HTML" | grep -q "Athena"; then
+echo "[smoke] Signing in via demo login POST ${BASE_URL}/auth/demo ..."
+curl -fsS -c "$COOKIE_JAR" -X POST "${BASE_URL}/auth/demo" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  --data-urlencode "name=Smoke Tester" \
+  --data-urlencode "email=smoke@athena.local" >/dev/null
+
+echo "[smoke] Checking authenticated GET ${BASE_URL}/ ..."
+ONBOARD_HTML="$(curl -fsS -b "$COOKIE_JAR" "${BASE_URL}/")"
+if ! grep -q "Athena" <<<"$ONBOARD_HTML"; then
   echo "[smoke] ERROR: GET / response did not contain 'Athena'" >&2
   exit 1
 fi
 echo "[smoke] GET / returned 200 and contains Athena."
 
+echo "[smoke] Verifying global runtime harness in /data/workspaces ..."
+docker compose exec -T athena test -f /data/workspaces/GEMINI.md
+docker compose exec -T athena test -f /data/workspaces/.agents/hooks.json
+
 echo "[smoke] Posting sample onboarding form to POST ${BASE_URL}/api/paths/generate ..."
-GEN_HTML="$(curl -fsS -X POST "${BASE_URL}/api/paths/generate" \
+GEN_HTML="$(curl -fsS -b "$COOKIE_JAR" -X POST "${BASE_URL}/api/paths/generate" \
   -H "Content-Type: application/x-www-form-urlencoded" \
+  --data-urlencode "target_language=Go" \
   --data-urlencode "current_stack=Python" \
   --data-urlencode "experience=Senior Engineer (5+ yrs)" \
   --data-urlencode "target_goal=Go Concurrency")"
-if ! printf '%s' "$GEN_HTML" | grep -q "sse-connect"; then
+if ! grep -q "sse-connect" <<<"$GEN_HTML"; then
   echo "[smoke] ERROR: POST /api/paths/generate response did not contain 'sse-connect'" >&2
   exit 1
 fi
@@ -68,7 +81,7 @@ wait_for_healthz
 
 echo "[smoke] Verifying agy CLI is installed and healthy in /healthz..."
 HEALTHZ_JSON="$(curl -fsS "${BASE_URL}/healthz")"
-if ! printf '%s' "$HEALTHZ_JSON" | grep -q '"agy":"ok"'; then
+if ! grep -q '"agy":"ok"' <<<"$HEALTHZ_JSON"; then
   echo "[smoke] ERROR: /healthz did not report agy=ok: ${HEALTHZ_JSON}" >&2
   exit 1
 fi

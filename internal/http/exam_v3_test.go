@@ -217,14 +217,14 @@ func TestExamV3JSONGenerateFetchSubmitAndResults(t *testing.T) {
 		t.Fatalf("GET /exams/%s JSON unexpected status=%d body=%s", genResp.ExamID, altResp.StatusCode, string(altBody))
 	}
 
-	// Unauthenticated caller must be rejected with 403 Forbidden.
+	// Unauthenticated caller must be rejected with 401 Unauthorized.
 	anonResp, err := (&stdhttp.Client{Timeout: 5 * time.Second}).Get(ts.URL + genResp.ExamURL)
 	if err != nil {
 		t.Fatalf("anon GET %s: %v", genResp.ExamURL, err)
 	}
 	_ = anonResp.Body.Close()
-	if anonResp.StatusCode != stdhttp.StatusForbidden {
-		t.Fatalf("anon GET %s status=%d, want 403", genResp.ExamURL, anonResp.StatusCode)
+	if anonResp.StatusCode != stdhttp.StatusUnauthorized {
+		t.Fatalf("anon GET %s status=%d, want 401", genResp.ExamURL, anonResp.StatusCode)
 	}
 
 	// 4. JSON POST /api/exams/{id}/submit returns 200 JSON ExamResult.
@@ -390,7 +390,7 @@ func TestExamV3AllThreeQuestionTypesJSONContract(t *testing.T) {
 		t.Fatalf("SaveExam: %v", err)
 	}
 
-	client := &stdhttp.Client{Timeout: 10 * time.Second}
+	client := demoSignedInClient(t, ts.URL, "Tri Dev", "tri@athena.dev")
 
 	// GET /api/exams/{id} must return all 3 question types and NEVER leak rubric.
 	resp, err := client.Get(ts.URL + "/api/exams/" + exam.ID)
@@ -511,11 +511,9 @@ func TestExamV3HTMLFormProfileAndMultimodalSubmission(t *testing.T) {
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("HX-Request", "true")
 
-	client := &stdhttp.Client{
-		Timeout: 10 * time.Second,
-		CheckRedirect: func(*stdhttp.Request, []*stdhttp.Request) error {
-			return stdhttp.ErrUseLastResponse
-		},
+	client := demoSignedInClient(t, ts.URL, "Form Dev", "formdev@athena.dev")
+	client.CheckRedirect = func(*stdhttp.Request, []*stdhttp.Request) error {
+		return stdhttp.ErrUseLastResponse
 	}
 
 	resp, err := client.Do(req)
@@ -618,7 +616,7 @@ func TestExamV3HTMLFormProfileAndMultimodalSubmission(t *testing.T) {
 
 func TestExamV3LangExpYearsNaNReturns400(t *testing.T) {
 	ts, _ := newExamV3TestServer(t)
-	client := &stdhttp.Client{Timeout: 5 * time.Second}
+	client := demoSignedInClient(t, ts.URL, "Grace Hopper", "grace@athena.dev")
 
 	form := url.Values{}
 	form.Set("name", "Grace Hopper")
@@ -713,11 +711,9 @@ func TestExamV3UntouchedStarterCodeScoresZero(t *testing.T) {
 			}
 
 			crlfStarter := strings.ReplaceAll(starter, "\n", "\r\n")
-			client := &stdhttp.Client{
-				Timeout: 10 * time.Second,
-				CheckRedirect: func(*stdhttp.Request, []*stdhttp.Request) error {
-					return stdhttp.ErrUseLastResponse
-				},
+			client := demoSignedInClient(t, ts.URL, "Starter Dev", "starter@athena.dev")
+			client.CheckRedirect = func(*stdhttp.Request, []*stdhttp.Request) error {
+				return stdhttp.ErrUseLastResponse
 			}
 
 			if tc.asJSON {
@@ -822,11 +818,9 @@ func TestExamV3MCQNotesFieldCapturedOnFormSubmit(t *testing.T) {
 		t.Fatalf("SaveExam: %v", err)
 	}
 
-	client := &stdhttp.Client{
-		Timeout: 10 * time.Second,
-		CheckRedirect: func(*stdhttp.Request, []*stdhttp.Request) error {
-			return stdhttp.ErrUseLastResponse
-		},
+	client := demoSignedInClient(t, ts.URL, "MCQ Notes Dev", "mcqnotes@athena.dev")
+	client.CheckRedirect = func(*stdhttp.Request, []*stdhttp.Request) error {
+		return stdhttp.ErrUseLastResponse
 	}
 
 	form := url.Values{}
@@ -916,11 +910,13 @@ func TestExamV3ForbiddenReturnsJSONWhenAcceptJSON(t *testing.T) {
 	anonClient := &stdhttp.Client{Timeout: 5 * time.Second}
 
 	for _, tc := range []struct {
-		name   string
-		client *stdhttp.Client
+		name       string
+		client     *stdhttp.Client
+		wantStatus int
+		wantError  string
 	}{
-		{name: "unauthenticated", client: anonClient},
-		{name: "wrong_user", client: otherClient},
+		{name: "unauthenticated", client: anonClient, wantStatus: stdhttp.StatusUnauthorized, wantError: "unauthorized"},
+		{name: "wrong_user", client: otherClient, wantStatus: stdhttp.StatusForbidden, wantError: "forbidden"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			req, err := stdhttp.NewRequest(stdhttp.MethodGet, ts.URL+"/api/exams/"+exam.ID, nil)
@@ -936,8 +932,8 @@ func TestExamV3ForbiddenReturnsJSONWhenAcceptJSON(t *testing.T) {
 			body, _ := io.ReadAll(resp.Body)
 			_ = resp.Body.Close()
 
-			if resp.StatusCode != stdhttp.StatusForbidden {
-				t.Fatalf("status=%d, want 403; body=%s", resp.StatusCode, string(body))
+			if resp.StatusCode != tc.wantStatus {
+				t.Fatalf("status=%d, want %d; body=%s", resp.StatusCode, tc.wantStatus, string(body))
 			}
 			if ct := resp.Header.Get("Content-Type"); !strings.Contains(strings.ToLower(ct), "application/json") {
 				t.Fatalf("Content-Type=%q, want application/json", ct)
@@ -946,8 +942,8 @@ func TestExamV3ForbiddenReturnsJSONWhenAcceptJSON(t *testing.T) {
 			if err := json.Unmarshal(body, &payload); err != nil {
 				t.Fatalf("decode JSON error body: %v; raw=%s", err, string(body))
 			}
-			if payload["error"] != "forbidden" {
-				t.Fatalf("error=%q, want %q; raw=%s", payload["error"], "forbidden", string(body))
+			if payload["error"] != tc.wantError {
+				t.Fatalf("error=%q, want %q; raw=%s", payload["error"], tc.wantError, string(body))
 			}
 		})
 	}

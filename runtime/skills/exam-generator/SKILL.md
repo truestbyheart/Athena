@@ -49,6 +49,10 @@ Every exam **must** include a balanced mix of ALL THREE explicit `question_type`
 4. **Exact Totals**: Ensure `total_points` equals the sum of all question `points`, and the sum of all question `time_budget_mins` equals `duration_mins`.
 5. **Official-Docs Grounding (When `@input/kb_context.md` Is Present)**: Anchor prompts, `starter_code`, `choices`, and `rubric` criteria in version-accurate APIs, idioms, and gotchas from `@input/kb_context.md`. Never invent unsupported APIs. If `@input/kb_context.md` is absent, degrade cleanly using `@input/profile.json` and `@input/skills_graph.json`.
 6. **Target Language Discipline**: Set `target_language` to the exact target language from `@input/profile.json` (if empty, infer cleanly from `target_goal`).
+7. **Question & Code Formatting Rules**:
+   - Keep the question stem concise (1–3 crisp sentences) and avoid dumping long comma-separated stack lists into the prompt.
+   - Wrap all inline identifiers, keywords, APIs, and operators in single backticks (e.g., `` `PDO::prepare()` ``, `` `===` ``, `` `context.WithCancel` ``).
+   - Put any multi-line code snippet inside `prompt` in a fenced Markdown code block with the lowercase language tag (e.g., ```` ```php ... ``` ````) so Athena renders it in a syntax-highlighted dark code panel.
 
 ## Output Contract (`./output/00_exam.json`)
 Write **raw JSON only** (no markdown fences, no commentary, no stdout dump) matching `domain.DiagnosticExam` (`schema_version: "2.0"`) per `schema-self-healer`:

@@ -9,168 +9,332 @@ import (
 	"athena/internal/domain"
 )
 
+func dashboardNavUser(profile domain.SkillProfile) *domain.User {
+	name := strings.TrimSpace(profile.Name)
+	email := strings.TrimSpace(profile.Email)
+	if name == "" && email == "" {
+		return nil
+	}
+	if name == "" {
+		name = email
+	}
+	return &domain.User{
+		ID:    profile.UserID,
+		Name:  name,
+		Email: email,
+	}
+}
+
+func slateConceptBadgeClass(status domain.ConceptStatus) string {
+	switch status {
+	case domain.ConceptStatusSkip:
+		return "bg-secondary-container/50 text-on-secondary-fixed-variant border-secondary/30"
+	case domain.ConceptStatusDiff:
+		return "bg-tertiary-fixed/70 text-tertiary border-tertiary-fixed-dim/70"
+	case domain.ConceptStatusLearn:
+		return "bg-primary-fixed text-primary-container border-primary-fixed-dim/80"
+	default:
+		return "bg-surface-container-low text-on-surface-variant border-outline-variant"
+	}
+}
+
+func slateStepTypeBadgeClass(t domain.StepType) string {
+	switch t {
+	case domain.StepTypeDiff:
+		return "bg-tertiary-fixed text-tertiary border-tertiary-fixed-dim"
+	case domain.StepTypeKata:
+		return "bg-primary-container text-on-primary border-primary-container"
+	case domain.StepTypeTest:
+		return "bg-error-container text-error border-error/30"
+	case domain.StepTypeCapstone:
+		return "bg-inverse-surface text-inverse-on-surface border-inverse-surface"
+	case domain.StepTypeRefresh:
+		return "bg-secondary-container/60 text-on-secondary-container border-secondary/30"
+	default:
+		return "bg-surface-container-low text-on-surface-variant border-outline-variant"
+	}
+}
+
+func slateStepStatusBadgeClass(s domain.StepStatus) string {
+	switch s {
+	case domain.StepCompleted:
+		return "bg-secondary-container/60 text-on-secondary-container border-secondary/30"
+	case domain.StepInProgress:
+		return "bg-primary-fixed text-primary border-primary-fixed-dim"
+	case domain.StepSkipped:
+		return "bg-surface-container-low text-on-surface-variant border-outline-variant line-through"
+	default:
+		return "bg-surface-container-low text-on-surface-variant border-outline-variant"
+	}
+}
+
+func slateRiskBadgeClass(risk string) string {
+	switch strings.ToLower(strings.TrimSpace(risk)) {
+	case "high":
+		return "bg-error-container text-error border-error/30"
+	case "medium":
+		return "bg-tertiary-fixed text-tertiary border-tertiary-fixed-dim"
+	default:
+		return "bg-secondary-container/60 text-on-secondary-container border-secondary/30"
+	}
+}
+
+func completionPercent(steps []domain.LearningStep) int {
+	if len(steps) == 0 {
+		return 0
+	}
+	return (completedStepCount(steps) * 100) / len(steps)
+}
+
+func remainingStepMins(steps []domain.LearningStep) int {
+	total := 0
+	for _, s := range steps {
+		if s.Status != domain.StepCompleted && s.Status != domain.StepSkipped {
+			total += s.DurationMins
+		}
+	}
+	return total
+}
+
+func firstActiveStepIndex(steps []domain.LearningStep) int {
+	for i, s := range steps {
+		if s.Status != domain.StepCompleted {
+			return i
+		}
+	}
+	return -1
+}
+
+func stepCardContainerClass(step domain.LearningStep, isActive, isLocked bool) string {
+	if isLocked {
+		return "bg-surface-container-low/60 border border-outline-variant/80 opacity-80"
+	}
+	if isActive {
+		return "bg-surface-container-lowest border border-outline-variant border-l-4 border-l-primary-container shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)]"
+	}
+	if step.Status == domain.StepCompleted {
+		return "bg-surface-container-lowest border border-outline-variant border-l-4 border-l-secondary shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)]"
+	}
+	return "bg-surface-container-lowest border border-outline-variant shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)]"
+}
+
+func stepLockedBlocker(lp domain.LearningPath, idx int) (bool, *domain.LearningStep) {
+	unlocked, blocker := lp.IsStepIndexUnlocked(idx)
+	return !unlocked, blocker
+}
+
 templ GapSummaryCard(profileID string, ga domain.GapAnalysis) {
-	<section id="gap-summary-card" class="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-5">
-		<div class="flex flex-wrap items-center justify-between gap-3">
+	<div id="gap-summary-card" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)] flex flex-col gap-3.5">
+		<div class="flex items-center justify-between">
 			<div>
-				<h2 class="text-base font-semibold text-slate-100">Skill Gap Analysis</h2>
-				<p class="text-xs text-slate-400">Edit concepts to refine what Athena skips, diffs, or teaches from scratch.</p>
+				<h3 class="text-base font-semibold tracking-tight text-on-surface">Skill Gap Analysis</h3>
+				<p class="text-xs text-on-surface-variant mt-0.5">Refine what Athena skips, diffs, or teaches.</p>
 			</div>
-			<div class="flex items-center gap-2 font-mono text-xs">
-				<span class="rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-emerald-300">
-					Skipped: { strconv.Itoa(ga.SkippedCount) }
-				</span>
-				<span class="rounded-md border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-amber-300">
-					Diff: { strconv.Itoa(ga.DiffCount) }
-				</span>
-				<span class="rounded-md border border-indigo-500/30 bg-indigo-500/15 px-2.5 py-1 text-indigo-300">
-					Learn: { strconv.Itoa(ga.LearnCount) }
-				</span>
-			</div>
+			<span class="material-symbols-outlined text-on-surface-variant text-[18px]" aria-hidden="true">analytics</span>
+		</div>
+		<div class="flex flex-wrap items-center gap-2 text-xs font-medium tabular-nums">
+			<span class="text-secondary font-semibold">Skipped: { strconv.Itoa(ga.SkippedCount) }</span>
+			<span class="text-outline">&middot;</span>
+			<span class="text-tertiary font-semibold">Diff: { strconv.Itoa(ga.DiffCount) }</span>
+			<span class="text-outline">&middot;</span>
+			<span class="text-primary-container font-semibold">Learn: { strconv.Itoa(ga.LearnCount) }</span>
 		</div>
 		if len(ga.Items) == 0 {
-			<p class="text-xs text-slate-500">No concepts in this gap analysis yet.</p>
+			<p class="rounded-lg border border-outline-variant/70 bg-surface-container-low px-3 py-2.5 text-xs text-on-surface-variant">
+				No concepts in this gap analysis yet.
+			</p>
 		} else {
-			<ul class="divide-y divide-slate-800/80 rounded-lg border border-slate-800 bg-slate-950/60">
+			<div class="flex flex-col gap-2">
 				for _, item := range ga.Items {
-					<li class="flex flex-wrap items-start justify-between gap-3 p-3.5">
-						<div class="space-y-1 min-w-0 flex-1">
-							<div class="flex flex-wrap items-center gap-2">
-								<span class={ "inline-flex items-center rounded border px-2 py-0.5 font-mono text-[11px] uppercase", conceptBadgeClass(item.Status) }>
+					<div class="rounded-lg bg-surface-container-low border border-outline-variant px-3 py-2.5 flex items-start justify-between gap-2.5">
+						<div class="min-w-0 flex-1 space-y-1">
+							<div class="flex flex-wrap items-center gap-1.5">
+								<span class={ "inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase", slateConceptBadgeClass(item.Status) }>
 									{ string(item.Status) }
 								</span>
-								<span class="text-sm font-medium text-slate-100">{ item.Concept }</span>
+								<span class="text-xs font-semibold text-on-surface">{ item.Concept }</span>
 								if item.MappedFrom != "" {
-									<span class="rounded bg-slate-800/80 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+									<span class="rounded border border-outline-variant bg-surface-container-lowest px-1.5 py-0.5 font-mono text-[10px] text-on-surface-variant">
 										from { item.MappedFrom }
 									</span>
 								}
 								if item.EstimatedMins > 0 {
-									<span class="font-mono text-[11px] text-slate-500">
+									<span class="font-mono text-[10px] text-on-surface-variant tabular-nums">
 										~{ strconv.Itoa(item.EstimatedMins) }m
 									</span>
 								}
 							</div>
-							<p class="text-xs text-slate-400">{ item.Reason }</p>
+							if item.Reason != "" {
+								<p class="text-xs leading-relaxed text-on-surface-variant">{ item.Reason }</p>
+							}
 						</div>
 						<button
 							type="button"
 							hx-delete={ fmt.Sprintf("/api/profiles/%s/gaps?concept=%s", profileID, url.QueryEscape(item.Concept)) }
 							hx-target="#gap-summary-card"
 							hx-swap="outerHTML"
-							class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition-colors"
+							aria-label={ fmt.Sprintf("Remove %s", item.Concept) }
+							class="shrink-0 inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold text-on-surface-variant hover:text-error hover:bg-error-container/50 transition-colors"
 						>
-							Remove
+							&times;
 						</button>
-					</li>
+					</div>
 				}
-			</ul>
+			</div>
 		}
 		<form
 			hx-post={ fmt.Sprintf("/api/profiles/%s/gaps", profileID) }
 			hx-target="#gap-summary-card"
 			hx-swap="outerHTML"
-			class="grid gap-2.5 rounded-lg border border-slate-800 bg-slate-950/60 p-3.5 sm:grid-cols-12"
+			class="flex flex-col gap-2 pt-1 border-t border-outline-variant/60"
 		>
-			<input
-				type="text"
-				name="concept"
-				required
-				placeholder="Add concept (e.g. context.Context)"
-				class="sm:col-span-3 rounded-md border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
-			/>
-			<select
-				name="status"
-				class="sm:col-span-2 rounded-md border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
-			>
-				<option value="learn">learn</option>
-				<option value="diff">diff</option>
-				<option value="skip">skip</option>
-			</select>
-			<input
-				type="text"
-				name="mapped_from"
-				placeholder="Mapped from (optional)"
-				class="sm:col-span-2 rounded-md border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
-			/>
-			<input
-				type="text"
-				name="reason"
-				placeholder="Reason"
-				class="sm:col-span-3 rounded-md border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
-			/>
+			<div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+				<input
+					type="text"
+					name="concept"
+					required
+					placeholder="+ Add Skill to Gap"
+					class="sm:col-span-2 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-[13px] text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-1 focus:ring-primary-container focus:outline-none"
+				/>
+				<select
+					name="status"
+					aria-label="Concept status"
+					class="rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-[13px] font-medium text-on-surface focus:border-primary-container focus:ring-1 focus:ring-primary-container focus:outline-none"
+				>
+					<option value="learn">learn</option>
+					<option value="diff">diff</option>
+					<option value="skip">skip</option>
+				</select>
+			</div>
+			<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+				<input
+					type="text"
+					name="mapped_from"
+					placeholder="Mapped from (optional)"
+					class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-[13px] text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-1 focus:ring-primary-container focus:outline-none"
+				/>
+				<input
+					type="text"
+					name="reason"
+					placeholder="Reason"
+					class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-[13px] text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-1 focus:ring-primary-container focus:outline-none"
+				/>
+			</div>
 			<button
 				type="submit"
-				class="sm:col-span-2 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 transition-colors"
+				class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary-container text-on-primary text-xs font-semibold hover:bg-primary transition-colors"
 			>
-				Add Skill
+				<span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+				<span>Add Skill</span>
 			</button>
 		</form>
-	</section>
+	</div>
 }
 
 templ LearningTimeline(lp domain.LearningPath) {
-	<section id="learning-timeline" class="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-5">
-		<div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
-			<div>
-				<span class="font-mono text-[11px] uppercase tracking-wider text-indigo-400">Capstone Project</span>
-				<h2 class="mt-0.5 text-lg font-semibold text-slate-100">{ lp.CapstoneProject }</h2>
+	<div id="learning-timeline" class="flex flex-col gap-4">
+		<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)]">
+			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+				<div class="space-y-1.5">
+					<div class="flex flex-wrap items-center gap-2">
+						<span class="text-[11px] font-semibold uppercase tracking-wider text-primary-container bg-primary-fixed px-2 py-0.5 rounded">
+							Capstone Project
+						</span>
+						<span class="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
+							{ strconv.Itoa(lp.TotalMins) } mins total
+						</span>
+					</div>
+					<h2 class="text-xl font-semibold tracking-tight text-on-surface">{ lp.CapstoneProject }</h2>
+				</div>
+				<span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container/60 text-on-secondary-container text-xs font-semibold tabular-nums self-start sm:self-center">
+					<span class="material-symbols-outlined text-secondary text-[16px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+					<span>{ strconv.Itoa(completedStepCount(lp.Steps)) + "/" + strconv.Itoa(len(lp.Steps)) + " done" }</span>
+				</span>
 			</div>
-			<div class="flex items-center gap-3 font-mono text-xs text-slate-300">
-				<span class="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1">
-					{ strconv.Itoa(completedStepCount(lp.Steps)) }/{ strconv.Itoa(len(lp.Steps)) } done
-				</span>
-				<span class="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1">
-					{ strconv.Itoa(lp.TotalMins) } mins total
-				</span>
+			<div class="mt-4 pt-4 border-t border-outline-variant/60">
+				<div class="flex items-center justify-between mb-2">
+					<span class="text-xs font-medium text-on-surface-variant tabular-nums">
+						{ strconv.Itoa(completedStepCount(lp.Steps)) } / { strconv.Itoa(len(lp.Steps)) } Steps Completed &middot; { strconv.Itoa(remainingStepMins(lp.Steps)) } min remaining
+					</span>
+					<span class="font-mono text-[13px] font-semibold text-primary-container tabular-nums">
+						{ strconv.Itoa(completionPercent(lp.Steps)) }%
+					</span>
+				</div>
+				<div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+					<div
+						class="h-full bg-primary-container rounded-full transition-all duration-300"
+						style={ fmt.Sprintf("width: %d%%;", completionPercent(lp.Steps)) }
+					></div>
+				</div>
 			</div>
 		</div>
-		<div class="space-y-4">
-			for idx, step := range lp.Steps {
-				<article class="rounded-xl border border-slate-800 bg-slate-950/75 p-4 space-y-4">
-					<div class="flex flex-wrap items-start justify-between gap-3">
-						<div class="space-y-1">
-							<div class="flex flex-wrap items-center gap-2">
-								<span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-800 font-mono text-xs font-semibold text-slate-200">
+		for idx, step := range lp.Steps {
+			{{ locked, blocker := stepLockedBlocker(lp, idx) }}
+			<article
+				data-step-id={ step.ID }
+				data-step-locked={ strconv.FormatBool(locked) }
+				class={ "rounded-xl p-5 flex flex-col gap-4 transition-colors", stepCardContainerClass(step, !locked && idx == firstActiveStepIndex(lp.Steps), locked) }
+			>
+				<div class="flex flex-wrap items-start justify-between gap-3">
+					<div class="space-y-1.5 min-w-0 flex-1">
+						<div class="flex flex-wrap items-center gap-2.5">
+							if locked {
+								<span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-surface-container-high border border-outline-variant text-outline shrink-0" title="Complete previous chapter to unlock">
+									<span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span>
+								</span>
+							} else if step.Status == domain.StepCompleted {
+								<span class="material-symbols-outlined text-secondary text-[22px] shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+							} else if idx == firstActiveStepIndex(lp.Steps) {
+								<span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-primary-container font-mono text-xs font-semibold text-on-primary tabular-nums shrink-0">
 									{ strconv.Itoa(step.Order) }
 								</span>
-								<h3 class="text-base font-semibold text-slate-100">{ step.Title }</h3>
-								<span class="rounded bg-slate-800/80 px-2 py-0.5 font-mono text-[11px] text-slate-300">
-									{ strconv.Itoa(step.DurationMins) }m
+							} else {
+								<span class="material-symbols-outlined text-outline text-[22px] shrink-0" aria-hidden="true">radio_button_unchecked</span>
+							}
+							<h3 class={ "text-lg font-semibold tracking-tight", templ.KV("text-on-surface-variant", locked), templ.KV("text-on-surface", !locked) }>
+								Step { strconv.Itoa(step.Order) } &middot; { step.Title }
+							</h3>
+							<span class={ "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide tabular-nums", slateStepTypeBadgeClass(step.Type) }>
+								{ string(step.Type) } &middot; { strconv.Itoa(step.DurationMins) }m
+							</span>
+							if locked {
+								<span class="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-high px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">
+									<span class="material-symbols-outlined text-[13px]" aria-hidden="true">lock</span>
+									<span>locked</span>
 								</span>
-								<span class={ "inline-flex items-center rounded border px-2 py-0.5 font-mono text-[11px] uppercase", stepTypeBadgeClass(step.Type) }>
-									{ string(step.Type) }
-								</span>
-								<span class={ "inline-flex items-center rounded border px-2 py-0.5 font-mono text-[11px] uppercase", stepStatusBadgeClass(step.Status) }>
+							} else {
+								<span class={ "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide", slateStepStatusBadgeClass(step.Status) }>
 									{ string(step.Status) }
 								</span>
-							</div>
-							if len(step.Prerequisites) > 0 {
-								<p class="font-mono text-[11px] text-slate-500">
-									Prereqs: { strings.Join(step.Prerequisites, ", ") }
-								</p>
 							}
 						</div>
-						<div class="flex flex-wrap items-center gap-1.5">
+						if len(step.Prerequisites) > 0 {
+							<p class="font-mono text-xs text-on-surface-variant">
+								Prereqs: { strings.Join(step.Prerequisites, ", ") }
+							</p>
+						}
+					</div>
+					<div class="flex flex-wrap items-center gap-1.5 shrink-0">
+						if locked {
+							<span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant text-xs font-semibold text-on-surface-variant cursor-not-allowed select-none">
+								<span class="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
+								if blocker != nil {
+									<span>Finish Step { strconv.Itoa(blocker.Order) } first</span>
+								} else {
+									<span>Locked</span>
+								}
+							</span>
+						} else {
 							<button
 								type="button"
 								hx-post={ fmt.Sprintf("/api/paths/%s/steps/%s/status", lp.ID, step.ID) }
 								hx-vals={ fmt.Sprintf(`{"status":"%s"}`, domain.StepCompleted) }
 								hx-target="#learning-timeline"
 								hx-swap="outerHTML"
-								class="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 transition-colors"
+								class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-secondary-container/60 border border-secondary/30 text-xs font-semibold text-on-secondary-container hover:bg-secondary hover:text-on-secondary transition-colors"
 							>
-								Mark Complete
-							</button>
-							<button
-								type="button"
-								hx-post={ fmt.Sprintf("/api/paths/%s/steps/%s/status", lp.ID, step.ID) }
-								hx-vals={ fmt.Sprintf(`{"status":"%s"}`, domain.StepSkipped) }
-								hx-target="#learning-timeline"
-								hx-swap="outerHTML"
-								class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-slate-500 transition-colors"
-							>
-								Skip
+								<span class="material-symbols-outlined text-[15px]" aria-hidden="true">check_circle</span>
+								<span>Mark Complete</span>
 							</button>
 							<button
 								type="button"
@@ -179,7 +343,7 @@ templ LearningTimeline(lp domain.LearningPath) {
 								hx-vals={ fmt.Sprintf(`{"order":"%s"}`, reorderedStepIDsCSV(lp.Steps, idx, idx-1)) }
 								hx-target="#mentor-debate-drawer"
 								hx-swap="innerHTML"
-								class="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs text-slate-300 hover:border-indigo-500/50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+								class="px-2 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-mono text-xs text-on-surface-variant hover:border-primary-fixed-dim hover:bg-surface-container-low hover:text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
 								title="Propose moving step earlier"
 							>
 								&uarr; Up
@@ -191,253 +355,444 @@ templ LearningTimeline(lp domain.LearningPath) {
 								hx-vals={ fmt.Sprintf(`{"order":"%s"}`, reorderedStepIDsCSV(lp.Steps, idx, idx+1)) }
 								hx-target="#mentor-debate-drawer"
 								hx-swap="innerHTML"
-								class="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs text-slate-300 hover:border-indigo-500/50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+								class="px-2 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-mono text-xs text-on-surface-variant hover:border-primary-fixed-dim hover:bg-surface-container-low hover:text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
 								title="Propose moving step later"
 							>
 								&darr; Down
 							</button>
+						}
+					</div>
+				</div>
+				<!-- Focused Chapter Launch Strip (Full-Screen 20-Min Study & Timed Mastery Test) -->
+				if locked {
+					<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-outline-variant bg-surface-container-low px-4 py-3">
+						<div class="flex items-center gap-2.5 text-xs text-on-surface-variant">
+							<span class="material-symbols-outlined text-[18px] text-outline shrink-0" aria-hidden="true">lock</span>
+							if blocker != nil {
+								<span>
+									Complete <strong class="text-on-surface">Step { strconv.Itoa(blocker.Order) } &middot; { blocker.Title }</strong> to unlock this { strconv.Itoa(step.EffectiveStudyMins()) }-min chapter and mastery test.
+								</span>
+							} else {
+								<span>Complete the previous chapter to unlock this lesson.</span>
+							}
+						</div>
+						<button
+							type="button"
+							disabled
+							aria-disabled="true"
+							class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-high text-on-surface-variant px-4 py-2 text-xs font-semibold opacity-70 cursor-not-allowed shrink-0"
+						>
+							<span class="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
+							<span>Locked</span>
+						</button>
+					</div>
+				} else {
+					<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-low/70 px-4 py-3">
+						<div class="flex flex-wrap items-center gap-3 text-xs text-on-surface-variant">
+							<span class="inline-flex items-center gap-1 font-mono font-semibold text-on-surface">
+								<span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">menu_book</span>
+								<span>{ strconv.Itoa(step.EffectiveStudyMins()) } min Full-Screen Study</span>
+							</span>
+							<span aria-hidden="true">&middot;</span>
+							<span class="inline-flex items-center gap-1 font-mono">
+								<span class="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">timer</span>
+								<span>Timed Test (30s/MCQ &amp; Adaptive Coding)</span>
+							</span>
+						</div>
+						<div class="flex flex-wrap items-center gap-2 shrink-0">
+							<a
+								href={ templ.SafeURL(chapterURL(lp.ID, step.ID, "")) }
+								class="inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary px-4 py-2 text-xs font-semibold shadow-sm transition-all active:scale-95"
+							>
+								<span class="material-symbols-outlined text-[16px]" aria-hidden="true">play_arrow</span>
+								if step.Status == domain.StepCompleted {
+									<span>Review { strconv.Itoa(step.EffectiveStudyMins()) }-Min Chapter</span>
+								} else {
+									<span>Start { strconv.Itoa(step.EffectiveStudyMins()) }-Min Chapter</span>
+								}
+							</a>
+							<a
+								href={ templ.SafeURL(chapterURL(lp.ID, step.ID, "/test")) }
+								class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface px-3.5 py-2 text-xs font-semibold transition-colors"
+							>
+								<span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">quiz</span>
+								<span>Timed Test</span>
+							</a>
 						</div>
 					</div>
-					if step.MentalModelNote != "" {
-						<div class="rounded-lg border border-indigo-500/20 bg-indigo-500/5 px-3.5 py-2.5">
-							<span class="block font-mono text-[10px] uppercase tracking-wider text-indigo-300">Mental Model Bridge</span>
-							<p class="mt-1 text-xs leading-relaxed text-slate-200">{ step.MentalModelNote }</p>
+					<!-- Collapsible Quick Preview & Inline Practice Tools -->
+					<details class="group rounded-lg border border-outline-variant/70 bg-surface-bright">
+					<summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors">
+						<span>Quick Preview, Inline Kata Check &amp; Blocker Log</span>
+						<span class="material-symbols-outlined text-[18px] transition-transform duration-150 group-open:rotate-180" aria-hidden="true">expand_more</span>
+					</summary>
+					<div class="p-4 pt-2 flex flex-col gap-4 border-t border-outline-variant/60">
+						if step.MentalModelNote != "" {
+							<div class="bg-surface-container-low border border-primary-fixed-dim rounded-lg p-3.5 flex items-start gap-3">
+								<span class="material-symbols-outlined text-primary-container text-[20px] shrink-0 mt-0.5" aria-hidden="true">compare_arrows</span>
+								<div>
+									<p class="text-[11px] font-semibold uppercase tracking-wider text-primary mb-0.5">Mental Model Diff</p>
+									<p class="text-sm leading-relaxed text-on-surface">{ step.MentalModelNote }</p>
+								</div>
+							</div>
+						}
+						<div class="bg-inverse-surface text-inverse-on-surface rounded-lg border border-outline-variant/30 overflow-hidden">
+							<div class="flex items-center justify-between px-4 py-2 border-b border-outline/30 bg-inverse-surface">
+								<span class="font-mono text-[13px] text-inverse-primary">Hands-On Kata</span>
+								<span class="text-[11px] font-semibold uppercase tracking-wider text-surface-variant">
+									{ string(step.Type) } &middot; { strconv.Itoa(step.DurationMins) }m
+								</span>
+							</div>
+							<pre class="p-4 overflow-x-auto font-mono text-[13px] leading-relaxed whitespace-pre-wrap"><code>{ step.KataPrompt }</code></pre>
 						</div>
-					}
-					<div class="grid gap-3 md:grid-cols-2">
-						<div class="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-							<span class="block font-mono text-[10px] uppercase tracking-wider text-cyan-300">Hands-On Kata</span>
-							<p class="mt-1 text-xs leading-relaxed text-slate-300">{ step.KataPrompt }</p>
-						</div>
-						<div class="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-							<span class="block font-mono text-[10px] uppercase tracking-wider text-violet-300">2-Sentence Feynman Check</span>
-							<p class="mt-1 text-xs leading-relaxed text-slate-300">{ step.FeynmanQuestion }</p>
+						<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+							<form
+								hx-post={ fmt.Sprintf("/api/paths/%s/steps/%s/verify", lp.ID, step.ID) }
+								hx-target={ fmt.Sprintf("#verify-result-%s", step.ID) }
+								hx-swap="innerHTML"
+								class="flex flex-col gap-2.5"
+							>
+								<div class="space-y-1">
+									<label class="block text-sm font-medium text-on-surface">
+										Feynman Check &amp; Kata Explanation
+									</label>
+									<p class="text-xs leading-relaxed text-on-surface-variant">{ step.FeynmanQuestion }</p>
+								</div>
+								<textarea
+									name="answer"
+									rows="3"
+									required
+									placeholder="Paste your kata snippet or 2-sentence Feynman explanation..."
+									class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-1 focus:ring-primary-container focus:outline-none"
+								></textarea>
+								<div class="pt-1">
+									<button
+										type="submit"
+										class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary text-sm font-medium hover:bg-primary transition-colors"
+									>
+										<span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+										<span>Verify Kata / Feynman Check</span>
+									</button>
+								</div>
+								<div id={ fmt.Sprintf("verify-result-%s", step.ID) }></div>
+							</form>
+							<form
+								hx-post={ fmt.Sprintf("/api/paths/%s/steps/%s/friction", lp.ID, step.ID) }
+								hx-target="#friction-list"
+								hx-swap="outerHTML"
+								class="flex flex-col gap-2.5"
+							>
+								<div class="space-y-1">
+									<label class="inline-flex items-center gap-1.5 text-sm font-medium text-on-surface">
+										<span class="material-symbols-outlined text-[18px] text-error" aria-hidden="true">report</span>
+										<span>Log Friction Blocker</span>
+									</label>
+									<p class="text-xs leading-relaxed text-on-surface-variant">Hit a snag? Record your blocker to get an official-docs-grounded unblock hint.</p>
+								</div>
+								<textarea
+									name="blocker"
+									rows="3"
+									required
+									placeholder="Describe what blocked or confused you on this step..."
+									class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-error focus:ring-1 focus:ring-error focus:outline-none"
+								></textarea>
+								<div class="pt-1">
+									<button
+										type="submit"
+										class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface text-sm font-medium hover:bg-surface-container-low transition-colors"
+									>
+										<span class="material-symbols-outlined text-[18px] text-error" aria-hidden="true">report</span>
+										<span>Get Unblock Hint</span>
+									</button>
+								</div>
+							</form>
 						</div>
 					</div>
-					<div class="grid gap-3 md:grid-cols-2 pt-1">
-						<form
-							hx-post={ fmt.Sprintf("/api/paths/%s/steps/%s/verify", lp.ID, step.ID) }
-							hx-target={ fmt.Sprintf("#verify-result-%s", step.ID) }
+				</details>
+				}
+			</article>
+		}
+		<!-- Final Mastery Certification Exam & Certificate Milestone -->
+		<section
+			id="final-certification-card"
+			data-final-exam-locked={ strconv.FormatBool(!lp.IsAllStepsCompleted()) }
+			class={ "rounded-xl border p-5 flex flex-col gap-4",
+				templ.KV("bg-surface-container-low/60 border-dashed border-outline-variant opacity-85", !lp.IsAllStepsCompleted()),
+				templ.KV("bg-surface-container-lowest border-primary-fixed-dim border-l-4 border-l-primary-container shadow-sm", lp.IsAllStepsCompleted()) }
+		>
+			<div class="flex flex-wrap items-start justify-between gap-4">
+				<div class="flex items-start gap-3 min-w-0 flex-1">
+					<span class={ "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
+						templ.KV("bg-surface-container-high text-outline", !lp.IsAllStepsCompleted()),
+						templ.KV("bg-primary-container text-on-primary shadow-sm", lp.IsAllStepsCompleted()) }>
+						if lp.IsAllStepsCompleted() {
+							<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">workspace_premium</span>
+						} else {
+							<span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock</span>
+						}
+					</span>
+					<div class="space-y-1 min-w-0">
+						<div class="flex flex-wrap items-center gap-2">
+							<h3 class="text-base font-bold tracking-tight text-on-surface">
+								Final Mastery Certification Exam &amp; Certificate
+							</h3>
+							if lp.IsAllStepsCompleted() {
+								<span class="inline-flex items-center gap-1 rounded-full border border-secondary/30 bg-secondary-container/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-on-secondary-container">
+									Unlocked
+								</span>
+							} else {
+								<span class="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-high px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-on-surface-variant">
+									Locked
+								</span>
+							}
+						</div>
+						<p class="text-xs leading-relaxed text-on-surface-variant">
+							if lp.IsAllStepsCompleted() {
+								All { strconv.Itoa(len(lp.Steps)) } chapters completed! Pass the proctored { strconv.Itoa(domain.DefaultFinalExamDurationMins) }-minute Final Certification Exam (&ge;{ strconv.Itoa(domain.FinalExamPassThresholdPct) }%) to earn your verifiable Athena Technical Mastery Certificate.
+							} else {
+								Complete all { strconv.Itoa(len(lp.Steps)) } chapters (100%) to unlock the { strconv.Itoa(domain.DefaultFinalExamDurationMins) }-minute proctored Final Certification Exam and earn your Athena Technical Mastery Certificate.
+							}
+						</p>
+					</div>
+				</div>
+				<div class="flex flex-wrap items-center gap-2 shrink-0">
+					if lp.IsAllStepsCompleted() {
+						<button
+							type="button"
+							id="start-final-exam-btn"
+							hx-post={ fmt.Sprintf("/api/paths/%s/final-exam", lp.ID) }
+							hx-target="#final-exam-launch-slot"
 							hx-swap="innerHTML"
-							class="space-y-2 rounded-lg border border-slate-800/80 bg-slate-900/50 p-3"
+							hx-indicator="#final-exam-spinner"
+							hx-disabled-elt="this"
+							class="inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary px-4 py-2 text-xs font-semibold shadow-sm transition-all active:scale-95 disabled:opacity-50"
 						>
-							<label class="block text-xs font-semibold text-slate-300">
-								Verify Kata / Feynman Answer
-							</label>
-							<textarea
-								name="answer"
-								rows="2"
-								required
-								placeholder="Paste your kata snippet or 2-sentence Feynman explanation..."
-								class="w-full rounded-md border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
-							></textarea>
-							<button
-								type="submit"
-								class="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 transition-colors"
-							>
-								Check Understanding
-							</button>
-							<div id={ fmt.Sprintf("verify-result-%s", step.ID) }></div>
-						</form>
-						<form
-							hx-post={ fmt.Sprintf("/api/paths/%s/steps/%s/friction", lp.ID, step.ID) }
-							hx-target="#friction-list"
-							hx-swap="outerHTML"
-							class="space-y-2 rounded-lg border border-slate-800/80 bg-slate-900/50 p-3"
+							<span id="final-exam-spinner" class="htmx-indicator material-symbols-outlined text-[15px] animate-spin" aria-hidden="true">progress_activity</span>
+							<span class="material-symbols-outlined text-[16px]" aria-hidden="true">workspace_premium</span>
+							<span>Start { strconv.Itoa(domain.DefaultFinalExamDurationMins) }-Min Final Exam</span>
+						</button>
+						<a
+							href={ templ.SafeURL(fmt.Sprintf("/paths/%s/certificate", lp.ID)) }
+							class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface px-3.5 py-2 text-xs font-semibold transition-colors"
 						>
-							<label class="block text-xs font-semibold text-amber-300">
-								I'm Stuck (Log Friction)
-							</label>
-							<textarea
-								name="blocker"
-								rows="2"
-								required
-								placeholder="Describe what blocked you or confused you on this step..."
-								class="w-full rounded-md border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
-							></textarea>
-							<button
-								type="submit"
-								class="rounded-md border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 transition-colors"
-							>
-								Get Unblock Hint
-							</button>
-						</form>
-					</div>
-				</article>
-			}
-		</div>
-	</section>
+							<span class="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">verified</span>
+							<span>View Certificate</span>
+						</a>
+					} else {
+						<button
+							type="button"
+							disabled
+							aria-disabled="true"
+							class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-high text-on-surface-variant px-4 py-2 text-xs font-semibold opacity-70 cursor-not-allowed"
+						>
+							<span class="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
+							<span>Complete All Chapters First</span>
+						</button>
+					}
+				</div>
+			</div>
+			<div id="final-exam-launch-slot" class="empty:hidden"></div>
+		</section>
+	</div>
 }
 
 templ DashboardPage(profile domain.SkillProfile, ga domain.GapAnalysis, lp domain.LearningPath, preStandup []domain.LearningStep, frictions []domain.FrictionLog, notice string) {
-	@Layout("Dashboard — Athena") {
-		<div class="space-y-6">
+	@StitchDocument("Athena — Learning Path Dashboard & Kata Studio", "bg-surface text-on-surface font-body-md antialiased min-h-screen flex flex-col") {
+		@StitchTopNav(dashboardNavUser(profile), "")
+		<main class="flex-1 w-full max-w-7xl mx-auto px-6 py-8">
 			if notice != "" {
-				<div class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
-					{ notice }
+				<div class="mb-6 flex items-center gap-2.5 rounded-xl border border-tertiary-fixed-dim bg-tertiary-fixed/50 px-4 py-3 text-xs font-medium text-tertiary">
+					<span class="material-symbols-outlined text-[18px] shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">warning</span>
+					<span>{ notice }</span>
 				</div>
 			}
-			<section class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900/70 p-5">
-				<div class="space-y-1">
-					<div class="flex flex-wrap items-center gap-2">
-						<span class="rounded bg-indigo-500/15 px-2 py-0.5 font-mono text-[11px] text-indigo-300">
-							{ profile.Experience }
-						</span>
-						if len(profile.CurrentStack) > 0 {
-							<span class="font-mono text-xs text-slate-400">
-								Stack: { strings.Join(profile.CurrentStack, ", ") }
-							</span>
-						}
-					</div>
-					<h1 class="text-xl font-semibold tracking-tight text-slate-100">
-						Goal: { profile.TargetGoal }
-					</h1>
-				</div>
-				<form
-					hx-post={ fmt.Sprintf("/api/paths/%s/recalibrate", lp.ID) }
-					hx-target="#learning-timeline"
-					hx-swap="outerHTML"
-					class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2"
-				>
-					<label for="missed_days" class="text-xs text-slate-400">Missed days:</label>
-					<input
-						id="missed_days"
-						type="number"
-						name="missed_days"
-						min="1"
-						max="30"
-						value="2"
-						class="w-16 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
-					/>
-					<button
-						type="submit"
-						class="rounded-md border border-cyan-500/40 bg-cyan-500/15 px-3 py-1 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 transition-colors"
-					>
-						Recalibrate
-					</button>
-				</form>
-			</section>
-			<section class="rounded-xl border border-cyan-500/30 bg-slate-900/80 p-5">
-				<div class="flex flex-wrap items-center justify-between gap-4">
-					<div>
-						<span class="font-mono text-[11px] uppercase tracking-wider text-cyan-400">Pre-Standup Focus</span>
-						<h2 class="text-base font-semibold text-slate-100">
-							Next 20-Minute Sprint Queue
-							<span class="ml-2 font-mono text-xs font-normal text-slate-400">
-								({ strconv.Itoa(preStandupTotalMins(preStandup)) }m planned)
-							</span>
-						</h2>
-					</div>
-					<div class="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5">
-						<span id="pre-standup-timer" class="font-mono text-lg font-bold text-cyan-300 tabular-nums">20:00</span>
-						<button
-							type="button"
-							id="timer-toggle"
-							class="rounded bg-cyan-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-cyan-500 transition-colors"
-						>
-							Start
-						</button>
-						<button
-							type="button"
-							id="timer-reset"
-							class="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-300 hover:border-slate-500 transition-colors"
-						>
-							Reset
-						</button>
-					</div>
-				</div>
-				if len(preStandup) == 0 {
-					<p class="mt-3 text-xs text-emerald-300">All micro-sprint steps are completed or skipped.</p>
-				} else {
-					<div class="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-						for _, step := range preStandup {
-							<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-3">
-								<div class="flex items-center justify-between gap-2">
-									<span class="font-mono text-xs text-cyan-300">Step #{ strconv.Itoa(step.Order) }</span>
-									<span class="font-mono text-xs text-slate-400">{ strconv.Itoa(step.DurationMins) }m</span>
+			<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+				<section class="lg:col-span-8 flex flex-col gap-4">
+					<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)]">
+						<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+							<div class="space-y-1.5">
+								<div class="flex flex-wrap items-center gap-2">
+									<span class="text-[11px] font-semibold uppercase tracking-wider text-primary-container bg-primary-fixed px-2 py-0.5 rounded">
+										{ profile.Experience }
+									</span>
+									if len(profile.CurrentStack) > 0 {
+										<span class="text-xs font-medium text-on-surface-variant">
+											Stack: { strings.Join(profile.CurrentStack, ", ") }
+										</span>
+									}
 								</div>
-								<p class="mt-1 text-sm font-medium text-slate-100">{ step.Title }</p>
+								<h1 class="text-2xl font-semibold tracking-tight text-on-surface">
+									Goal: { profile.TargetGoal }
+								</h1>
 							</div>
-						}
+							<form
+								hx-post={ fmt.Sprintf("/api/paths/%s/recalibrate", lp.ID) }
+								hx-target="#learning-timeline"
+								hx-swap="outerHTML"
+								class="shrink-0 flex flex-wrap items-center gap-2"
+							>
+								<label for="missed_days" class="text-xs font-medium text-on-surface-variant">Missed days:</label>
+								<input
+									id="missed_days"
+									type="number"
+									name="missed_days"
+									min="1"
+									max="30"
+									value="2"
+									class="w-16 rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 font-mono text-xs text-on-surface tabular-nums focus:border-primary-container focus:ring-1 focus:ring-primary-container focus:outline-none"
+								/>
+								<button
+									type="submit"
+									class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-sm font-medium text-on-surface hover:bg-surface-container-low transition-colors"
+								>
+									<span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">event_repeat</span>
+									<span>Recalibrate Missed Days</span>
+								</button>
+							</form>
+						</div>
 					</div>
-				}
-				<script>
-					(function () {
-						var total = 20 * 60;
-						var remaining = total;
-						var interval = null;
-						var display = document.getElementById("pre-standup-timer");
-						var toggle = document.getElementById("timer-toggle");
-						var reset = document.getElementById("timer-reset");
-						if (!display || !toggle || !reset) return;
-						function render() {
-							var m = Math.floor(remaining / 60);
-							var s = remaining % 60;
-							display.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
-						}
-						toggle.addEventListener("click", function () {
-							if (interval) {
-								clearInterval(interval);
-								interval = null;
-								toggle.textContent = "Start";
-								return;
+					@LearningTimeline(lp)
+					@FrictionList(frictions)
+				</section>
+				<aside class="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-20">
+					<div class="bg-inverse-surface text-inverse-on-surface rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)] flex flex-col gap-4">
+						<div class="flex items-center justify-between">
+							<span class="text-[11px] font-semibold uppercase tracking-wider text-inverse-primary">Pre-Standup Focus</span>
+							<span class="material-symbols-outlined text-inverse-primary text-[18px]" aria-hidden="true">timer</span>
+						</div>
+						<div>
+							<div id="pre-standup-timer" class="font-mono text-[36px] leading-[42px] font-semibold tabular-nums text-on-primary">
+								20:00
+							</div>
+							<p class="mt-1 text-xs text-inverse-on-surface/80">
+								Next 20-Minute Sprint Queue
+								<span class="ml-1 font-mono text-[11px] text-inverse-primary tabular-nums">
+									({ strconv.Itoa(preStandupTotalMins(preStandup)) }m planned)
+								</span>
+							</p>
+						</div>
+						<div class="flex items-center gap-2.5">
+							<button
+								type="button"
+								id="timer-toggle"
+								class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary text-sm font-medium hover:bg-primary transition-colors"
+							>
+								<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">play_arrow</span>
+								<span id="timer-toggle-label">Start Sprint</span>
+							</button>
+							<button
+								type="button"
+								id="timer-reset"
+								class="px-4 py-2.5 rounded-lg bg-on-surface/40 border border-outline/40 text-inverse-on-surface text-sm font-medium hover:bg-on-surface/60 transition-colors"
+							>
+								Reset
+							</button>
+						</div>
+						<div class="border-t border-outline/30 pt-3.5">
+							if len(preStandup) == 0 {
+								<p class="text-xs font-medium text-secondary-fixed">All micro-sprint steps are completed or skipped.</p>
+							} else {
+								<div class="flex flex-col gap-2">
+									for _, step := range preStandup {
+										<div class="rounded-lg border border-outline/30 bg-on-surface/30 px-3 py-2">
+											<div class="flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
+												<span class="font-semibold text-inverse-primary">Step #{ strconv.Itoa(step.Order) }</span>
+												<span class="text-surface-variant">{ strconv.Itoa(step.DurationMins) }m</span>
+											</div>
+											<p class="mt-0.5 text-xs font-medium text-inverse-on-surface">{ step.Title }</p>
+										</div>
+									}
+								</div>
 							}
-							toggle.textContent = "Pause";
-							interval = setInterval(function () {
-								if (remaining > 0) {
-									remaining--;
-									render();
-								} else {
-									clearInterval(interval);
-									interval = null;
-									toggle.textContent = "Done";
+						</div>
+						<script>
+							(function () {
+								var total = 20 * 60;
+								var remaining = total;
+								var interval = null;
+								var display = document.getElementById("pre-standup-timer");
+								var toggle = document.getElementById("timer-toggle");
+								var toggleLabel = document.getElementById("timer-toggle-label");
+								var reset = document.getElementById("timer-reset");
+								if (!display || !toggle || !reset) return;
+								function setLabel(text) {
+									if (toggleLabel) {
+										toggleLabel.textContent = text;
+									} else {
+										toggle.textContent = text;
+									}
 								}
-							}, 1000);
-						});
-						reset.addEventListener("click", function () {
-							if (interval) {
-								clearInterval(interval);
-								interval = null;
-							}
-							remaining = total;
-							toggle.textContent = "Start";
-							render();
-						});
-					})();
-				</script>
-			</section>
-			<div id="mentor-debate-drawer"></div>
-			@GapSummaryCard(profile.ID, ga)
-			@LearningTimeline(lp)
-			@FrictionList(frictions)
-		</div>
+								function render() {
+									var m = Math.floor(remaining / 60);
+									var s = remaining % 60;
+									display.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+								}
+								toggle.addEventListener("click", function () {
+									if (interval) {
+										clearInterval(interval);
+										interval = null;
+										setLabel("Start Sprint");
+										return;
+									}
+									setLabel("Pause Sprint");
+									interval = setInterval(function () {
+										if (remaining > 0) {
+											remaining--;
+											render();
+										} else {
+											clearInterval(interval);
+											interval = null;
+											setLabel("Done");
+										}
+									}, 1000);
+								});
+								reset.addEventListener("click", function () {
+									if (interval) {
+										clearInterval(interval);
+										interval = null;
+									}
+									remaining = total;
+									setLabel("Start Sprint");
+									render();
+								});
+							})();
+						</script>
+					</div>
+					@GapSummaryCard(profile.ID, ga)
+					<div id="mentor-debate-drawer"></div>
+				</aside>
+			</div>
+		</main>
 	}
 }
 
 templ MentorDebateDrawer(pathID string, proposedOrderCSV string, result domain.MentorDebateResult) {
-	<aside class="rounded-xl border border-indigo-500/40 bg-slate-900 p-5 space-y-4 shadow-lg">
+	<div class="bg-surface-container-lowest border border-outline-variant border-t-[3px] border-t-tertiary-fixed-dim rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)] flex flex-col gap-3">
 		<div class="flex flex-wrap items-center justify-between gap-2">
-			<div class="flex items-center gap-2.5">
-				<span class="font-mono text-xs uppercase tracking-wider text-indigo-400">Athena Mentor Debate</span>
+			<div class="flex items-center gap-2">
+				<span class="material-symbols-outlined text-tertiary text-[20px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">warning</span>
+				<h3 class="text-base font-semibold tracking-tight text-on-surface">Mentor Counsel &mdash; Prerequisite Warning</h3>
+			</div>
+			<div class="flex items-center gap-1.5">
 				if result.Approved {
-					<span class="rounded border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] uppercase text-emerald-300">
+					<span class="rounded-full border border-secondary/30 bg-secondary-container/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-on-secondary-container">
 						Approved
 					</span>
 				} else {
-					<span class="rounded border border-rose-500/30 bg-rose-500/15 px-2 py-0.5 font-mono text-[11px] uppercase text-rose-300">
+					<span class="rounded-full border border-error/30 bg-error-container px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-error">
 						Pushback
 					</span>
 				}
+				<span class={ "rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase", slateRiskBadgeClass(result.RiskLevel) }>
+					Risk: { result.RiskLevel }
+				</span>
 			</div>
-			<span class={ "rounded border px-2 py-0.5 font-mono text-[11px] uppercase", riskBadgeClass(result.RiskLevel) }>
-				Risk: { result.RiskLevel }
-			</span>
 		</div>
-		<p class="text-sm leading-relaxed text-slate-200">{ result.Argument }</p>
+		<p class="text-sm leading-relaxed text-on-surface-variant">{ result.Argument }</p>
 		if len(result.MissingPrereqs) > 0 {
-			<div class="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3">
-				<span class="block font-mono text-[11px] uppercase tracking-wider text-rose-300">Missing Prerequisites</span>
-				<ul class="mt-1.5 list-disc pl-5 text-xs text-rose-200 space-y-0.5">
+			<div class="rounded-lg border border-error/30 bg-error-container/40 p-3">
+				<span class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-error">Missing Prerequisites</span>
+				<ul class="mt-1 list-disc pl-4 text-xs text-on-surface space-y-0.5">
 					for _, prereq := range result.MissingPrereqs {
 						<li>{ prereq }</li>
 					}
@@ -445,84 +800,92 @@ templ MentorDebateDrawer(pathID string, proposedOrderCSV string, result domain.M
 			</div>
 		}
 		if result.Compromise != "" {
-			<div class="rounded-lg border border-cyan-500/30 bg-cyan-500/10 p-3">
-				<span class="block font-mono text-[11px] uppercase tracking-wider text-cyan-300">Suggested Compromise</span>
-				<p class="mt-1 text-xs text-cyan-100">{ result.Compromise }</p>
+			<div class="rounded-lg border border-primary-fixed-dim bg-surface-container-low p-3">
+				<span class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">Suggested Compromise</span>
+				<p class="mt-1 text-xs leading-relaxed text-on-surface">{ result.Compromise }</p>
 			</div>
 		}
 		<form
 			hx-post={ fmt.Sprintf("/api/paths/%s/reorder", pathID) }
 			hx-target="#learning-timeline"
 			hx-swap="outerHTML"
-			class="flex items-center justify-end gap-3 pt-1"
+			class="flex flex-wrap items-center gap-2.5 pt-1"
 		>
 			<input type="hidden" name="order" value={ proposedOrderCSV }/>
 			<input type="hidden" name="force" value="true"/>
 			<button
 				type="submit"
-				class="rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-500 transition-colors"
+				class="px-3.5 py-2 rounded-lg bg-primary-container text-on-primary text-sm font-medium hover:bg-primary transition-colors inline-flex items-center gap-1.5"
 			>
-				Accept Risk &amp; Apply Reorder
+				<span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+				<span>Accept Risk &amp; Apply Reorder</span>
 			</button>
 		</form>
-	</aside>
+	</div>
 }
 
 templ SkillTestCard(result domain.SkillTestResult) {
 	if result.Passed {
-		<div class="mt-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 space-y-1.5">
+		<div class="mt-2 rounded-lg p-3 border border-secondary bg-secondary-container/40 text-on-secondary-fixed-variant text-[13px] space-y-1.5">
 			<div class="flex items-center gap-2">
-				<span class="rounded border border-emerald-500/30 bg-emerald-500/20 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-emerald-300">
+				<span class="material-symbols-outlined text-secondary text-[18px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">verified</span>
+				<span class="rounded-full border border-secondary/30 bg-surface-container-lowest px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-on-secondary-fixed-variant">
 					Passed
 				</span>
 			</div>
-			<p class="text-xs text-emerald-100">{ result.Feedback }</p>
+			<p class="leading-relaxed text-on-surface">{ result.Feedback }</p>
 			if result.Hint != "" {
-				<p class="text-xs text-emerald-300/90">Tip: { result.Hint }</p>
+				<p class="text-xs font-medium text-on-secondary-fixed-variant">Tip: { result.Hint }</p>
 			}
 		</div>
 	} else {
-		<div class="mt-2 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 space-y-1.5">
+		<div class="mt-2 rounded-lg p-3 border border-error/40 bg-error-container/50 text-on-surface text-[13px] space-y-1.5">
 			<div class="flex items-center gap-2">
-				<span class="rounded border border-rose-500/30 bg-rose-500/20 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-rose-300">
+				<span class="material-symbols-outlined text-error text-[18px]" aria-hidden="true">report</span>
+				<span class="rounded-full border border-error/30 bg-surface-container-lowest px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-error">
 					Fail
 				</span>
 			</div>
-			<p class="text-xs text-rose-100">{ result.Feedback }</p>
+			<p class="leading-relaxed text-on-surface">{ result.Feedback }</p>
 			if result.Hint != "" {
-				<p class="text-xs text-amber-200">Hint: { result.Hint }</p>
+				<p class="text-xs font-medium text-tertiary">Hint: { result.Hint }</p>
 			}
 		</div>
 	}
 }
 
 templ FrictionList(logs []domain.FrictionLog) {
-	<section id="friction-list" class="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
-		<div class="flex items-center justify-between">
-			<div>
-				<h2 class="text-base font-semibold text-slate-100">Friction Log &amp; Unblock Hints</h2>
-				<p class="text-xs text-slate-400">Blockers recorded during micro-sprints and Athena's targeted unblock guidance.</p>
+	<section id="friction-list" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)] flex flex-col gap-4">
+		<div class="flex items-center justify-between gap-3">
+			<div class="flex items-center gap-2.5">
+				<span class="material-symbols-outlined text-[20px] text-tertiary" aria-hidden="true">report</span>
+				<div>
+					<h2 class="text-base font-semibold tracking-tight text-on-surface">Friction Log &amp; Unblock Hints</h2>
+					<p class="text-xs text-on-surface-variant">Blockers recorded during micro-sprints and Athena's targeted unblock guidance.</p>
+				</div>
 			</div>
-			<span class="rounded-full bg-slate-800 px-2.5 py-0.5 font-mono text-xs text-slate-400">
+			<span class="rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-mono text-xs font-semibold text-on-surface-variant tabular-nums">
 				{ strconv.Itoa(len(logs)) }
 			</span>
 		</div>
 		if len(logs) == 0 {
-			<p class="text-xs text-slate-500">No blockers logged yet. Use &ldquo;I'm Stuck&rdquo; on any step when you hit friction.</p>
+			<p class="rounded-lg border border-outline-variant/70 bg-surface-container-low px-3.5 py-3 text-xs text-on-surface-variant">
+				No blockers logged yet. Use &ldquo;Log Friction Blocker&rdquo; on any step when you hit friction.
+			</p>
 		} else {
 			<ul class="space-y-3">
 				for _, entry := range logs {
-					<li class="rounded-lg border border-slate-800 bg-slate-950/70 p-3.5 space-y-2">
-						<div class="flex items-center justify-between gap-2 font-mono text-[11px] text-slate-500">
-							<span>step:{ entry.StepID }</span>
+					<li class="rounded-lg border border-outline-variant bg-surface-container-low p-4 space-y-2.5">
+						<div class="flex items-center justify-between gap-2 font-mono text-[11px] text-on-surface-variant tabular-nums">
+							<span class="rounded bg-surface-container-lowest border border-outline-variant px-2 py-0.5">step:{ entry.StepID }</span>
 							if !entry.CreatedAt.IsZero() {
 								<span>{ entry.CreatedAt.Format("2006-01-02 15:04") }</span>
 							}
 						</div>
-						<p class="text-sm text-slate-200">{ entry.Blocker }</p>
+						<p class="text-sm font-medium text-on-surface">{ entry.Blocker }</p>
 						if entry.Hint != "" {
-							<div class="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-100">
-								<span class="font-semibold text-cyan-300">Athena Hint: </span>
+							<div class="rounded-lg border border-primary-fixed-dim bg-surface-container-lowest px-3.5 py-2.5 text-xs leading-relaxed text-on-surface">
+								<span class="font-semibold text-primary">Athena Hint: </span>
 								{ entry.Hint }
 							</div>
 						}

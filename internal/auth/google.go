@@ -151,11 +151,15 @@ func (m *Manager) ExchangeAndFetchUser(ctx context.Context, code string) (domain
 	}, nil
 }
 
-// SignSessionCookie returns an HTTP-only HMAC-SHA256 signed session cookie for userID.
+// SignSessionCookie returns an HTTP-only HS256 JWT session cookie for userID.
 func (m *Manager) SignSessionCookie(userID string) *http.Cookie {
+	token, err := m.IssueJWT(userID)
+	if err != nil {
+		token = ""
+	}
 	return &http.Cookie{
 		Name:     SessionCookieName,
-		Value:    m.signValue("session", strings.TrimSpace(userID), sessionMaxAgeSeconds),
+		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
@@ -177,7 +181,7 @@ func (m *Manager) ClearSessionCookie() *http.Cookie {
 	}
 }
 
-// VerifySessionCookie validates the HMAC-SHA256 signature of the athena_session
+// VerifySessionCookie validates the HS256 JWT inside the athena_session
 // cookie and returns the authenticated user ID if valid.
 func (m *Manager) VerifySessionCookie(r *http.Request) (string, bool) {
 	if r == nil {
@@ -187,11 +191,11 @@ func (m *Manager) VerifySessionCookie(r *http.Request) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	userID, ok := m.verifyValue("session", cookie.Value)
-	if !ok || strings.TrimSpace(userID) == "" {
+	claims, ok := m.VerifyJWT(cookie.Value)
+	if !ok || strings.TrimSpace(claims.Subject) == "" {
 		return "", false
 	}
-	return userID, true
+	return claims.Subject, true
 }
 
 // SignStateCookie returns an HTTP-only HMAC-SHA256 signed CSRF state cookie.

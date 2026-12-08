@@ -270,18 +270,20 @@ func (g *GapAnalysis) RemoveSkill(concept string) bool {
 	return false
 }
 
-// LearningStep represents an atomic <=25-minute micro-sprint step.
+// LearningStep represents an atomic <=25-minute micro-sprint chapter.
 type LearningStep struct {
-	ID              string     `json:"id"`
-	Order           int        `json:"order"`
-	Title           string     `json:"title"`
-	DurationMins    int        `json:"duration_mins"`
-	Type            StepType   `json:"type"`
-	Prerequisites   []string   `json:"prerequisites"`
-	MentalModelNote string     `json:"mental_model_note"`
-	KataPrompt      string     `json:"kata_prompt"`
-	FeynmanQuestion string     `json:"feynman_question"`
-	Status          StepStatus `json:"status"`
+	ID               string            `json:"id"`
+	Order            int               `json:"order"`
+	Title            string            `json:"title"`
+	DurationMins     int               `json:"duration_mins"`
+	Type             StepType          `json:"type"`
+	Prerequisites    []string          `json:"prerequisites"`
+	MentalModelNote  string            `json:"mental_model_note"`
+	KataPrompt       string            `json:"kata_prompt"`
+	FeynmanQuestion  string            `json:"feynman_question"`
+	Status           StepStatus        `json:"status"`
+	StudySections    []ChapterSection  `json:"study_sections,omitempty"`
+	MasteryQuestions []ChapterQuestion `json:"mastery_questions,omitempty"`
 }
 
 // Validate verifies required LearningStep fields and constraints.
@@ -313,6 +315,23 @@ func (s LearningStep) Validate() error {
 	case StepPending, StepInProgress, StepCompleted, StepSkipped:
 	default:
 		return fmt.Errorf("step %q has invalid status %q", s.ID, s.Status)
+	}
+	for i, sec := range s.StudySections {
+		if err := sec.Validate(); err != nil {
+			return fmt.Errorf("step %q study_sections[%d]: %w", s.ID, i, err)
+		}
+	}
+	seenQ := make(map[string]struct{}, len(s.MasteryQuestions))
+	for i, q := range s.MasteryQuestions {
+		if err := q.Validate(); err != nil {
+			return fmt.Errorf("step %q mastery_questions[%d]: %w", s.ID, i, err)
+		}
+		if qid := strings.TrimSpace(q.ID); qid != "" {
+			if _, dup := seenQ[qid]; dup {
+				return fmt.Errorf("step %q duplicate mastery_question id %q", s.ID, qid)
+			}
+			seenQ[qid] = struct{}{}
+		}
 	}
 	return nil
 }
