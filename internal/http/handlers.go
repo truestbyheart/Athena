@@ -115,6 +115,9 @@ func (s *Server) handleTracksStatus(w stdhttp.ResponseWriter, r *stdhttp.Request
 }
 
 func (s *Server) handleGeneratePath(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	if !s.requireAgyLogin(w, r) {
+		return
+	}
 	user := s.currentUser(r)
 	profile, err := s.parseOnboardingProfile(w, r, user)
 	if err != nil {
@@ -535,6 +538,16 @@ func (s *Server) handleUpdateStepStatus(w stdhttp.ResponseWriter, r *stdhttp.Req
 	if !s.ensureStepUnlocked(w, r, existing, targetStep, stepIdx, true) {
 		return
 	}
+	// Prevent reverting an already-completed step when a later step is already completed
+	// (which would violate the strict sequential completion invariant).
+	if status != domain.StepCompleted {
+		for i := stepIdx + 1; i < len(existing.Steps); i++ {
+			if existing.Steps[i].Status == domain.StepCompleted {
+				stdhttp.Error(w, "cannot revert a chapter while subsequent chapters are already completed", stdhttp.StatusConflict)
+				return
+			}
+		}
+	}
 
 	if err := s.repo.UpdateStepStatus(r.Context(), pathID, stepID, status); err != nil {
 		if errors.Is(err, repo.ErrNotFound) {
@@ -583,12 +596,37 @@ func (s *Server) handleReorderSteps(w stdhttp.ResponseWriter, r *stdhttp.Request
 		stdhttp.Error(w, err.Error(), stdhttp.StatusBadRequest)
 		return
 	}
+	// Preserve strict sequential progression: completed chapters are locked in place
+	// and cannot be moved or displaced by incomplete chapters.
+	if lp.IsAllStepsCompleted() {
+		stdhttp.Error(w, "cannot reorder a completed learning path", stdhttp.StatusForbidden)
+		return
+	}
+	stepByID := make(map[string]domain.LearningStep, len(lp.Steps))
+	for _, st := range lp.Steps {
+		stepByID[st.ID] = st
+	}
+	seenIncomplete := false
+	for i, id := range proposedOrder {
+		st := stepByID[id]
+		if st.Status == domain.StepCompleted {
+			if seenIncomplete || lp.Steps[i].ID != id {
+				stdhttp.Error(w, "completed chapters are locked in sequential order and cannot be reordered", stdhttp.StatusForbidden)
+				return
+			}
+		} else {
+			seenIncomplete = true
+		}
+	}
 	proposedOrderCSV := strings.Join(proposedOrder, ",")
 
 	forceRaw := strings.TrimSpace(r.FormValue("force"))
 	force := strings.EqualFold(forceRaw, "true") || forceRaw == "1"
 
 	if !force {
+		if !s.requireAgyLogin(w, r) {
+			return
+		}
 		justification := strings.TrimSpace(r.FormValue("justification"))
 		var profile domain.SkillProfile
 		if p, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
@@ -630,6 +668,9 @@ func (s *Server) handleReorderSteps(w stdhttp.ResponseWriter, r *stdhttp.Request
 }
 
 func (s *Server) handleVerifyStep(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	if !s.requireAgyLogin(w, r) {
+		return
+	}
 	pathID := strings.TrimSpace(r.PathValue("id"))
 	stepID := strings.TrimSpace(r.PathValue("step_id"))
 	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
@@ -724,6 +765,9 @@ func (s *Server) handleRecalibratePath(w stdhttp.ResponseWriter, r *stdhttp.Requ
 }
 
 func (s *Server) handleLogFriction(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	if !s.requireAgyLogin(w, r) {
+		return
+	}
 	pathID := strings.TrimSpace(r.PathValue("id"))
 	stepID := strings.TrimSpace(r.PathValue("step_id"))
 	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)

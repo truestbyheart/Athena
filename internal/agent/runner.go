@@ -47,6 +47,7 @@ type Runner struct {
 	RotationTurns    int
 	KeepWorkspace    bool
 	DisableFallback  bool
+	OnAuthFailure    func(reason string)
 
 	cfgMu     sync.RWMutex
 	siloLocks sync.Map
@@ -564,6 +565,9 @@ func (r *Runner) streamLines(wg *sync.WaitGroup, rc io.Reader, jobID string, par
 			}
 		} else {
 			slog.Warn("agy_stderr", "job_id", jobID, "line", line)
+			if r.OnAuthFailure != nil && (oauthURLPattern.FindString(line) != "" || strings.Contains(strings.ToLower(line), "authentication required")) {
+				r.OnAuthFailure("Antigravity CLI session expired or requires sign-in.")
+			}
 		}
 		r.publish(domain.AgentEvent{
 			JobID:   jobID,

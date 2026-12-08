@@ -225,6 +225,12 @@ func (lp LearningPath) FirstIncompleteStepIndex() int {
 	return -1
 }
 
+// IsAllStepsCompleted reports whether the learning path has at least one step
+// and every step has Status == StepCompleted.
+func (lp LearningPath) IsAllStepsCompleted() bool {
+	return len(lp.Steps) > 0 && lp.FirstIncompleteStepIndex() == -1
+}
+
 // EffectiveStudyMins returns the study budget in minutes (defaults to 20 minutes).
 func (s LearningStep) EffectiveStudyMins() int {
 	if s.DurationMins <= 0 {

@@ -1,12 +1,53 @@
 package ui
 
 import (
+	"context"
 	"fmt"
 	"net/url"
 	"strings"
 
 	"athena/internal/domain"
 )
+
+type agyAuthStateKey struct{}
+
+// AgyAuthViewState carries the current Antigravity CLI login status into templ
+// components via context.Context so navigation bars, banners, and action buttons
+// can reflect whether AI activities are unlocked.
+type AgyAuthViewState struct {
+	Required  bool
+	Connected bool
+}
+
+// WithAgyAuthState attaches the current Antigravity login state to ctx.
+func WithAgyAuthState(ctx context.Context, required, connected bool) context.Context {
+	return context.WithValue(ctx, agyAuthStateKey{}, AgyAuthViewState{
+		Required:  required,
+		Connected: connected,
+	})
+}
+
+// AgyAuthStateFromContext reads the Antigravity login state from ctx.
+func AgyAuthStateFromContext(ctx context.Context) (AgyAuthViewState, bool) {
+	if ctx == nil {
+		return AgyAuthViewState{}, false
+	}
+	st, ok := ctx.Value(agyAuthStateKey{}).(AgyAuthViewState)
+	return st, ok
+}
+
+// AgyAuthBlocked reports whether AI activities are currently locked because
+// Antigravity CLI login is required and not yet active.
+func AgyAuthBlocked(ctx context.Context) bool {
+	st, ok := AgyAuthStateFromContext(ctx)
+	return ok && st.Required && !st.Connected
+}
+
+// AgyAuthConnected reports whether Antigravity CLI is currently connected.
+func AgyAuthConnected(ctx context.Context) bool {
+	st, ok := AgyAuthStateFromContext(ctx)
+	return ok && st.Connected
+}
 
 func conceptBadgeClass(status domain.ConceptStatus) string {
 	switch status {

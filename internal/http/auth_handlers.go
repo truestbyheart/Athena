@@ -156,7 +156,7 @@ func (s *Server) handleLoginPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	googleEnabled := s.authMgr != nil && s.authMgr.Enabled()
 	geminiScope := s.authMgr != nil && s.authMgr.IncludeGeminiScope
 	w.Header().Set("Cache-Control", "no-store")
-	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LoginPageWithOptions(googleEnabled, geminiScope, s.allowDemoLogin, s.authMode, errMsg, nextPath))
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LoginPageWithOptions(googleEnabled, geminiScope, s.allowDemoLogin, s.getAuthMode(), errMsg, nextPath))
 }
 
 func (s *Server) handleGoogleLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
@@ -232,7 +232,7 @@ func (s *Server) handleGoogleCallback(w stdhttp.ResponseWriter, r *stdhttp.Reque
 
 func (s *Server) handleDemoLogin(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	if !s.allowDemoLogin {
-		stdhttp.Error(w, "demo login is disabled when Google OAuth is active", stdhttp.StatusForbidden)
+		stdhttp.Error(w, "developer demo login is disabled", stdhttp.StatusForbidden)
 		return
 	}
 	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)

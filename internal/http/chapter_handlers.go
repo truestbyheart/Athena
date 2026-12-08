@@ -139,6 +139,14 @@ func (s *Server) handleSubmitChapterTest(w stdhttp.ResponseWriter, r *stdhttp.Re
 		targetLang = "Go"
 	}
 	questions := step.EffectiveMasteryQuestions(targetLang)
+	for _, q := range questions {
+		if q.EffectiveType() == domain.ChapterQuestionCoding {
+			if !s.requireAgyLogin(w, r) {
+				return
+			}
+			break
+		}
+	}
 	items := make([]domain.ChapterQuestionResult, 0, len(questions))
 	totalScore := 0
 	passedCount := 0

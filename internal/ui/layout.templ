@@ -117,6 +117,13 @@ templ StitchDocument(title string, bodyClass string) {
 						var next = encodeURIComponent(window.location.pathname + window.location.search);
 						window.location.assign('/login?next=' + next);
 					}
+					document.addEventListener('htmx:beforeSwap', function (evt) {
+						if (evt && evt.detail && evt.detail.xhr && evt.detail.xhr.status === 403 &&
+							evt.detail.xhr.getResponseHeader('X-Athena-Agy-Auth-Required') === '1') {
+							evt.detail.shouldSwap = true;
+							evt.detail.isError = false;
+						}
+					});
 					document.addEventListener('htmx:responseError', function (evt) {
 						if (evt && evt.detail && evt.detail.xhr && evt.detail.xhr.status === 401) {
 							redirectToLogin();
@@ -382,11 +389,21 @@ templ StitchTopNav(user *domain.User, activeTab string) {
 							<a href="/settings/agy-auth" class="inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-primary-container text-xs font-semibold text-primary">
 								<span class="material-symbols-outlined text-[16px]" aria-hidden="true">smart_toy</span>
 								<span>AI Auth</span>
+								if AgyAuthConnected(ctx) {
+									<span class="w-2 h-2 rounded-full bg-secondary" title="Antigravity CLI Connected"></span>
+								} else if AgyAuthBlocked(ctx) {
+									<span class="w-2 h-2 rounded-full bg-error animate-pulse" title="Antigravity CLI Not Connected"></span>
+								}
 							</a>
 						} else {
 							<a href="/settings/agy-auth" class="inline-flex items-center gap-1.5 h-full px-3 border-b-2 border-transparent text-xs font-medium text-on-surface-variant hover:text-primary transition-colors">
 								<span class="material-symbols-outlined text-[16px]" aria-hidden="true">smart_toy</span>
 								<span>AI Auth</span>
+								if AgyAuthConnected(ctx) {
+									<span class="w-2 h-2 rounded-full bg-secondary" title="Antigravity CLI Connected"></span>
+								} else if AgyAuthBlocked(ctx) {
+									<span class="w-2 h-2 rounded-full bg-error animate-pulse" title="Antigravity CLI Not Connected"></span>
+								}
 							</a>
 						}
 					</nav>
@@ -420,6 +437,25 @@ templ StitchTopNav(user *domain.User, activeTab string) {
 			</div>
 		</div>
 	</header>
+	if user != nil && AgyAuthBlocked(ctx) && activeTab != "agy-auth" {
+		<div role="alert" data-agy-auth-banner="true" class="w-full bg-error-container/80 border-b border-error/25 text-on-error-container">
+			<div class="max-w-7xl mx-auto px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+				<div class="flex items-center gap-2">
+					<span class="material-symbols-outlined text-[17px] text-error shrink-0" aria-hidden="true">lock</span>
+					<span>
+						<strong>Antigravity CLI is not connected.</strong> AI-powered exams, grading, learning paths, and mentor tools are paused until you sign in.
+					</span>
+				</div>
+				<a
+					href="/settings/agy-auth"
+					class="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary px-3.5 py-1.5 text-xs font-semibold text-on-primary shadow-xs transition-colors"
+				>
+					<span>Sign In to Antigravity</span>
+					<span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+				</a>
+			</div>
+		</div>
+	}
 }
 
 templ AthenaCrestSVG() {

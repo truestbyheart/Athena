@@ -512,6 +512,87 @@ templ LearningTimeline(lp domain.LearningPath) {
 				}
 			</article>
 		}
+		<!-- Final Mastery Certification Exam & Certificate Milestone -->
+		<section
+			id="final-certification-card"
+			data-final-exam-locked={ strconv.FormatBool(!lp.IsAllStepsCompleted()) }
+			class={ "rounded-xl border p-5 flex flex-col gap-4",
+				templ.KV("bg-surface-container-low/60 border-dashed border-outline-variant opacity-85", !lp.IsAllStepsCompleted()),
+				templ.KV("bg-surface-container-lowest border-primary-fixed-dim border-l-4 border-l-primary-container shadow-sm", lp.IsAllStepsCompleted()) }
+		>
+			<div class="flex flex-wrap items-start justify-between gap-4">
+				<div class="flex items-start gap-3 min-w-0 flex-1">
+					<span class={ "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
+						templ.KV("bg-surface-container-high text-outline", !lp.IsAllStepsCompleted()),
+						templ.KV("bg-primary-container text-on-primary shadow-sm", lp.IsAllStepsCompleted()) }>
+						if lp.IsAllStepsCompleted() {
+							<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">workspace_premium</span>
+						} else {
+							<span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock</span>
+						}
+					</span>
+					<div class="space-y-1 min-w-0">
+						<div class="flex flex-wrap items-center gap-2">
+							<h3 class="text-base font-bold tracking-tight text-on-surface">
+								Final Mastery Certification Exam &amp; Certificate
+							</h3>
+							if lp.IsAllStepsCompleted() {
+								<span class="inline-flex items-center gap-1 rounded-full border border-secondary/30 bg-secondary-container/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-on-secondary-container">
+									Unlocked
+								</span>
+							} else {
+								<span class="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-high px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-on-surface-variant">
+									Locked
+								</span>
+							}
+						</div>
+						<p class="text-xs leading-relaxed text-on-surface-variant">
+							if lp.IsAllStepsCompleted() {
+								All { strconv.Itoa(len(lp.Steps)) } chapters completed! Pass the proctored { strconv.Itoa(domain.DefaultFinalExamDurationMins) }-minute Final Certification Exam (&ge;{ strconv.Itoa(domain.FinalExamPassThresholdPct) }%) to earn your verifiable Athena Technical Mastery Certificate.
+							} else {
+								Complete all { strconv.Itoa(len(lp.Steps)) } chapters (100%) to unlock the { strconv.Itoa(domain.DefaultFinalExamDurationMins) }-minute proctored Final Certification Exam and earn your Athena Technical Mastery Certificate.
+							}
+						</p>
+					</div>
+				</div>
+				<div class="flex flex-wrap items-center gap-2 shrink-0">
+					if lp.IsAllStepsCompleted() {
+						<button
+							type="button"
+							id="start-final-exam-btn"
+							hx-post={ fmt.Sprintf("/api/paths/%s/final-exam", lp.ID) }
+							hx-target="#final-exam-launch-slot"
+							hx-swap="innerHTML"
+							hx-indicator="#final-exam-spinner"
+							hx-disabled-elt="this"
+							class="inline-flex items-center gap-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary px-4 py-2 text-xs font-semibold shadow-sm transition-all active:scale-95 disabled:opacity-50"
+						>
+							<span id="final-exam-spinner" class="htmx-indicator material-symbols-outlined text-[15px] animate-spin" aria-hidden="true">progress_activity</span>
+							<span class="material-symbols-outlined text-[16px]" aria-hidden="true">workspace_premium</span>
+							<span>Start { strconv.Itoa(domain.DefaultFinalExamDurationMins) }-Min Final Exam</span>
+						</button>
+						<a
+							href={ templ.SafeURL(fmt.Sprintf("/paths/%s/certificate", lp.ID)) }
+							class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface px-3.5 py-2 text-xs font-semibold transition-colors"
+						>
+							<span class="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">verified</span>
+							<span>View Certificate</span>
+						</a>
+					} else {
+						<button
+							type="button"
+							disabled
+							aria-disabled="true"
+							class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-high text-on-surface-variant px-4 py-2 text-xs font-semibold opacity-70 cursor-not-allowed"
+						>
+							<span class="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
+							<span>Complete All Chapters First</span>
+						</button>
+					}
+				</div>
+			</div>
+			<div id="final-exam-launch-slot" class="empty:hidden"></div>
+		</section>
 	</div>
 }
 

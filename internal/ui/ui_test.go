@@ -892,3 +892,65 @@ func TestLoginPageHidesDeveloperSignInWhenDisabled(t *testing.T) {
 		}
 	}
 }
+
+func TestCertificatePageAndFinalExamMilestoneCard(t *testing.T) {
+	cert := domain.Certificate{
+		ID:                "cert-1",
+		CredentialCode:    "ATH-2026-GO-8F3A9C",
+		PathID:            "path-1",
+		FinalExamID:       "final-1",
+		RecipientName:     "Ada Lovelace",
+		TargetLanguage:    "Go",
+		TrackTitle:        "Production Go & Concurrent Systems Engineering",
+		CapstoneProject:   "Graceful Shutdown SSE Worker Pool",
+		DiagnosticScore:   48,
+		FinalScore:        94,
+		ChaptersCompleted: 6,
+		TotalChapters:     6,
+		MasteredConcepts:  []string{"Goroutines & Channels", "Context Cancellation"},
+		Transcript: []domain.CompetencyDelta{
+			{Concept: "Goroutines & Channels", DiagnosticScore: 40, FinalScore: 96, Level: domain.MasteryMastered},
+		},
+		IssuedAt: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC),
+	}
+
+	certHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.CertificatePage(nil, cert, "https://athena.dev/certificates/ATH-2026-GO-8F3A9C").Render(ctx, w)
+	})
+	assertContainsAll(t, certHTML,
+		`id="athena-certificate-card"`,
+		"ATHENA TECHNICAL CERTIFICATION",
+		"Ada Lovelace",
+		"Production Go &amp; Concurrent Systems Engineering",
+		"Graceful Shutdown SSE Worker Pool",
+		"CERTIFIED",
+		"94%",
+		"+46% Growth",
+		"6 / 6 (100%)",
+		"ATH-2026-GO-8F3A9C",
+		"Verified Competency Transcript",
+		"Copy Verification Link",
+		"Print / Save PDF",
+		"Share Credential",
+	)
+
+	// Final exam milestone card stays locked until 100% of steps are completed.
+	lp := domain.LearningPath{
+		ID:              "path-final",
+		CapstoneProject: "SSE Worker Pool",
+		TotalMins:       20,
+		Steps: []domain.LearningStep{
+			{ID: "step-1", Order: 1, Title: "Goroutines", DurationMins: 20, Type: domain.StepTypeKata, MentalModelNote: "m", KataPrompt: "k", FeynmanQuestion: "f", Status: domain.StepPending},
+		},
+	}
+	lockedHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.LearningTimeline(lp).Render(ctx, w)
+	})
+	assertContainsAll(t, lockedHTML, `data-final-exam-locked="true"`, "Complete All Chapters First")
+
+	lp.Steps[0].Status = domain.StepCompleted
+	unlockedHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.LearningTimeline(lp).Render(ctx, w)
+	})
+	assertContainsAll(t, unlockedHTML, `data-final-exam-locked="false"`, `hx-post="/api/paths/path-final/final-exam"`, "Start 30-Min Final Exam")
+}

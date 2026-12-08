@@ -96,6 +96,7 @@ func run() error {
 	}
 	appServer.SetAuth(authMgr, cfg.AGYAuthMode)
 	appServer.SetAllowDemoLogin(cfg.AllowDemoLogin)
+	appServer.InitAgyAuth(ctx)
 
 	if cfg.AGYAuthMode == "google_subscription" {
 		if home, err := os.UserHomeDir(); err == nil {

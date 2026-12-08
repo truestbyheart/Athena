@@ -188,3 +188,7 @@ The first command should list the commits for that decision. The second should s
 ### D17. Strict sequential lesson progression gating & full-lockdown 20-min study UI
 - **When:** day 3 | **Area:** domain / HTTP / UI | **Commits:** tagged `Decision: D17`
 - **Choice & Why:** Added `LearningPath.IsStepIndexUnlocked`/`IsStepUnlocked` requiring every prior step to be `completed` (disabling `skipped` bypass), enforced server-side redirects (`303`) on locked chapter pages and `403 Forbidden` on locked chapter test/status/verify/friction APIs, locked subsequent cards in `LearningTimeline` + `ChapterTestResultPage`, and upgraded `ChapterStudyPage` to an exam-style full-screen lockdown workspace (no-pause timer, focus tracking, sequential section unlock, and guarded exit modal).
+
+### D18. Post-completion Final Certification Exam & publicly verifiable Mastery Certificate
+- **When:** day 3 | **Area:** domain / data / agent / HTTP / UI | **Commits:** tagged `Decision: D18`
+- **Choice & Why:** Added `ExamKind` (`diagnostic`|`final`), `domain.Certificate` + `CompetencyDelta`, SQLite `certificates` table, `Runner.GenerateFinalExam` (30-min capstone/chapter-grounded exam), `POST /api/paths/{id}/final-exam` (strictly gated on `100%` chapter completion), auto-minting on `>=80%` final pass, and a Stitch-designed print-ready public verification page (`GET /certificates/{code}`) with Before vs. After transcript.
