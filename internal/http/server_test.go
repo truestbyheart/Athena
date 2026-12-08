@@ -432,6 +432,47 @@ func TestDashboardAndGapSkillCRUD(t *testing.T) {
 	if strings.Contains(delRec.Body.String(), ">context.Context<") {
 		t.Fatalf("removed concept still present in GapSummaryCard")
 	}
+
+	// Mark step-1 completed, add a new gap skill with path_id, then sync unfinished roadmap.
+	if err := env.repo.UpdateStepStatus(context.Background(), lp.ID, "step-1", domain.StepCompleted); err != nil {
+		t.Fatalf("mark step-1 completed: %v", err)
+	}
+	syncAddForm := url.Values{
+		"concept": {"gRPC Interceptors"},
+		"status":  {"learn"},
+		"reason":  {"Observability middleware"},
+		"path_id": {lp.ID},
+	}
+	syncAddReq := httptest.NewRequest(stdhttp.MethodPost, "/api/profiles/"+profile.ID+"/gaps", strings.NewReader(syncAddForm.Encode()))
+	syncAddReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	syncAddRec := httptest.NewRecorder()
+	env.doAuth(syncAddRec, syncAddReq)
+	if syncAddRec.Code != stdhttp.StatusOK {
+		t.Fatalf("POST add gap skill with path_id: expected 200, got %d", syncAddRec.Code)
+	}
+	if !strings.Contains(syncAddRec.Body.String(), `data-gap-sync-banner="true"`) {
+		t.Fatalf("expected roadmap out-of-sync banner after gap edit")
+	}
+
+	syncReq := httptest.NewRequest(stdhttp.MethodPost, "/api/paths/"+lp.ID+"/sync-gaps", nil)
+	syncRec := httptest.NewRecorder()
+	env.doAuth(syncRec, syncReq)
+	if syncRec.Code != stdhttp.StatusOK {
+		t.Fatalf("POST /api/paths/%s/sync-gaps: expected 200, got %d: %s", lp.ID, syncRec.Code, syncRec.Body.String())
+	}
+	if !strings.Contains(syncRec.Body.String(), "gRPC Interceptors") {
+		t.Fatalf("expected synced timeline to include newly added learn skill gRPC Interceptors")
+	}
+	if strings.Contains(syncRec.Body.String(), `data-gap-sync-banner="true"`) {
+		t.Fatalf("expected OOB gap card to clear out-of-sync banner after sync")
+	}
+	reloaded, err := env.repo.GetPath(context.Background(), lp.ID)
+	if err != nil {
+		t.Fatalf("reload synced path: %v", err)
+	}
+	if reloaded.Steps[0].ID != "step-1" || reloaded.Steps[0].Status != domain.StepCompleted {
+		t.Fatalf("expected completed step-1 preserved after gap sync, got %+v", reloaded.Steps[0])
+	}
 }
 
 func TestStepStatusUpdate(t *testing.T) {
