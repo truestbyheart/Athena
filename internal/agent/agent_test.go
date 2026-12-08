@@ -239,7 +239,7 @@ cat <<'EOF' > output/02_learning_path.json
     {
       "id": "step-2",
       "order": 2,
-      "title": "Goroutines and context cancellation",
+      "title": "Go Concurrency: Goroutines and context cancellation",
       "duration_mins": 20,
       "type": "kata",
       "prerequisites": ["step-1"],
