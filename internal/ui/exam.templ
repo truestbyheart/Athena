@@ -905,7 +905,8 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 													aria-hidden="true"
 												></span>
 												<span
-													data-audio-status={ q.ID }
+												data-audio-status={ q.ID }
+												aria-live="polite"
 													class="font-mono text-xs font-semibold text-on-surface-variant"
 												>
 													Ready
@@ -954,6 +955,7 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 										</div>
 										<div
 											data-audio-notice={ q.ID }
+											role="status"
 											class="hidden flex items-start gap-2 rounded-lg border border-tertiary-fixed-dim bg-tertiary-fixed/50 px-3.5 py-2.5 text-xs text-on-tertiary-fixed"
 										>
 											<span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5" aria-hidden="true">warning</span>
@@ -970,7 +972,7 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 												</label>
 												<span class="text-[11px] font-semibold text-secondary flex items-center gap-1">
 													<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
-													<span>Graded with audio</span>
+												<span>Transcript used for grading</span>
 												</span>
 											</div>
 											<textarea
@@ -1611,6 +1613,29 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 			var micCheckLabel = document.getElementById("athena-mic-check-label");
 			var micSkipBtn = document.getElementById("athena-mic-skip-btn");
 
+			async function openMicrophone() {
+				return navigator.mediaDevices.getUserMedia({
+					audio: { channelCount: { ideal: 1 }, echoCancellation: true, noiseSuppression: true }
+				});
+			}
+
+			function microphoneErrorMessage(err) {
+				switch (err.name) {
+				case "NotAllowedError":
+					if (document.featurePolicy && !document.featurePolicy.allowsFeature("microphone")) {
+						return "This page's permissions policy blocks the microphone. If you're in a preview, open the exam directly in a browser tab.";
+					}
+					return "Microphone access is blocked. Check this site's microphone permission and your system privacy settings. If you're in a preview, open the exam directly in a browser tab.";
+				case "NotFoundError":
+					return "No microphone was found. Connect or enable a microphone and retry.";
+				case "NotReadableError":
+				case "AbortError":
+					return "The microphone could not be opened. Check your input device and close other apps using it, then retry.";
+				default:
+					return "The microphone could not be started. Check your microphone settings and retry.";
+				}
+			}
+
 			function setMicBannerState(state, detailMsg) {
 				if (!micBanner || !micPill) return;
 				if (state === "granted") {
@@ -1621,8 +1646,8 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					if (micDetail) micDetail.textContent = detailMsg || "Microphone verified and ready. Click Start Recording when you reach an audio question.";
 					if (micCheckBtn) micCheckBtn.classList.add("hidden");
 					if (micSkipBtn) micSkipBtn.classList.add("hidden");
-				} else if (state === "denied") {
-					micPill.textContent = "Mic Blocked — Text Mode";
+				} else if (state === "unavailable") {
+					micPill.textContent = "Microphone Unavailable";
 					micPill.className = "inline-flex items-center rounded-full border border-tertiary-fixed-dim bg-tertiary-fixed px-2.5 py-0.5 text-[11px] font-semibold text-on-tertiary-fixed";
 					if (micIconWrap) micIconWrap.className = "w-9 h-9 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0 mt-0.5";
 					if (micIcon) micIcon.textContent = "mic_off";
@@ -1664,42 +1689,24 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 			}
 
 			if (micBanner) {
-				if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+				if (!window.isSecureContext) {
 					setMicBannerState("insecure");
-				} else if (navigator.permissions && navigator.permissions.query) {
-					navigator.permissions.query({ name: "microphone" }).then(function (status) {
-						setMicBannerState(status.state);
-						status.onchange = function () {
-							setMicBannerState(status.state);
-						};
-					}).catch(function () {
-						setMicBannerState("prompt");
-					});
+				} else if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+					setMicBannerState("unavailable", "Microphone capture is unavailable in this browser. You can type your answer in the transcript box.");
+					if (micCheckBtn) micCheckBtn.classList.add("hidden");
 				} else {
 					setMicBannerState("prompt");
 				}
 
 				if (micCheckBtn) {
 					micCheckBtn.addEventListener("click", function () {
-						if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-							setMicBannerState("insecure");
-							return;
-						}
 						micCheckBtn.disabled = true;
 						if (micCheckLabel) micCheckLabel.textContent = "Testing Microphone...";
-						navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-							try {
-								stream.getTracks().forEach(function (t) { t.stop(); });
-							} catch (_) {}
+						openMicrophone().then(function (stream) {
+							stream.getTracks().forEach(function (track) { track.stop(); });
 							setMicBannerState("granted");
 						}).catch(function (err) {
-							micCheckBtn.disabled = false;
-							var name = (err && err.name) ? err.name : "";
-							if (name === "NotFoundError" || name === "DevicesNotFoundError") {
-								setMicBannerState("denied", "No microphone device was detected. Type your answers in the transcript box — they are graded identically.");
-							} else {
-								setMicBannerState("denied", "Microphone access was declined. Click the lock/mic icon in your browser address bar to allow it, or continue in Text Mode.");
-							}
+							setMicBannerState("unavailable", microphoneErrorMessage(err));
 						});
 					});
 				}
@@ -1733,14 +1740,11 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 				var durationEl = box.querySelector('[data-audio-duration="' + safeQid + '"]');
 				var mimeInput = box.querySelector('[data-audio-mime="' + safeQid + '"]');
 
-				var mediaRecorder = null;
-				var mediaStream = null;
+				var activeTake = null;
 				var recognition = null;
-				var chunks = [];
 				var elapsed = 0;
 				var tickId = null;
 				var objectURL = null;
-				var discardOnStop = false;
 
 				function showNotice(msg) {
 					if (!noticeEl) return;
@@ -1767,159 +1771,217 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					if (timerLabel) {
 						timerLabel.textContent = formatMMSS(elapsed) + " / " + formatMMSS(maxSecs);
 					}
-					if (durationEl) {
-						durationEl.value = String(elapsed);
+				}
+
+				function releaseTake(take) {
+					clearInterval(tickId);
+					tickId = null;
+					if (take.stream) take.stream.getTracks().forEach(function (track) { track.stop(); });
+					activeTake = null;
+					startBtn.disabled = false;
+					if (stopBtn) stopBtn.disabled = true;
+					setRecordingVisual(false);
+				}
+
+				function stopRecognition() {
+					if (recognition) {
+						try { recognition.stop(); } catch (_) {}
 					}
 				}
 
-				function stopAll() {
-					if (tickId) {
-						clearInterval(tickId);
-						tickId = null;
-					}
-					if (recognition) {
-						try { recognition.stop(); } catch (_) {}
-						recognition = null;
-					}
-					if (mediaRecorder && mediaRecorder.state !== "inactive") {
-						try { mediaRecorder.stop(); } catch (_) {}
-					}
-					if (mediaStream) {
-						mediaStream.getTracks().forEach(function (t) { t.stop(); });
-						mediaStream = null;
-					}
-					if (startBtn) startBtn.disabled = false;
+				function stopRecording() {
+					var take = activeTake;
+					if (!take || !take.recorder || take.recorder.state === "inactive") return;
+					take.stoppedAt = performance.now();
+					clearInterval(tickId);
+					tickId = null;
+					stopRecognition();
 					if (stopBtn) stopBtn.disabled = true;
 					setRecordingVisual(false);
-					if (statusBadge) statusBadge.textContent = "Recorded";
+					if (statusBadge) statusBadge.textContent = "Finalizing…";
+					take.recorder.stop();
+				}
+
+				function clearPlayback() {
+					if (playbackEl && objectURL) {
+						playbackEl.pause();
+						playbackEl.removeAttribute("src");
+						playbackEl.load();
+						playbackEl.classList.add("hidden");
+					}
+					if (objectURL) URL.revokeObjectURL(objectURL);
+					objectURL = null;
 				}
 
 				recorderCleanups.push(function () {
-					discardOnStop = true;
-					stopAll();
-					if (objectURL) {
-						URL.revokeObjectURL(objectURL);
-						objectURL = null;
-					}
+					stopRecognition();
+					recognition = null;
+					if (activeTake) releaseTake(activeTake);
+					clearPlayback();
 				});
 
+				if (playbackEl) {
+					playbackEl.addEventListener("error", function () {
+						if (!objectURL || playbackEl.getAttribute("src") !== objectURL) return;
+						clearPlayback();
+						if (mimeInput) mimeInput.value = "";
+						if (durationEl) durationEl.value = "0";
+						if (!activeTake) {
+							elapsed = 0;
+							updateRecTimer();
+							if (statusBadge) statusBadge.textContent = "Ready";
+						}
+						showNotice("This recording could not be played. Try recording again or use the transcript box.");
+					});
+				}
+
 				if (startBtn) {
-					startBtn.addEventListener("click", function () {
+					startBtn.addEventListener("click", async function () {
+						if (activeTake) return;
+						if (!window.isSecureContext) {
+							showNotice("Microphone access requires HTTPS or localhost. You can type your answer below.");
+							return;
+						}
 						if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof window.MediaRecorder === "undefined") {
-							showNotice("Microphone recording is unavailable in this browser. Type your explanation in the transcript box below — it will be graded identically.");
-							if (transcriptEl) transcriptEl.focus();
+							showNotice("Microphone recording is unavailable in this browser. You can type your answer below.");
 							return;
 						}
 						startBtn.disabled = true;
-						navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-							mediaStream = stream;
-							chunks = [];
-							elapsed = 0;
-							discardOnStop = false;
+						if (playbackEl && objectURL) playbackEl.pause();
+						if (resetBtn) resetBtn.classList.add("hidden");
+						if (noticeEl) noticeEl.classList.add("hidden");
+						if (statusBadge) statusBadge.textContent = "Opening microphone…";
+						recognition = null;
+						var take = { chunks: [] };
+						activeTake = take;
+						var captureError;
+						try {
+							take.stream = await openMicrophone();
+						} catch (err) {
+							captureError = microphoneErrorMessage(err);
+						}
+						if (activeTake !== take) {
+							if (take.stream) take.stream.getTracks().forEach(function (track) { track.stop(); });
+							return;
+						}
+
+						function showRecordingFailure(message) {
+							elapsed = Number(durationEl && durationEl.value) || 0;
 							updateRecTimer();
-							try {
-								mediaRecorder = new MediaRecorder(stream);
-								if (mimeInput) {
-									mimeInput.value = mediaRecorder.mimeType || "audio/webm";
-								}
-								mediaRecorder.ondataavailable = function (ev) {
-									if (ev.data && ev.data.size > 0) chunks.push(ev.data);
-								};
-								mediaRecorder.onstop = function () {
-									if (discardOnStop) {
-										discardOnStop = false;
-										chunks = [];
-										return;
-									}
-									if (chunks.length > 0 && playbackEl) {
-										if (objectURL) URL.revokeObjectURL(objectURL);
-										var blob = new Blob(chunks, { type: (mediaRecorder && mediaRecorder.mimeType) || "audio/webm" });
-										objectURL = URL.createObjectURL(blob);
-										playbackEl.src = objectURL;
-										playbackEl.classList.remove("hidden");
-									}
-									if (resetBtn) resetBtn.classList.remove("hidden");
-								};
-								mediaRecorder.start();
-							} catch (_) {
-								stream.getTracks().forEach(function (t) { t.stop(); });
-								mediaStream = null;
-								mediaRecorder = null;
-								startBtn.disabled = false;
-								if (stopBtn) stopBtn.disabled = true;
-								setRecordingVisual(false);
-								showNotice("Audio recording failed to start in this browser. Please type your spoken explanation in the transcript box below.");
-								if (transcriptEl) transcriptEl.focus();
-								return;
-							}
-							if (stopBtn) stopBtn.disabled = false;
-							setRecordingVisual(true);
-							if (statusBadge) statusBadge.textContent = "Recording...";
+							if (statusBadge) statusBadge.textContent = objectURL ? "Recorded" : "Ready";
+							if (resetBtn && objectURL) resetBtn.classList.remove("hidden");
+							showNotice(message);
+						}
 
-							tickId = setInterval(function () {
-								elapsed++;
+						if (captureError) {
+							releaseTake(take);
+							setMicBannerState("unavailable", captureError);
+							showRecordingFailure(captureError);
+							return;
+						}
+						setMicBannerState("granted");
+
+						try {
+							var recorder = new MediaRecorder(take.stream);
+							take.recorder = recorder;
+							recorder.ondataavailable = function (ev) {
+								if (activeTake === take && ev.data && ev.data.size > 0) take.chunks.push(ev.data);
+							};
+							recorder.onerror = function () {
+								take.failed = true;
+							};
+							recorder.onstop = function () {
+								if (activeTake !== take) return;
+								if (!take.stoppedAt) stopRecognition();
+								var stoppedAt = take.stoppedAt || performance.now();
+								releaseTake(take);
+								if (take.failed || take.chunks.length === 0) {
+									showRecordingFailure(take.failed ? "The microphone stopped unexpectedly. Try recording again or use the transcript box." : "No audio was captured. Try recording again or use the transcript box.");
+									return;
+								}
+
+								var mimeType = take.chunks[0].type || recorder.mimeType;
+								clearPlayback();
+								if (playbackEl) {
+									objectURL = URL.createObjectURL(new Blob(take.chunks, { type: mimeType }));
+									playbackEl.src = objectURL;
+									playbackEl.classList.remove("hidden");
+								}
+								elapsed = Math.min(maxSecs, Math.floor((stoppedAt - take.startedAt) / 1000));
 								updateRecTimer();
-								if (elapsed >= maxSecs) {
-									stopAll();
-								}
-							}, 1000);
+								if (durationEl) durationEl.value = String(elapsed);
+								if (mimeInput) mimeInput.value = mimeType;
+								if (resetBtn) resetBtn.classList.remove("hidden");
+								if (statusBadge) statusBadge.textContent = "Recorded";
+							};
+							recorder.start();
+						} catch (_) {
+							releaseTake(take);
+							showRecordingFailure("Audio recording failed to start. Try again or use the transcript box.");
+							return;
+						}
 
-							if (SpeechRec && transcriptEl) {
-								try {
-									recognition = new SpeechRec();
-									recognition.continuous = true;
-									recognition.interimResults = false;
-									recognition.onresult = function (ev) {
-										for (var i = ev.resultIndex; i < ev.results.length; i++) {
-											if (ev.results[i].isFinal) {
-												var text = ev.results[i][0].transcript.trim();
-												if (text) {
-													transcriptEl.value = (transcriptEl.value ? transcriptEl.value.trimEnd() + " " : "") + text;
-													transcriptEl.dispatchEvent(new Event("input", { bubbles: true }));
-												}
+						take.startedAt = performance.now();
+						elapsed = 0;
+						updateRecTimer();
+						if (stopBtn) stopBtn.disabled = false;
+						setRecordingVisual(true);
+						if (statusBadge) statusBadge.textContent = "Recording…";
+
+						tickId = setInterval(function () {
+							elapsed = Math.min(maxSecs, Math.floor((performance.now() - take.startedAt) / 1000));
+							updateRecTimer();
+							if (elapsed >= maxSecs) stopRecording();
+						}, 250);
+
+						if (SpeechRec && transcriptEl) {
+							try {
+								var recognizer = new SpeechRec();
+								recognition = recognizer;
+								recognizer.continuous = true;
+								recognizer.interimResults = false;
+								recognizer.onresult = function (ev) {
+									if (recognition !== recognizer) return;
+									for (var i = ev.resultIndex; i < ev.results.length; i++) {
+										if (ev.results[i].isFinal) {
+											var text = ev.results[i][0].transcript.trim();
+											if (text) {
+												transcriptEl.value = (transcriptEl.value ? transcriptEl.value.trimEnd() + " " : "") + text;
+												transcriptEl.dispatchEvent(new Event("input", { bubbles: true }));
 											}
 										}
-									};
-									recognition.onerror = function () {
-										showNotice("Live speech-to-text paused or unavailable. Your audio is still recording; you can review or type your transcript below.");
-									};
-									recognition.start();
-								} catch (_) {
-									showNotice("Live speech-to-text is unavailable in this browser. Your audio is recording; please type a brief transcript below for grading.");
-								}
-							} else {
-								showNotice("Live speech-to-text is not supported in this browser. Your audio is recording; please type a brief transcript below so Athena can grade your answer.");
+									}
+								};
+								recognizer.onerror = function () {
+									if (recognition !== recognizer || activeTake !== take || take.stoppedAt) return;
+									showNotice("Live speech-to-text paused or unavailable. Your audio is still recording; you can review or type your transcript below.");
+								};
+								recognizer.start();
+							} catch (_) {
+								showNotice("Live speech-to-text is unavailable in this browser. Your audio is recording; please type a brief transcript below for grading.");
 							}
-						}).catch(function () {
-							startBtn.disabled = false;
-							showNotice("Microphone permission was denied or no mic was found. Please type your spoken explanation in the transcript box below.");
-							if (transcriptEl) transcriptEl.focus();
-						});
+						} else {
+							showNotice("Live speech-to-text is not supported in this browser. Your audio is recording; please type a brief transcript below so Athena can grade your answer.");
+						}
 					});
 				}
 
 				if (stopBtn) {
-					stopBtn.addEventListener("click", stopAll);
+					stopBtn.addEventListener("click", stopRecording);
 				}
 
 				if (resetBtn) {
 					resetBtn.addEventListener("click", function () {
-						discardOnStop = true;
-						stopAll();
-						chunks = [];
+						if (activeTake) return;
+						stopRecognition();
+						recognition = null;
+						clearPlayback();
 						elapsed = 0;
 						updateRecTimer();
 						if (durationEl) durationEl.value = "0";
 						if (mimeInput) mimeInput.value = "";
 						if (transcriptEl) transcriptEl.value = "";
-						if (objectURL) {
-							URL.revokeObjectURL(objectURL);
-							objectURL = null;
-						}
-						if (playbackEl) {
-							playbackEl.removeAttribute("src");
-							playbackEl.classList.add("hidden");
-						}
+						if (noticeEl) noticeEl.classList.add("hidden");
 						resetBtn.classList.add("hidden");
 						if (statusBadge) statusBadge.textContent = "Ready";
 						updateNavigator();
