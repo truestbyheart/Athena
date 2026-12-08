@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os/exec"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -35,7 +36,31 @@ type AgyAuthStatus struct {
 	UpdatedAt time.Time    `json:"updated_at"`
 }
 
-var oauthURLPattern = regexp.MustCompile(`https://accounts\.google\.com/o/oauth2/auth\S+`)
+var (
+	oauthURLPattern = regexp.MustCompile(`https://accounts\.google\.com/o/oauth2/auth\S+`)
+	ansiCSIPattern  = regexp.MustCompile(`\x1b\[[0-9;?]*[a-zA-Z]`)
+	ansiOSCPattern  = regexp.MustCompile(`\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)`)
+)
+
+func stripANSI(s string) string {
+	s = ansiOSCPattern.ReplaceAllString(s, "")
+	s = ansiCSIPattern.ReplaceAllString(s, "")
+	return strings.ReplaceAll(s, "\r", "")
+}
+
+func shellSingleQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+func buildInteractiveAuthCmd(ctx context.Context, agyBin string) (*exec.Cmd, bool) {
+	if runtime.GOOS == "linux" {
+		if scriptPath, err := exec.LookPath("script"); err == nil {
+			inner := fmt.Sprintf("stty cols 2048 2>/dev/null; exec %s", shellSingleQuote(agyBin))
+			return exec.CommandContext(ctx, scriptPath, "-qec", inner, "/dev/null"), true
+		}
+	}
+	return exec.CommandContext(ctx, agyBin, "-p", "Reply with the single word OK"), false
+}
 
 const (
 	defaultAgyAuthCheckTTL     = 15 * time.Second
@@ -64,6 +89,7 @@ type AgyAuthManager struct {
 	lastCheckedAt time.Time
 	cancel        context.CancelFunc
 	stdin         io.WriteCloser
+	usingPTY      bool
 	doneCh        chan struct{}
 	urlCh         chan struct{}
 }
@@ -354,8 +380,8 @@ func (m *AgyAuthManager) Start(ctx context.Context) (AgyAuthStatus, error) {
 
 	m.stopActiveLocked()
 
-	runCtx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	cmd := exec.CommandContext(runCtx, m.AgyBin, "-p", "Reply with the single word OK")
+	runCtx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	cmd, usingPTY := buildInteractiveAuthCmd(runCtx, m.AgyBin)
 	cmd.Env = scrubbedAgyAuthEnv()
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error {
@@ -396,6 +422,7 @@ func (m *AgyAuthManager) Start(ctx context.Context) (AgyAuthStatus, error) {
 	m.mu.Lock()
 	m.cancel = cancel
 	m.stdin = stdin
+	m.usingPTY = usingPTY
 	m.doneCh = doneCh
 	m.urlCh = urlCh
 	m.status = AgyAuthStatus{
@@ -410,6 +437,25 @@ func (m *AgyAuthManager) Start(ctx context.Context) (AgyAuthStatus, error) {
 		urlOnce.Do(func() { close(urlCh) })
 	}
 
+	var menuSelectOnce sync.Once
+	selectGoogleOAuth := func() {
+		if !usingPTY {
+			return
+		}
+		menuSelectOnce.Do(func() {
+			go func() {
+				time.Sleep(150 * time.Millisecond)
+				m.mu.Lock()
+				w := m.stdin
+				active := m.doneCh == doneCh && m.status.State == AgyAuthStarting
+				m.mu.Unlock()
+				if active && w != nil {
+					_, _ = io.WriteString(w, "\r")
+				}
+			}()
+		})
+	}
+
 	var ioWG sync.WaitGroup
 	ioWG.Add(2)
 	scanPipe := func(r io.Reader) {
@@ -417,11 +463,16 @@ func (m *AgyAuthManager) Start(ctx context.Context) (AgyAuthStatus, error) {
 		sc := bufio.NewScanner(r)
 		sc.Buffer(make([]byte, 0, 16*1024), 256*1024)
 		for sc.Scan() {
-			line := strings.TrimSpace(sc.Text())
+			line := strings.TrimSpace(stripANSI(sc.Text()))
 			if line == "" {
 				continue
 			}
+			lower := strings.ToLower(line)
+			if strings.Contains(lower, "select login method") || strings.Contains(lower, "1. google oauth") {
+				selectGoogleOAuth()
+			}
 			if u := oauthURLPattern.FindString(line); u != "" {
+				u = strings.TrimRight(u, ".,;)>]\"'")
 				m.mu.Lock()
 				if m.doneCh == doneCh {
 					m.status.State = AgyAuthAwaitingCode
@@ -508,6 +559,7 @@ func (m *AgyAuthManager) SubmitCode(ctx context.Context, rawCode string) (AgyAut
 	m.mu.Lock()
 	stdin := m.stdin
 	doneCh := m.doneCh
+	usingPTY := m.usingPTY
 	if stdin == nil || doneCh == nil || m.status.State != AgyAuthAwaitingCode {
 		st := m.status
 		m.mu.Unlock()
@@ -516,10 +568,16 @@ func (m *AgyAuthManager) SubmitCode(ctx context.Context, rawCode string) (AgyAut
 	m.status.State = AgyAuthVerifying
 	m.status.Message = "Verifying authorization code with Antigravity..."
 	m.status.UpdatedAt = time.Now().UTC()
-	m.stdin = nil
+	if !usingPTY {
+		m.stdin = nil
+	}
 	m.mu.Unlock()
 
-	if _, err := io.WriteString(stdin, code+"\n"); err != nil {
+	eol := "\n"
+	if usingPTY {
+		eol = "\r"
+	}
+	if _, err := io.WriteString(stdin, code+eol); err != nil {
 		_ = stdin.Close()
 		m.mu.Lock()
 		isCurrent := m.doneCh == doneCh
@@ -529,16 +587,54 @@ func (m *AgyAuthManager) SubmitCode(ctx context.Context, rawCode string) (AgyAut
 		}
 		return m.Status(), err
 	}
-	_ = stdin.Close()
-
-	waitTimer := time.NewTimer(15 * time.Second)
-	defer waitTimer.Stop()
-	select {
-	case <-doneCh:
-	case <-waitTimer.C:
-	case <-ctx.Done():
+	if !usingPTY {
+		_ = stdin.Close()
+		waitTimer := time.NewTimer(15 * time.Second)
+		defer waitTimer.Stop()
+		select {
+		case <-doneCh:
+		case <-waitTimer.C:
+		case <-ctx.Done():
+		}
+		return m.Status(), nil
 	}
-	return m.Status(), nil
+
+	// In PTY interactive mode (agy v1.5+), agy stays open in its REPL after
+	// saving credentials rather than exiting 0. Poll the live CLI probe until
+	// credentials are verified or the process exits.
+	deadline := time.NewTimer(18 * time.Second)
+	defer deadline.Stop()
+	ticker := time.NewTicker(1500 * time.Millisecond)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-doneCh:
+			return m.Status(), nil
+		case <-ctx.Done():
+			return m.Status(), nil
+		case <-deadline.C:
+			m.stopActiveLocked()
+			return m.setError(errors.New("Authentication did not complete in time. Start a new sign-in attempt.")), nil
+		case <-ticker.C:
+			if m.probeAuthenticated(ctx) {
+				m.stopActiveLocked()
+				return m.recordCheckResult(true, "Antigravity CLI is authenticated and ready."), nil
+			}
+		}
+	}
+}
+
+func (m *AgyAuthManager) probeAuthenticated(ctx context.Context) bool {
+	probeCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(probeCtx, m.AgyBin, "-p", "Reply with the single word OK")
+	cmd.Env = scrubbedAgyAuthEnv()
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return false
+	}
+	return oauthURLPattern.FindString(stripANSI(string(out))) == ""
 }
 
 // Close terminates any active interactive auth subprocess on server shutdown
@@ -577,6 +673,7 @@ func (m *AgyAuthManager) stopActiveLocked() {
 	stdin := m.stdin
 	m.cancel = nil
 	m.stdin = nil
+	m.usingPTY = false
 	m.doneCh = nil
 	m.mu.Unlock()
 

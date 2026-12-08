@@ -10,3 +10,4 @@ data/
 bin/
 tmp/
 .DS_Store
+video/
