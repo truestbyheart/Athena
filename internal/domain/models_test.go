@@ -138,6 +138,25 @@ func TestLearningPathValidate(t *testing.T) {
 		t.Fatal("expected error for forward prerequisite reference")
 	}
 
+	// Inverted step.Order values must also fail ValidatePrerequisiteOrder()
+	invertedOrder := lp
+	invertedOrder.Steps = append([]LearningStep(nil), lp.Steps...)
+	invertedOrder.Steps[0].Order = 2
+	invertedOrder.Steps[1].Order = 1
+	if err := invertedOrder.ValidatePrerequisiteOrder(); err == nil {
+		t.Fatal("expected error when prerequisite has higher Order than dependent step")
+	}
+
+	// Whole-term boundary matching: "AI" must not falsely match "explain", and "Go Map" must not match "maps"
+	boundaryGaps := GapAnalysis{
+		Items: []ConceptDiff{
+			{Concept: "AI", Status: ConceptStatusLearn, Reason: "LLM integration", EstimatedMins: 20},
+		},
+	}
+	if err := lp.ValidateGapCoverage(boundaryGaps); err == nil {
+		t.Fatal("expected whole-term boundary matching so 'AI' does not match 'explain'")
+	}
+
 	// Gap coverage should pass when all learn concepts are covered and fail when missing
 	coveredGaps := GapAnalysis{
 		Items: []ConceptDiff{

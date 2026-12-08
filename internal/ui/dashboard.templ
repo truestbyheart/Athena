@@ -805,7 +805,7 @@ templ DashboardPage(profile domain.SkillProfile, ga domain.GapAnalysis, lp domai
 							})();
 						</script>
 					</div>
-					@GapSummaryCardWithSync(profile.ID, lp.ID, ga, len(lp.MissingLearnConcepts(ga)) > 0)
+					@GapSummaryCardWithSync(profile.ID, lp.ID, ga, len(lp.MissingActiveGapConcepts(ga)) > 0)
 					<div id="mentor-debate-drawer"></div>
 				</aside>
 			</div>

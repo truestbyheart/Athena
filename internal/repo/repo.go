@@ -395,6 +395,156 @@ INSERT INTO learning_steps (
 	return nil
 }
 
+// SyncPathFromGaps atomically reads a learning path, its profile, and its gap
+// analysis inside a single SQLite transaction, computes the updated path via
+// syncFn, and persists the updated steps without losing concurrent step status
+// updates.
+func (r *Repo) SyncPathFromGaps(
+	ctx context.Context,
+	pathID string,
+	syncFn func(lp domain.LearningPath, profile domain.SkillProfile, ga domain.GapAnalysis) domain.LearningPath,
+) (synced domain.LearningPath, ga domain.GapAnalysis, retErr error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("begin tx sync path %s: %w", pathID, err)
+	}
+	defer rollbackTx(tx, &retErr)
+
+	const pathQ = `
+SELECT id, profile_id, capstone_project, total_mins, created_at, updated_at
+FROM learning_paths
+WHERE id = ?;
+`
+	lp, err := scanPath(tx.QueryRowContext(ctx, pathQ, pathID))
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("get path %s: %w", pathID, ErrNotFound)
+		}
+		return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("get path %s: %w", pathID, err)
+	}
+
+	steps, err := loadStepsForPath(ctx, tx, pathID)
+	if err != nil {
+		return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("load steps for path %s: %w", pathID, err)
+	}
+	lp.Steps = steps
+
+	var profile domain.SkillProfile
+	if strings.TrimSpace(lp.ProfileID) != "" {
+		const profQ = `
+SELECT id, user_id, name, email, focus_field, industry, target_language,
+       current_stack_json, language_experience_json, experience, experience_years,
+       exam_duration_mins, target_goal, target_docs, created_at, updated_at
+FROM profiles
+WHERE id = ?;
+`
+		if p, pErr := scanProfile(tx.QueryRowContext(ctx, profQ, lp.ProfileID)); pErr == nil {
+			profile = p
+		}
+
+		const gapQ = `
+SELECT items_json, skipped_count, diff_count, learn_count
+FROM gap_analyses
+WHERE profile_id = ?;
+`
+		var itemsJSON string
+		if err := tx.QueryRowContext(ctx, gapQ, lp.ProfileID).Scan(
+			&itemsJSON,
+			&ga.SkippedCount,
+			&ga.DiffCount,
+			&ga.LearnCount,
+		); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("get gap analysis for profile %s: %w", lp.ProfileID, ErrNotFound)
+			}
+			return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("get gap analysis for profile %s: %w", lp.ProfileID, err)
+		}
+		if err := json.Unmarshal([]byte(itemsJSON), &ga.Items); err != nil {
+			return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("unmarshal gap items for profile %s: %w", lp.ProfileID, err)
+		}
+		ga.RecalculateCounts()
+	} else {
+		return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("path %s has no profile: %w", pathID, ErrNotFound)
+	}
+
+	synced = syncFn(lp, profile, ga)
+	if err := synced.Validate(); err != nil {
+		return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("validate synced path %s: %w", pathID, err)
+	}
+	synced.RecalculateTotalMins()
+	synced.UpdatedAt = time.Now().UTC()
+
+	if _, err := tx.ExecContext(
+		ctx,
+		`UPDATE learning_paths SET total_mins = ?, updated_at = ? WHERE id = ?;`,
+		synced.TotalMins, formatTime(synced.UpdatedAt), pathID,
+	); err != nil {
+		return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("update synced path %s: %w", pathID, err)
+	}
+
+	if _, err := tx.ExecContext(ctx, `DELETE FROM learning_steps WHERE path_id = ?;`, pathID); err != nil {
+		return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("clear steps for synced path %s: %w", pathID, err)
+	}
+
+	const insertStepQ = `
+INSERT INTO learning_steps (
+	path_id, id, step_order, title, duration_mins, step_type,
+	prerequisites_json, mental_model_note, kata_prompt, feynman_question, status,
+	study_sections_json, mastery_questions_json
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+`
+	for _, step := range synced.Steps {
+		prereqs := step.Prerequisites
+		if prereqs == nil {
+			prereqs = []string{}
+		}
+		prereqsJSON, err := json.Marshal(prereqs)
+		if err != nil {
+			return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("marshal prerequisites for step %s: %w", step.ID, err)
+		}
+		studySections := step.StudySections
+		if studySections == nil {
+			studySections = []domain.ChapterSection{}
+		}
+		studySectionsJSON, err := json.Marshal(studySections)
+		if err != nil {
+			return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("marshal study_sections for step %s: %w", step.ID, err)
+		}
+		masteryQuestions := step.MasteryQuestions
+		if masteryQuestions == nil {
+			masteryQuestions = []domain.ChapterQuestion{}
+		}
+		masteryQuestionsJSON, err := json.Marshal(masteryQuestions)
+		if err != nil {
+			return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("marshal mastery_questions for step %s: %w", step.ID, err)
+		}
+
+		if _, err := tx.ExecContext(
+			ctx, insertStepQ,
+			pathID,
+			step.ID,
+			step.Order,
+			step.Title,
+			step.DurationMins,
+			string(step.Type),
+			string(prereqsJSON),
+			step.MentalModelNote,
+			step.KataPrompt,
+			step.FeynmanQuestion,
+			string(step.Status),
+			string(studySectionsJSON),
+			string(masteryQuestionsJSON),
+		); err != nil {
+			return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("insert synced step %s for path %s: %w", step.ID, pathID, err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return domain.LearningPath{}, domain.GapAnalysis{}, fmt.Errorf("commit sync path %s: %w", pathID, err)
+	}
+	return synced, ga, nil
+}
+
 // GetPath loads a LearningPath and its ordered steps by ID.
 func (r *Repo) GetPath(ctx context.Context, id string) (domain.LearningPath, error) {
 	const q = `

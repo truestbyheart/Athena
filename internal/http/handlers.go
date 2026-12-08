@@ -493,7 +493,7 @@ func (s *Server) handleRemoveGapSkill(w stdhttp.ResponseWriter, r *stdhttp.Reque
 
 func (s *Server) handleSyncPathFromGaps(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	pathID := strings.TrimSpace(r.PathValue("id"))
-	lp, err := s.repo.GetPath(r.Context(), pathID)
+	existing, err := s.repo.GetPath(r.Context(), pathID)
 	if err != nil {
 		if errors.Is(err, repo.ErrNotFound) {
 			stdhttp.Error(w, "learning path not found", stdhttp.StatusNotFound)
@@ -503,35 +503,22 @@ func (s *Server) handleSyncPathFromGaps(w stdhttp.ResponseWriter, r *stdhttp.Req
 		stdhttp.Error(w, "failed to load learning path", stdhttp.StatusInternalServerError)
 		return
 	}
-	if !s.requireProfileOwner(w, r, lp.ProfileID) {
+	if !s.requireProfileOwner(w, r, existing.ProfileID) {
 		return
 	}
 
-	var profile domain.SkillProfile
-	if lp.ProfileID != "" {
-		if p, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
-			profile = p
-		}
-	}
-	ga, err := s.repo.GetGapAnalysis(r.Context(), lp.ProfileID)
+	synced, ga, err := s.repo.SyncPathFromGaps(r.Context(), pathID, domain.SyncUnfinishedStepsWithGaps)
 	if err != nil {
 		if errors.Is(err, repo.ErrNotFound) {
 			stdhttp.Error(w, "gap analysis not found", stdhttp.StatusNotFound)
 			return
 		}
-		slog.Error("get gap analysis for sync", "profile_id", lp.ProfileID, "err", err)
-		stdhttp.Error(w, "failed to load gap analysis", stdhttp.StatusInternalServerError)
+		slog.Error("sync path from gaps", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to sync learning path", stdhttp.StatusInternalServerError)
 		return
 	}
 
-	synced := domain.SyncUnfinishedStepsWithGaps(lp, profile, ga)
-	if err := s.repo.SavePath(r.Context(), synced); err != nil {
-		slog.Error("save synced path", "path_id", pathID, "err", err)
-		stdhttp.Error(w, "failed to save synced learning path", stdhttp.StatusInternalServerError)
-		return
-	}
-
-	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LearningTimelineWithGapSyncOOB(synced, lp.ProfileID, ga))
+	renderComponent(r.Context(), w, stdhttp.StatusOK, ui.LearningTimelineWithGapSyncOOB(synced, synced.ProfileID, ga))
 }
 
 func (s *Server) handleUpdateStepStatus(w stdhttp.ResponseWriter, r *stdhttp.Request) {

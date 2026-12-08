@@ -200,7 +200,7 @@ func validateArtifactBytes(filename string, raw []byte) error {
 		if err := json.Unmarshal(raw, &lp); err != nil {
 			return fmt.Errorf("decode %s: %w", filename, err)
 		}
-		if err := lp.Validate(); err != nil {
+		if err := lp.ValidatePrerequisiteOrder(); err != nil {
 			return fmt.Errorf("validate %s: %w", filename, err)
 		}
 		return nil

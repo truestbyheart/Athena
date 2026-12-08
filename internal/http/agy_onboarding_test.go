@@ -448,3 +448,27 @@ func TestDefaultFallbackSavesLabeledActionableRoadmapOnAgyFailure(t *testing.T) 
 		t.Fatalf("completing step 1 on fallback path: expected 200, got %d (body=%s)", statusRec.Code, statusRec.Body.String())
 	}
 }
+
+func TestGoogleSubscriptionOAuthWorksWithFallbackEnabled(t *testing.T) {
+	mockBin, _ := writeStatefulMockAgy(t, false)
+	env := newTestEnv(t, mockBin)
+	env.server.SetAuth(nil, "google_subscription")
+
+	// Even with fallback enabled (DisableFallback == false), interactive OAuth start/code must work.
+	startReq := httptest.NewRequest(stdhttp.MethodPost, "/api/agy-auth/start", nil)
+	startReq.Header.Set("Accept", "application/json")
+	startRec := httptest.NewRecorder()
+	env.doAuth(startRec, startReq)
+	if startRec.Code != stdhttp.StatusOK {
+		t.Fatalf("POST /api/agy-auth/start in google_subscription mode with fallback enabled: expected 200, got %d (body=%s)", startRec.Code, startRec.Body.String())
+	}
+
+	codeReq := httptest.NewRequest(stdhttp.MethodPost, "/api/agy-auth/code", strings.NewReader("code=valid-code-123"))
+	codeReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	codeReq.Header.Set("Accept", "application/json")
+	codeRec := httptest.NewRecorder()
+	env.doAuth(codeRec, codeReq)
+	if codeRec.Code != stdhttp.StatusOK {
+		t.Fatalf("POST /api/agy-auth/code in google_subscription mode with fallback enabled: expected 200, got %d (body=%s)", codeRec.Code, codeRec.Body.String())
+	}
+}

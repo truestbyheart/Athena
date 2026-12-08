@@ -297,7 +297,7 @@ func SyncUnfinishedStepsWithGaps(path LearningPath, profile SkillProfile, gaps G
 		if item.Status == ConceptStatusSkip {
 			continue
 		}
-		if conceptCoveredBySteps(item.Concept, completed) {
+		if conceptCoveredBySteps(item.Concept, rebuilt) {
 			continue
 		}
 
