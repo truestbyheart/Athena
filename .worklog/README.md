@@ -192,3 +192,7 @@ The first command should list the commits for that decision. The second should s
 ### D18. Post-completion Final Certification Exam & publicly verifiable Mastery Certificate
 - **When:** day 3 | **Area:** domain / data / agent / HTTP / UI | **Commits:** tagged `Decision: D18`
 - **Choice & Why:** Added `ExamKind` (`diagnostic`|`final`), `domain.Certificate` + `CompetencyDelta`, SQLite `certificates` table, `Runner.GenerateFinalExam` (30-min capstone/chapter-grounded exam), `POST /api/paths/{id}/final-exam` (strictly gated on `100%` chapter completion), auto-minting on `>=80%` final pass, and a Stitch-designed print-ready public verification page (`GET /certificates/{code}`) with Before vs. After transcript.
+
+### D19. Submission hardening: default fallback, gate-safe recalibration, path validation & gap sync
+- **When:** day 3 | **Area:** domain / agent / HTTP / UI | **Commits:** tagged `Decision: D19`
+- **Choice & Why:** Re-enabled default deterministic fallback in `cmd/server` so `agy` failures save a labeled actionable roadmap; changed 4+ missed-day recalibration from `skipped` to 5m fast-track compression so sequential gating never deadlocks; added prerequisite-order and learn-gap coverage validation with 1x repair retry; added `POST /api/paths/{id}/sync-gaps` to sync unfinished roadmap steps after gap edits while preserving completed work.

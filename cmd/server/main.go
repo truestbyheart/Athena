@@ -57,7 +57,6 @@ func run() error {
 	runner.Model = cfg.AGYModel
 	runner.Effort = cfg.AGYEffort
 	runner.Mode = cfg.AGYMode
-	runner.DisableFallback = true
 	runner.KB = dbRepo
 	runner.Silo = dbRepo
 	// Restore persisted AI model/effort/mode preferences if configured via UI.
