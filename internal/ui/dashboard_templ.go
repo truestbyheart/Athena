@@ -1723,69 +1723,95 @@ func DashboardPage(profile domain.SkillProfile, ga domain.GapAnalysis, lp domain
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 148, "<div class=\"grid grid-cols-1 lg:grid-cols-12 gap-6 items-start\"><section class=\"lg:col-span-8 flex flex-col gap-4\"><div class=\"bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)]\"><div class=\"flex flex-col sm:flex-row sm:items-center justify-between gap-4\"><div class=\"space-y-1.5\"><div class=\"flex flex-wrap items-center gap-2\"><span class=\"text-[11px] font-semibold uppercase tracking-wider text-primary-container bg-primary-fixed px-2 py-0.5 rounded\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 148, "<div class=\"grid grid-cols-1 lg:grid-cols-12 gap-6 items-start\"><section class=\"lg:col-span-8 flex flex-col gap-4\"><div class=\"bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)]\"><div class=\"flex flex-col sm:flex-row sm:items-center justify-between gap-4\"><div class=\"flex items-start gap-3.5 min-w-0\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = LanguageLogoTile(effectiveTargetLang(profile)).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 149, "<div class=\"space-y-1.5 min-w-0\"><div class=\"flex flex-wrap items-center gap-2\"><span class=\"text-[11px] font-semibold uppercase tracking-wider text-primary-container bg-primary-fixed px-2 py-0.5 rounded\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var86 string
 			templ_7745c5c3_Var86, templ_7745c5c3_Err = templ.JoinStringErrs(profile.Experience)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 663, Col: 30}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 665, Col: 31}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var86))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 149, "</span> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 150, "</span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if len(profile.CurrentStack) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 150, "<span class=\"text-xs font-medium text-on-surface-variant\">Stack: ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 151, "<div class=\"flex flex-wrap items-center gap-1.5\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var87 string
-				templ_7745c5c3_Var87, templ_7745c5c3_Err = templ.JoinStringErrs(strings.Join(profile.CurrentStack, ", "))
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 667, Col: 60}
+				for _, skill := range profile.CurrentStack {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 152, "<span class=\"inline-flex items-center gap-1 rounded-md border border-outline-variant bg-surface-container-low/70 px-2 py-0.5 text-[11px] font-medium text-on-surface-variant\">")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = LanguageLogoSized(skill, "w-3.5 h-3.5").Render(ctx, templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 153, "<span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var87 string
+					templ_7745c5c3_Var87, templ_7745c5c3_Err = templ.JoinStringErrs(skill)
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 672, Col: 27}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var87))
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 154, "</span></span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
 				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var87))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 151, "</span>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 155, "</div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 152, "</div><h1 class=\"text-2xl font-semibold tracking-tight text-on-surface\">Goal: ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 156, "</div><h1 class=\"text-2xl font-semibold tracking-tight text-on-surface\">Goal: ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var88 string
 			templ_7745c5c3_Var88, templ_7745c5c3_Err = templ.JoinStringErrs(profile.TargetGoal)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 672, Col: 35}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 679, Col: 36}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var88))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 153, "</h1></div><form hx-post=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 157, "</h1></div></div><form hx-post=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var89 string
 			templ_7745c5c3_Var89, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/paths/%s/recalibrate", lp.ID)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 676, Col: 65}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 684, Col: 65}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var89)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 154, "\" hx-target=\"#learning-timeline\" hx-swap=\"outerHTML\" class=\"shrink-0 flex flex-wrap items-center gap-2\"><label for=\"missed_days\" class=\"text-xs font-medium text-on-surface-variant\">Missed days:</label> <input id=\"missed_days\" type=\"number\" name=\"missed_days\" min=\"1\" max=\"30\" value=\"2\" class=\"w-16 rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 font-mono text-xs text-on-surface tabular-nums focus:border-primary-container focus:ring-1 focus:ring-primary-container focus:outline-none\"> <button type=\"submit\" class=\"shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-sm font-medium text-on-surface hover:bg-surface-container-low transition-colors\"><span class=\"material-symbols-outlined text-[18px] text-on-surface-variant\" aria-hidden=\"true\">event_repeat</span> <span>Recalibrate Missed Days</span></button></form></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 158, "\" hx-target=\"#learning-timeline\" hx-swap=\"outerHTML\" class=\"shrink-0 flex flex-wrap items-center gap-2\"><label for=\"missed_days\" class=\"text-xs font-medium text-on-surface-variant\">Missed days:</label> <input id=\"missed_days\" type=\"number\" name=\"missed_days\" min=\"1\" max=\"30\" value=\"2\" class=\"w-16 rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 font-mono text-xs text-on-surface tabular-nums focus:border-primary-container focus:ring-1 focus:ring-primary-container focus:outline-none\"> <button type=\"submit\" class=\"shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-sm font-medium text-on-surface hover:bg-surface-container-low transition-colors\"><span class=\"material-symbols-outlined text-[18px] text-on-surface-variant\" aria-hidden=\"true\">event_repeat</span> <span>Recalibrate Missed Days</span></button></form></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1797,84 +1823,84 @@ func DashboardPage(profile domain.SkillProfile, ga domain.GapAnalysis, lp domain
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 155, "</section><aside class=\"lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-20\"><div class=\"bg-inverse-surface text-inverse-on-surface rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)] flex flex-col gap-4\"><div class=\"flex items-center justify-between\"><span class=\"text-[11px] font-semibold uppercase tracking-wider text-inverse-primary\">Pre-Standup Focus</span> <span class=\"material-symbols-outlined text-inverse-primary text-[18px]\" aria-hidden=\"true\">timer</span></div><div><div id=\"pre-standup-timer\" class=\"font-mono text-[36px] leading-[42px] font-semibold tabular-nums text-on-primary\">20:00</div><p class=\"mt-1 text-xs text-inverse-on-surface/80\">Next 20-Minute Sprint Queue <span class=\"ml-1 font-mono text-[11px] text-inverse-primary tabular-nums\">(")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 159, "</section><aside class=\"lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-20\"><div class=\"bg-inverse-surface text-inverse-on-surface rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)] flex flex-col gap-4\"><div class=\"flex items-center justify-between\"><span class=\"text-[11px] font-semibold uppercase tracking-wider text-inverse-primary\">Pre-Standup Focus</span> <span class=\"material-symbols-outlined text-inverse-primary text-[18px]\" aria-hidden=\"true\">timer</span></div><div><div id=\"pre-standup-timer\" class=\"font-mono text-[36px] leading-[42px] font-semibold tabular-nums text-on-primary\">20:00</div><p class=\"mt-1 text-xs text-inverse-on-surface/80\">Next 20-Minute Sprint Queue <span class=\"ml-1 font-mono text-[11px] text-inverse-primary tabular-nums\">(")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var90 string
 			templ_7745c5c3_Var90, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(preStandupTotalMins(preStandup)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 717, Col: 57}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 725, Col: 57}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var90))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 156, "m planned)</span></p></div><div class=\"flex items-center gap-2.5\"><button type=\"button\" id=\"timer-toggle\" class=\"flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary text-sm font-medium hover:bg-primary transition-colors\"><span class=\"material-symbols-outlined text-[18px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">play_arrow</span> <span id=\"timer-toggle-label\">Start Sprint</span></button> <button type=\"button\" id=\"timer-reset\" class=\"px-4 py-2.5 rounded-lg bg-on-surface/40 border border-outline/40 text-inverse-on-surface text-sm font-medium hover:bg-on-surface/60 transition-colors\">Reset</button></div><div class=\"border-t border-outline/30 pt-3.5\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 160, "m planned)</span></p></div><div class=\"flex items-center gap-2.5\"><button type=\"button\" id=\"timer-toggle\" class=\"flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary text-sm font-medium hover:bg-primary transition-colors\"><span class=\"material-symbols-outlined text-[18px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">play_arrow</span> <span id=\"timer-toggle-label\">Start Sprint</span></button> <button type=\"button\" id=\"timer-reset\" class=\"px-4 py-2.5 rounded-lg bg-on-surface/40 border border-outline/40 text-inverse-on-surface text-sm font-medium hover:bg-on-surface/60 transition-colors\">Reset</button></div><div class=\"border-t border-outline/30 pt-3.5\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if len(preStandup) == 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 157, "<p class=\"text-xs font-medium text-secondary-fixed\">All micro-sprint steps are completed or skipped.</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 161, "<p class=\"text-xs font-medium text-secondary-fixed\">All micro-sprint steps are completed or skipped.</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 158, "<div class=\"flex flex-col gap-2\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 162, "<div class=\"flex flex-col gap-2\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				for _, step := range preStandup {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 159, "<div class=\"rounded-lg border border-outline/30 bg-on-surface/30 px-3 py-2\"><div class=\"flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums\"><span class=\"font-semibold text-inverse-primary\">Step #")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 163, "<div class=\"rounded-lg border border-outline/30 bg-on-surface/30 px-3 py-2\"><div class=\"flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums\"><span class=\"font-semibold text-inverse-primary\">Step #")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var91 string
 					templ_7745c5c3_Var91, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(step.Order))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 746, Col: 93}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 754, Col: 93}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var91))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 160, "</span> <span class=\"text-surface-variant\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 164, "</span> <span class=\"text-surface-variant\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var92 string
 					templ_7745c5c3_Var92, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(step.DurationMins))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 747, Col: 80}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 755, Col: 80}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var92))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 161, "m</span></div><p class=\"mt-0.5 text-xs font-medium text-inverse-on-surface\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 165, "m</span></div><p class=\"mt-0.5 text-xs font-medium text-inverse-on-surface\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var93 string
 					templ_7745c5c3_Var93, templ_7745c5c3_Err = templ.JoinStringErrs(step.Title)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 749, Col: 85}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 757, Col: 85}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var93))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 162, "</p></div>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 166, "</p></div>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 163, "</div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 167, "</div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 164, "</div><script>\n\t\t\t\t\t\t\t(function () {\n\t\t\t\t\t\t\t\tvar total = 20 * 60;\n\t\t\t\t\t\t\t\tvar remaining = total;\n\t\t\t\t\t\t\t\tvar interval = null;\n\t\t\t\t\t\t\t\tvar display = document.getElementById(\"pre-standup-timer\");\n\t\t\t\t\t\t\t\tvar toggle = document.getElementById(\"timer-toggle\");\n\t\t\t\t\t\t\t\tvar toggleLabel = document.getElementById(\"timer-toggle-label\");\n\t\t\t\t\t\t\t\tvar reset = document.getElementById(\"timer-reset\");\n\t\t\t\t\t\t\t\tif (!display || !toggle || !reset) return;\n\t\t\t\t\t\t\t\tfunction setLabel(text) {\n\t\t\t\t\t\t\t\t\tif (toggleLabel) {\n\t\t\t\t\t\t\t\t\t\ttoggleLabel.textContent = text;\n\t\t\t\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\t\t\t\ttoggle.textContent = text;\n\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\tfunction render() {\n\t\t\t\t\t\t\t\t\tvar m = Math.floor(remaining / 60);\n\t\t\t\t\t\t\t\t\tvar s = remaining % 60;\n\t\t\t\t\t\t\t\t\tdisplay.textContent = String(m).padStart(2, \"0\") + \":\" + String(s).padStart(2, \"0\");\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\ttoggle.addEventListener(\"click\", function () {\n\t\t\t\t\t\t\t\t\tif (interval) {\n\t\t\t\t\t\t\t\t\t\tclearInterval(interval);\n\t\t\t\t\t\t\t\t\t\tinterval = null;\n\t\t\t\t\t\t\t\t\t\tsetLabel(\"Start Sprint\");\n\t\t\t\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t\tsetLabel(\"Pause Sprint\");\n\t\t\t\t\t\t\t\t\tinterval = setInterval(function () {\n\t\t\t\t\t\t\t\t\t\tif (remaining > 0) {\n\t\t\t\t\t\t\t\t\t\t\tremaining--;\n\t\t\t\t\t\t\t\t\t\t\trender();\n\t\t\t\t\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\t\t\t\t\tclearInterval(interval);\n\t\t\t\t\t\t\t\t\t\t\tinterval = null;\n\t\t\t\t\t\t\t\t\t\t\tsetLabel(\"Done\");\n\t\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t\t}, 1000);\n\t\t\t\t\t\t\t\t});\n\t\t\t\t\t\t\t\treset.addEventListener(\"click\", function () {\n\t\t\t\t\t\t\t\t\tif (interval) {\n\t\t\t\t\t\t\t\t\t\tclearInterval(interval);\n\t\t\t\t\t\t\t\t\t\tinterval = null;\n\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t\tremaining = total;\n\t\t\t\t\t\t\t\t\tsetLabel(\"Start Sprint\");\n\t\t\t\t\t\t\t\t\trender();\n\t\t\t\t\t\t\t\t});\n\t\t\t\t\t\t\t})();\n\t\t\t\t\t\t</script></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 168, "</div><script>\n\t\t\t\t\t\t\t(function () {\n\t\t\t\t\t\t\t\tvar total = 20 * 60;\n\t\t\t\t\t\t\t\tvar remaining = total;\n\t\t\t\t\t\t\t\tvar interval = null;\n\t\t\t\t\t\t\t\tvar display = document.getElementById(\"pre-standup-timer\");\n\t\t\t\t\t\t\t\tvar toggle = document.getElementById(\"timer-toggle\");\n\t\t\t\t\t\t\t\tvar toggleLabel = document.getElementById(\"timer-toggle-label\");\n\t\t\t\t\t\t\t\tvar reset = document.getElementById(\"timer-reset\");\n\t\t\t\t\t\t\t\tif (!display || !toggle || !reset) return;\n\t\t\t\t\t\t\t\tfunction setLabel(text) {\n\t\t\t\t\t\t\t\t\tif (toggleLabel) {\n\t\t\t\t\t\t\t\t\t\ttoggleLabel.textContent = text;\n\t\t\t\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\t\t\t\ttoggle.textContent = text;\n\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\tfunction render() {\n\t\t\t\t\t\t\t\t\tvar m = Math.floor(remaining / 60);\n\t\t\t\t\t\t\t\t\tvar s = remaining % 60;\n\t\t\t\t\t\t\t\t\tdisplay.textContent = String(m).padStart(2, \"0\") + \":\" + String(s).padStart(2, \"0\");\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\ttoggle.addEventListener(\"click\", function () {\n\t\t\t\t\t\t\t\t\tif (interval) {\n\t\t\t\t\t\t\t\t\t\tclearInterval(interval);\n\t\t\t\t\t\t\t\t\t\tinterval = null;\n\t\t\t\t\t\t\t\t\t\tsetLabel(\"Start Sprint\");\n\t\t\t\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t\tsetLabel(\"Pause Sprint\");\n\t\t\t\t\t\t\t\t\tinterval = setInterval(function () {\n\t\t\t\t\t\t\t\t\t\tif (remaining > 0) {\n\t\t\t\t\t\t\t\t\t\t\tremaining--;\n\t\t\t\t\t\t\t\t\t\t\trender();\n\t\t\t\t\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\t\t\t\t\tclearInterval(interval);\n\t\t\t\t\t\t\t\t\t\t\tinterval = null;\n\t\t\t\t\t\t\t\t\t\t\tsetLabel(\"Done\");\n\t\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t\t}, 1000);\n\t\t\t\t\t\t\t\t});\n\t\t\t\t\t\t\t\treset.addEventListener(\"click\", function () {\n\t\t\t\t\t\t\t\t\tif (interval) {\n\t\t\t\t\t\t\t\t\t\tclearInterval(interval);\n\t\t\t\t\t\t\t\t\t\tinterval = null;\n\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t\tremaining = total;\n\t\t\t\t\t\t\t\t\tsetLabel(\"Start Sprint\");\n\t\t\t\t\t\t\t\t\trender();\n\t\t\t\t\t\t\t\t});\n\t\t\t\t\t\t\t})();\n\t\t\t\t\t\t</script></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1882,7 +1908,7 @@ func DashboardPage(profile domain.SkillProfile, ga domain.GapAnalysis, lp domain
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 165, "<div id=\"mentor-debate-drawer\"></div></aside></div></main>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 169, "<div id=\"mentor-debate-drawer\"></div></aside></div></main>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1913,17 +1939,17 @@ func MentorDebateDrawer(pathID string, proposedOrderCSV string, result domain.Me
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 166, "<div class=\"bg-surface-container-lowest border border-outline-variant border-t-[3px] border-t-tertiary-fixed-dim rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)] flex flex-col gap-3\"><div class=\"flex flex-wrap items-center justify-between gap-2\"><div class=\"flex items-center gap-2\"><span class=\"material-symbols-outlined text-tertiary text-[20px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">warning</span><h3 class=\"text-base font-semibold tracking-tight text-on-surface\">Mentor Counsel &mdash; Prerequisite Warning</h3></div><div class=\"flex items-center gap-1.5\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 170, "<div class=\"bg-surface-container-lowest border border-outline-variant border-t-[3px] border-t-tertiary-fixed-dim rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)] flex flex-col gap-3\"><div class=\"flex flex-wrap items-center justify-between gap-2\"><div class=\"flex items-center gap-2\"><span class=\"material-symbols-outlined text-tertiary text-[20px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">warning</span><h3 class=\"text-base font-semibold tracking-tight text-on-surface\">Mentor Counsel &mdash; Prerequisite Warning</h3></div><div class=\"flex items-center gap-1.5\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if result.Approved {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 167, "<span class=\"rounded-full border border-secondary/30 bg-secondary-container/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-on-secondary-container\">Approved</span> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 171, "<span class=\"rounded-full border border-secondary/30 bg-secondary-container/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-on-secondary-container\">Approved</span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 168, "<span class=\"rounded-full border border-error/30 bg-error-container px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-error\">Pushback</span> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 172, "<span class=\"rounded-full border border-error/30 bg-error-container px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-error\">Pushback</span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1932,7 +1958,7 @@ func MentorDebateDrawer(pathID string, proposedOrderCSV string, result domain.Me
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 169, "<span class=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 173, "<span class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1950,7 +1976,7 @@ func MentorDebateDrawer(pathID string, proposedOrderCSV string, result domain.Me
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 170, "\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 174, "\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1964,111 +1990,111 @@ func MentorDebateDrawer(pathID string, proposedOrderCSV string, result domain.Me
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 171, ">Risk: ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 175, ">Risk: ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var97 string
 		templ_7745c5c3_Var97, templ_7745c5c3_Err = templ.JoinStringErrs(result.RiskLevel)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 834, Col: 29}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 842, Col: 29}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var97))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 172, "</span></div></div><p class=\"text-sm leading-relaxed text-on-surface-variant\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 176, "</span></div></div><p class=\"text-sm leading-relaxed text-on-surface-variant\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var98 string
 		templ_7745c5c3_Var98, templ_7745c5c3_Err = templ.JoinStringErrs(result.Argument)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 838, Col: 78}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 846, Col: 78}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var98))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 173, "</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 177, "</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if len(result.MissingPrereqs) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 174, "<div class=\"rounded-lg border border-error/30 bg-error-container/40 p-3\"><span class=\"block font-mono text-[11px] font-semibold uppercase tracking-wider text-error\">Missing Prerequisites</span><ul class=\"mt-1 list-disc pl-4 text-xs text-on-surface space-y-0.5\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 178, "<div class=\"rounded-lg border border-error/30 bg-error-container/40 p-3\"><span class=\"block font-mono text-[11px] font-semibold uppercase tracking-wider text-error\">Missing Prerequisites</span><ul class=\"mt-1 list-disc pl-4 text-xs text-on-surface space-y-0.5\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			for _, prereq := range result.MissingPrereqs {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 175, "<li>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 179, "<li>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var99 string
 				templ_7745c5c3_Var99, templ_7745c5c3_Err = templ.JoinStringErrs(prereq)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 844, Col: 18}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 852, Col: 18}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var99))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 176, "</li>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 180, "</li>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 177, "</ul></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 181, "</ul></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
 		if result.Compromise != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 178, "<div class=\"rounded-lg border border-primary-fixed-dim bg-surface-container-low p-3\"><span class=\"block font-mono text-[11px] font-semibold uppercase tracking-wider text-primary\">Suggested Compromise</span><p class=\"mt-1 text-xs leading-relaxed text-on-surface\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 182, "<div class=\"rounded-lg border border-primary-fixed-dim bg-surface-container-low p-3\"><span class=\"block font-mono text-[11px] font-semibold uppercase tracking-wider text-primary\">Suggested Compromise</span><p class=\"mt-1 text-xs leading-relaxed text-on-surface\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var100 string
 			templ_7745c5c3_Var100, templ_7745c5c3_Err = templ.JoinStringErrs(result.Compromise)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 852, Col: 79}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 860, Col: 79}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var100))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 179, "</p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 183, "</p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 180, "<form hx-post=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 184, "<form hx-post=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var101 string
 		templ_7745c5c3_Var101, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/api/paths/%s/reorder", pathID)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 856, Col: 57}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 864, Col: 57}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var101)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 181, "\" hx-target=\"#learning-timeline\" hx-swap=\"outerHTML\" class=\"flex flex-wrap items-center gap-2.5 pt-1\"><input type=\"hidden\" name=\"order\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 185, "\" hx-target=\"#learning-timeline\" hx-swap=\"outerHTML\" class=\"flex flex-wrap items-center gap-2.5 pt-1\"><input type=\"hidden\" name=\"order\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var102 string
 		templ_7745c5c3_Var102, templ_7745c5c3_Err = templruntime.NewAttributeExpression(proposedOrderCSV).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 861, Col: 61}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 869, Col: 61}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var102)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 182, "\"> <input type=\"hidden\" name=\"force\" value=\"true\"> <button type=\"submit\" class=\"px-3.5 py-2 rounded-lg bg-primary-container text-on-primary text-sm font-medium hover:bg-primary transition-colors inline-flex items-center gap-1.5\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">check_circle</span> <span>Accept Risk &amp; Apply Reorder</span></button></form></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 186, "\"> <input type=\"hidden\" name=\"force\" value=\"true\"> <button type=\"submit\" class=\"px-3.5 py-2 rounded-lg bg-primary-container text-on-primary text-sm font-medium hover:bg-primary transition-colors inline-flex items-center gap-1.5\"><span class=\"material-symbols-outlined text-[16px]\" aria-hidden=\"true\">check_circle</span> <span>Accept Risk &amp; Apply Reorder</span></button></form></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2094,84 +2120,84 @@ func SkillTestCard(result domain.SkillTestResult) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		if result.Passed {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 183, "<div class=\"mt-2 rounded-lg p-3 border border-secondary bg-secondary-container/40 text-on-secondary-fixed-variant text-[13px] space-y-1.5\"><div class=\"flex items-center gap-2\"><span class=\"material-symbols-outlined text-secondary text-[18px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">verified</span> <span class=\"rounded-full border border-secondary/30 bg-surface-container-lowest px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-on-secondary-fixed-variant\">Passed</span></div><p class=\"leading-relaxed text-on-surface\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 187, "<div class=\"mt-2 rounded-lg p-3 border border-secondary bg-secondary-container/40 text-on-secondary-fixed-variant text-[13px] space-y-1.5\"><div class=\"flex items-center gap-2\"><span class=\"material-symbols-outlined text-secondary text-[18px]\" style=\"font-variation-settings: 'FILL' 1;\" aria-hidden=\"true\">verified</span> <span class=\"rounded-full border border-secondary/30 bg-surface-container-lowest px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-on-secondary-fixed-variant\">Passed</span></div><p class=\"leading-relaxed text-on-surface\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var104 string
 			templ_7745c5c3_Var104, templ_7745c5c3_Err = templ.JoinStringErrs(result.Feedback)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 883, Col: 63}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 891, Col: 63}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var104))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 184, "</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 188, "</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if result.Hint != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 185, "<p class=\"text-xs font-medium text-on-secondary-fixed-variant\">Tip: ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 189, "<p class=\"text-xs font-medium text-on-secondary-fixed-variant\">Tip: ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var105 string
 				templ_7745c5c3_Var105, templ_7745c5c3_Err = templ.JoinStringErrs(result.Hint)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 885, Col: 85}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 893, Col: 85}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var105))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 186, "</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 190, "</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 187, "</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 191, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 188, "<div class=\"mt-2 rounded-lg p-3 border border-error/40 bg-error-container/50 text-on-surface text-[13px] space-y-1.5\"><div class=\"flex items-center gap-2\"><span class=\"material-symbols-outlined text-error text-[18px]\" aria-hidden=\"true\">report</span> <span class=\"rounded-full border border-error/30 bg-surface-container-lowest px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-error\">Fail</span></div><p class=\"leading-relaxed text-on-surface\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 192, "<div class=\"mt-2 rounded-lg p-3 border border-error/40 bg-error-container/50 text-on-surface text-[13px] space-y-1.5\"><div class=\"flex items-center gap-2\"><span class=\"material-symbols-outlined text-error text-[18px]\" aria-hidden=\"true\">report</span> <span class=\"rounded-full border border-error/30 bg-surface-container-lowest px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-error\">Fail</span></div><p class=\"leading-relaxed text-on-surface\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var106 string
 			templ_7745c5c3_Var106, templ_7745c5c3_Err = templ.JoinStringErrs(result.Feedback)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 896, Col: 63}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 904, Col: 63}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var106))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 189, "</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 193, "</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if result.Hint != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 190, "<p class=\"text-xs font-medium text-tertiary\">Hint: ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 194, "<p class=\"text-xs font-medium text-tertiary\">Hint: ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var107 string
 				templ_7745c5c3_Var107, templ_7745c5c3_Err = templ.JoinStringErrs(result.Hint)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 898, Col: 68}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 906, Col: 68}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var107))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 191, "</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 195, "</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 192, "</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 196, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -2197,117 +2223,117 @@ func FrictionList(logs []domain.FrictionLog) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 193, "<section id=\"friction-list\" class=\"bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)] flex flex-col gap-4\"><div class=\"flex items-center justify-between gap-3\"><div class=\"flex items-center gap-2.5\"><span class=\"material-symbols-outlined text-[20px] text-tertiary\" aria-hidden=\"true\">report</span><div><h2 class=\"text-base font-semibold tracking-tight text-on-surface\">Friction Log &amp; Unblock Hints</h2><p class=\"text-xs text-on-surface-variant\">Blockers recorded during micro-sprints and Athena's targeted unblock guidance.</p></div></div><span class=\"rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-mono text-xs font-semibold text-on-surface-variant tabular-nums\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 197, "<section id=\"friction-list\" class=\"bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)] flex flex-col gap-4\"><div class=\"flex items-center justify-between gap-3\"><div class=\"flex items-center gap-2.5\"><span class=\"material-symbols-outlined text-[20px] text-tertiary\" aria-hidden=\"true\">report</span><div><h2 class=\"text-base font-semibold tracking-tight text-on-surface\">Friction Log &amp; Unblock Hints</h2><p class=\"text-xs text-on-surface-variant\">Blockers recorded during micro-sprints and Athena's targeted unblock guidance.</p></div></div><span class=\"rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-mono text-xs font-semibold text-on-surface-variant tabular-nums\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var109 string
 		templ_7745c5c3_Var109, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(logs)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 915, Col: 29}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 923, Col: 29}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var109))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 194, "</span></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 198, "</span></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if len(logs) == 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 195, "<p class=\"rounded-lg border border-outline-variant/70 bg-surface-container-low px-3.5 py-3 text-xs text-on-surface-variant\">No blockers logged yet. Use &ldquo;Log Friction Blocker&rdquo; on any step when you hit friction.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 199, "<p class=\"rounded-lg border border-outline-variant/70 bg-surface-container-low px-3.5 py-3 text-xs text-on-surface-variant\">No blockers logged yet. Use &ldquo;Log Friction Blocker&rdquo; on any step when you hit friction.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 196, "<ul class=\"space-y-3\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 200, "<ul class=\"space-y-3\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			for _, entry := range logs {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 197, "<li class=\"rounded-lg border border-outline-variant bg-surface-container-low p-4 space-y-2.5\"><div class=\"flex items-center justify-between gap-2 font-mono text-[11px] text-on-surface-variant tabular-nums\"><span class=\"rounded bg-surface-container-lowest border border-outline-variant px-2 py-0.5\">step:")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 201, "<li class=\"rounded-lg border border-outline-variant bg-surface-container-low p-4 space-y-2.5\"><div class=\"flex items-center justify-between gap-2 font-mono text-[11px] text-on-surface-variant tabular-nums\"><span class=\"rounded bg-surface-container-lowest border border-outline-variant px-2 py-0.5\">step:")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var110 string
 				templ_7745c5c3_Var110, templ_7745c5c3_Err = templ.JoinStringErrs(entry.StepID)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 927, Col: 118}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 935, Col: 118}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var110))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 198, "</span> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 202, "</span> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				if !entry.CreatedAt.IsZero() {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 199, "<span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 203, "<span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var111 string
 					templ_7745c5c3_Var111, templ_7745c5c3_Err = templ.JoinStringErrs(entry.CreatedAt.Format("2006-01-02 15:04"))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 929, Col: 58}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 937, Col: 58}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var111))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 200, "</span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 204, "</span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 201, "</div><p class=\"text-sm font-medium text-on-surface\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 205, "</div><p class=\"text-sm font-medium text-on-surface\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var112 string
 				templ_7745c5c3_Var112, templ_7745c5c3_Err = templ.JoinStringErrs(entry.Blocker)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 932, Col: 68}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 940, Col: 68}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var112))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 202, "</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 206, "</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				if entry.Hint != "" {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 203, "<div class=\"rounded-lg border border-primary-fixed-dim bg-surface-container-lowest px-3.5 py-2.5 text-xs leading-relaxed text-on-surface\"><span class=\"font-semibold text-primary\">Athena Hint: </span> ")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 207, "<div class=\"rounded-lg border border-primary-fixed-dim bg-surface-container-lowest px-3.5 py-2.5 text-xs leading-relaxed text-on-surface\"><span class=\"font-semibold text-primary\">Athena Hint: </span> ")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var113 string
 					templ_7745c5c3_Var113, templ_7745c5c3_Err = templ.JoinStringErrs(entry.Hint)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 936, Col: 20}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/dashboard.templ`, Line: 944, Col: 20}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var113))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 204, "</div>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 208, "</div>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 205, "</li>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 209, "</li>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 206, "</ul>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 210, "</ul>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 207, "</section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 211, "</section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

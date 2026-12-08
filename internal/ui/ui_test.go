@@ -365,7 +365,7 @@ func TestOnboardingPageForUserAndExamStream(t *testing.T) {
 		`name="industry"`,
 		"FinTech",
 		"AI / Developer Tools",
-		`name="current_stack"`,
+		`id="add-lang-modal"`,
 		`name="custom_stack"`,
 		`name="target_language"`,
 		`id="target-language-options"`,
@@ -619,6 +619,16 @@ func TestExamPage90MinMultiModal(t *testing.T) {
 		`id="athena-mic-banner"`,
 		`id="athena-mic-check-btn"`,
 		`id="athena-mic-skip-btn"`,
+		`id="athena-mic-device-select"`,
+		`id="athena-mic-noise-toggle"`,
+		`id="athena-mic-stt-toggle"`,
+		`id="athena-mic-test-canvas"`,
+		`data-audio-canvas="q-audio"`,
+		`data-audio-signal="q-audio"`,
+		"pickSupportedAudioMimeType",
+		"stabilizeAudioStream",
+		"devicechange",
+		"htmx:beforeSwap",
 		"Allow &amp; Test Microphone",
 	)
 }
@@ -953,4 +963,86 @@ func TestCertificatePageAndFinalExamMilestoneCard(t *testing.T) {
 		return ui.LearningTimeline(lp).Render(ctx, w)
 	})
 	assertContainsAll(t, unlockedHTML, `data-final-exam-locked="false"`, `hx-post="/api/paths/path-final/final-exam"`, "Start 30-Min Final Exam")
+}
+
+func TestOnboardingLanguageExperienceOnStackStepWithLogos(t *testing.T) {
+	skills := []domain.SkillNode{
+		{ID: 1, Name: "Python"},
+		{ID: 2, Name: "Go"},
+		{ID: 3, Name: "TypeScript"},
+		{ID: 4, Name: "Docker"},
+	}
+	html := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.OnboardingPage(skills, nil).Render(ctx, w)
+	})
+
+	step1Idx := strings.Index(html, `data-wizard-step="1"`)
+	step2Idx := strings.Index(html, `data-wizard-step="2"`)
+	step3Idx := strings.Index(html, `data-wizard-step="3"`)
+	langRowsIdx := strings.Index(html, `id="lang-exp-rows"`)
+	if step1Idx < 0 || step2Idx < 0 || step3Idx < 0 || langRowsIdx < 0 {
+		t.Fatalf("expected all 3 wizard steps and lang-exp-rows in onboarding HTML")
+	}
+	if langRowsIdx < step2Idx || langRowsIdx > step3Idx {
+		t.Fatalf("expected lang-exp-rows inside Step 2 (Current Stack), got indices step1=%d step2=%d langRows=%d step3=%d", step1Idx, step2Idx, langRowsIdx, step3Idx)
+	}
+
+	if strings.Contains(html, `id="skill-chip-grid"`) {
+		t.Fatalf("did not expect redundant skill-chip-grid in Step 2 onboarding HTML")
+	}
+
+	assertContainsAll(t, html,
+		`data-lang-logo-slot="true"`,
+		`id="target-lang-logo-slot"`,
+		`id="add-lang-modal"`,
+		`id="lang-search-input"`,
+		`id="lang-search-results"`,
+		`id="lang-details-section"`,
+		`id="confirm-add-lang-btn"`,
+		`id="target-lang-quick-picks"`,
+		`data-target-lang-pick="Go"`,
+		`data-target-lang-pick="Rust"`,
+		"Add Programming Language",
+		"Add to Stack",
+		`<svg viewBox="0 0 24 24"`,
+		`#3776AB`,
+		`#3178C6`,
+	)
+
+	// Verify Dashboard Hub track cards and Path Dashboard header render LanguageLogoTile.
+	hubHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.DashboardHubPage(nil, []domain.TargetLanguageTrack{
+			{ProfileID: "p-1", TargetLanguage: "Go", TargetGoal: "Concurrent HTTP services", PathID: "path-1"},
+			{ProfileID: "p-2", TargetLanguage: "Rust", TargetGoal: "Async CLI", ExamID: "exam-2", ExamStatus: domain.ExamStatusPending},
+		}).Render(ctx, w)
+	})
+	assertContainsAll(t, hubHTML,
+		`data-lang-logo-tile="Go"`,
+		`data-lang-logo-tile="Rust"`,
+		`#00ADD8`,
+		`#DEA584`,
+	)
+
+	dashHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.DashboardPage(
+			domain.SkillProfile{
+				ID:             "p-1",
+				Experience:     "Senior",
+				CurrentStack:   []string{"Python", "Docker"},
+				TargetLanguage: "Go",
+				TargetGoal:     "Production Go HTTP service",
+			},
+			domain.GapAnalysis{},
+			domain.LearningPath{ID: "path-1", CapstoneProject: "Go Service"},
+			nil,
+			nil,
+			"",
+		).Render(ctx, w)
+	})
+	assertContainsAll(t, dashHTML,
+		`data-lang-logo-tile="Go"`,
+		`#00ADD8`,
+		`#3776AB`,
+		`#2496ED`,
+	)
 }

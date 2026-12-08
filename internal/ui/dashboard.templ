@@ -657,20 +657,28 @@ templ DashboardPage(profile domain.SkillProfile, ga domain.GapAnalysis, lp domai
 				<section class="lg:col-span-8 flex flex-col gap-4">
 					<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.02)]">
 						<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-							<div class="space-y-1.5">
-								<div class="flex flex-wrap items-center gap-2">
-									<span class="text-[11px] font-semibold uppercase tracking-wider text-primary-container bg-primary-fixed px-2 py-0.5 rounded">
-										{ profile.Experience }
-									</span>
-									if len(profile.CurrentStack) > 0 {
-										<span class="text-xs font-medium text-on-surface-variant">
-											Stack: { strings.Join(profile.CurrentStack, ", ") }
+							<div class="flex items-start gap-3.5 min-w-0">
+								@LanguageLogoTile(effectiveTargetLang(profile))
+								<div class="space-y-1.5 min-w-0">
+									<div class="flex flex-wrap items-center gap-2">
+										<span class="text-[11px] font-semibold uppercase tracking-wider text-primary-container bg-primary-fixed px-2 py-0.5 rounded">
+											{ profile.Experience }
 										</span>
-									}
+										if len(profile.CurrentStack) > 0 {
+											<div class="flex flex-wrap items-center gap-1.5">
+												for _, skill := range profile.CurrentStack {
+													<span class="inline-flex items-center gap-1 rounded-md border border-outline-variant bg-surface-container-low/70 px-2 py-0.5 text-[11px] font-medium text-on-surface-variant">
+														@LanguageLogoSized(skill, "w-3.5 h-3.5")
+														<span>{ skill }</span>
+													</span>
+												}
+											</div>
+										}
+									</div>
+									<h1 class="text-2xl font-semibold tracking-tight text-on-surface">
+										Goal: { profile.TargetGoal }
+									</h1>
 								</div>
-								<h1 class="text-2xl font-semibold tracking-tight text-on-surface">
-									Goal: { profile.TargetGoal }
-								</h1>
 							</div>
 							<form
 								hx-post={ fmt.Sprintf("/api/paths/%s/recalibrate", lp.ID) }

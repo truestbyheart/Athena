@@ -1,8 +1,6 @@
 # Work log
 
-Record the decisions that shaped your solution, and why you made them. Pick real choices you had to weigh, not every small step. Judges and reviewers read this alongside your code, demo and agent files.
-
-Keep it short: a few lines per field is enough. Don't put your name or other personal details in this file.
+Record the trade-offs that shaped the build in a few lines per entry. Omit names and personal details.
 
 ## Linking decisions to your git history
 
@@ -196,3 +194,6 @@ The first command should list the commits for that decision. The second should s
 ### D19. Submission hardening: default fallback, gate-safe recalibration, path validation & gap sync
 - **When:** day 3 | **Area:** domain / agent / HTTP / UI | **Commits:** tagged `Decision: D19`
 - **Choice & Why:** Re-enabled default deterministic fallback in `cmd/server` so `agy` failures save a labeled actionable roadmap; changed 4+ missed-day recalibration from `skipped` to 5m fast-track compression so sequential gating never deadlocks; added prerequisite-order and learn-gap coverage validation with 1x repair retry; added `POST /api/paths/{id}/sync-gaps` to sync unfinished roadmap steps after gap edits while preserving completed work.
+
+### D20. Browser-local exam recording with isolated takes
+- **Choice & Why:** Await finalization before a retake and keep each take’s encoded audio in the browser. Grade the editable transcript independently of recording and speech recognition.

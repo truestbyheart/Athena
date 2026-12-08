@@ -122,9 +122,7 @@ templ DashboardHubPage(user *domain.User, tracks []domain.TargetLanguageTrack) {
 							<!-- Top Row: Icon + "Learn <Language>" + Status Pill -->
 							<div class="flex items-start justify-between gap-3">
 								<a href={ templ.SafeURL(trackPrimaryHref(track)) } class="flex items-center gap-3 min-w-0">
-									<span class="w-11 h-11 rounded-xl bg-primary-fixed text-primary flex items-center justify-center shrink-0 font-mono text-sm font-bold uppercase">
-										{ trackMonogram(track.TargetLanguage) }
-									</span>
+									@LanguageLogoTile(track.TargetLanguage)
 									<div class="min-w-0">
 										<h2 class="text-lg font-bold tracking-tight text-on-surface group-hover:text-primary transition-colors truncate">
 											Learn { track.TargetLanguage }
