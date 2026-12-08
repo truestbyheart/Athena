@@ -16,3 +16,6 @@ tmp/
 *.test
 *.out
 .DS_Store
+
+# Local guided-tour video pipeline & generated artifacts
+video/
