@@ -587,7 +587,20 @@ func TestVerifySkillRecalibrateAndFriction(t *testing.T) {
 		t.Fatalf("expected refresh primer in recalibrated timeline")
 	}
 
-	// 4. Friction log.
+	// 4. Complete the prepended 5-minute refresh step so step-1 unlocks, then log friction.
+	recalPath, err := env.repo.GetPath(context.Background(), lp.ID)
+	if err != nil || len(recalPath.Steps) == 0 {
+		t.Fatalf("reload recalibrated path: %v", err)
+	}
+	doneRefreshForm := url.Values{"status": {string(domain.StepCompleted)}}
+	doneRefreshReq := httptest.NewRequest(stdhttp.MethodPost, "/api/paths/"+lp.ID+"/steps/"+recalPath.Steps[0].ID+"/status", strings.NewReader(doneRefreshForm.Encode()))
+	doneRefreshReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	doneRefreshRec := httptest.NewRecorder()
+	env.doAuth(doneRefreshRec, doneRefreshReq)
+	if doneRefreshRec.Code != stdhttp.StatusOK {
+		t.Fatalf("complete refresh step: expected 200, got %d: %s", doneRefreshRec.Code, doneRefreshRec.Body.String())
+	}
+
 	fricForm := url.Values{"blocker": {"WaitGroup deadlocks when Done is not deferred"}}
 	fricReq := httptest.NewRequest(stdhttp.MethodPost, "/api/paths/"+lp.ID+"/steps/step-1/friction", strings.NewReader(fricForm.Encode()))
 	fricReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")

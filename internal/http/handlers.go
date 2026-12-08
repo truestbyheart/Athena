@@ -489,10 +489,18 @@ func (s *Server) handleRemoveGapSkill(w stdhttp.ResponseWriter, r *stdhttp.Reque
 func (s *Server) handleUpdateStepStatus(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	pathID := strings.TrimSpace(r.PathValue("id"))
 	stepID := strings.TrimSpace(r.PathValue("step_id"))
-	if existing, err := s.repo.GetPath(r.Context(), pathID); err == nil {
-		if !s.requireProfileOwner(w, r, existing.ProfileID) {
+	existing, err := s.repo.GetPath(r.Context(), pathID)
+	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			stdhttp.Error(w, "learning path not found", stdhttp.StatusNotFound)
 			return
 		}
+		slog.Error("get path for status update", "path_id", pathID, "err", err)
+		stdhttp.Error(w, "failed to load learning path", stdhttp.StatusInternalServerError)
+		return
+	}
+	if !s.requireProfileOwner(w, r, existing.ProfileID) {
+		return
 	}
 	r.Body = stdhttp.MaxBytesReader(w, r.Body, maxFormBodyBytes)
 	if err := r.ParseForm(); err != nil {
@@ -502,9 +510,29 @@ func (s *Server) handleUpdateStepStatus(w stdhttp.ResponseWriter, r *stdhttp.Req
 
 	status := domain.StepStatus(strings.TrimSpace(r.FormValue("status")))
 	switch status {
-	case domain.StepPending, domain.StepInProgress, domain.StepCompleted, domain.StepSkipped:
+	case domain.StepPending, domain.StepInProgress, domain.StepCompleted:
+	case domain.StepSkipped:
+		stdhttp.Error(w, "skipping lessons is disabled: complete each chapter to unlock the next", stdhttp.StatusForbidden)
+		return
 	default:
 		stdhttp.Error(w, fmt.Sprintf("invalid status %q", status), stdhttp.StatusBadRequest)
+		return
+	}
+
+	stepIdx := -1
+	var targetStep domain.LearningStep
+	for i, st := range existing.Steps {
+		if st.ID == stepID {
+			stepIdx = i
+			targetStep = st
+			break
+		}
+	}
+	if stepIdx < 0 {
+		stdhttp.Error(w, "step not found", stdhttp.StatusNotFound)
+		return
+	}
+	if !s.ensureStepUnlocked(w, r, existing, targetStep, stepIdx, true) {
 		return
 	}
 
@@ -624,9 +652,20 @@ func (s *Server) handleVerifyStep(w stdhttp.ResponseWriter, r *stdhttp.Request) 
 		return
 	}
 
-	step, ok := findStepByID(lp.Steps, stepID)
-	if !ok {
+	stepIdx := -1
+	var step domain.LearningStep
+	for i, st := range lp.Steps {
+		if st.ID == stepID {
+			stepIdx = i
+			step = st
+			break
+		}
+	}
+	if stepIdx < 0 {
 		stdhttp.Error(w, "step not found", stdhttp.StatusNotFound)
+		return
+	}
+	if !s.ensureStepUnlocked(w, r, lp, step, stepIdx, true) {
 		return
 	}
 
@@ -713,9 +752,20 @@ func (s *Server) handleLogFriction(w stdhttp.ResponseWriter, r *stdhttp.Request)
 		return
 	}
 
-	step, ok := findStepByID(lp.Steps, stepID)
-	if !ok {
+	stepIdx := -1
+	var step domain.LearningStep
+	for i, st := range lp.Steps {
+		if st.ID == stepID {
+			stepIdx = i
+			step = st
+			break
+		}
+	}
+	if stepIdx < 0 {
 		stdhttp.Error(w, "step not found", stdhttp.StatusNotFound)
+		return
+	}
+	if !s.ensureStepUnlocked(w, r, lp, step, stepIdx, true) {
 		return
 	}
 

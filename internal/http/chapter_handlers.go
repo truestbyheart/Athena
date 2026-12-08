@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	stdhttp "net/http"
+	"net/url"
 	"strings"
 
 	"athena/internal/domain"
@@ -59,10 +60,39 @@ func (s *Server) findPathAndStep(r *stdhttp.Request, w stdhttp.ResponseWriter) (
 	return domain.LearningPath{}, domain.SkillProfile{}, domain.LearningStep{}, -1, false
 }
 
+func (s *Server) ensureStepUnlocked(w stdhttp.ResponseWriter, r *stdhttp.Request, lp domain.LearningPath, step domain.LearningStep, idx int, isAPI bool) bool {
+	unlocked, blocker := lp.IsStepIndexUnlocked(idx)
+	if unlocked {
+		return true
+	}
+
+	msg := fmt.Sprintf("Lesson locked: complete Chapter %d (%s) before starting Chapter %d (%s).",
+		idx, "previous chapter", step.Order, step.Title)
+	if blocker != nil {
+		msg = fmt.Sprintf("Lesson locked: complete Chapter %d (%s) before starting Chapter %d (%s).",
+			blocker.Order, blocker.Title, step.Order, step.Title)
+	}
+
+	if isAPI || wantsJSON(r) || strings.EqualFold(strings.TrimSpace(r.Header.Get("HX-Request")), "true") {
+		if wantsJSON(r) {
+			writeExamJSONError(w, stdhttp.StatusForbidden, msg)
+			return false
+		}
+		stdhttp.Error(w, msg, stdhttp.StatusForbidden)
+		return false
+	}
+
+	stdhttp.Redirect(w, r, fmt.Sprintf("/dashboard/%s?notice=%s", url.PathEscape(lp.ID), url.QueryEscape(msg)), stdhttp.StatusSeeOther)
+	return false
+}
+
 // handleChapterStudyPage serves GET /paths/{id}/chapters/{step_id}.
 func (s *Server) handleChapterStudyPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	lp, profile, step, idx, ok := s.findPathAndStep(r, w)
 	if !ok {
+		return
+	}
+	if !s.ensureStepUnlocked(w, r, lp, step, idx, false) {
 		return
 	}
 	user := s.currentUser(r)
@@ -76,6 +106,9 @@ func (s *Server) handleChapterStudyPage(w stdhttp.ResponseWriter, r *stdhttp.Req
 func (s *Server) handleChapterTestPage(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	lp, profile, step, idx, ok := s.findPathAndStep(r, w)
 	if !ok {
+		return
+	}
+	if !s.ensureStepUnlocked(w, r, lp, step, idx, false) {
 		return
 	}
 	user := s.currentUser(r)
@@ -95,6 +128,9 @@ func (s *Server) handleSubmitChapterTest(w stdhttp.ResponseWriter, r *stdhttp.Re
 
 	lp, profile, step, idx, ok := s.findPathAndStep(r, w)
 	if !ok {
+		return
+	}
+	if !s.ensureStepUnlocked(w, r, lp, step, idx, true) {
 		return
 	}
 
