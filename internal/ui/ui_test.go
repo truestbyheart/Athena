@@ -738,12 +738,23 @@ func TestChapterStudyTestAndResultPages(t *testing.T) {
 		return ui.ChapterStudyPage(user, profile, lp, step, 0, 2).Render(ctx, w)
 	})
 	assertContainsAll(t, studyHTML,
+		`id="chapter-lockdown-hud"`,
 		`id="chapter-study-timer"`,
 		"20:00",
+		"Lockdown Active",
+		`id="chapter-focus-status"`,
+		`id="chapter-fullscreen-btn"`,
+		`id="chapter-fullscreen-gate"`,
+		"Enter Full-Screen &amp; Begin Study",
+		`id="chapter-exit-modal"`,
+		"Leave Lockdown Study Session?",
+		"Strict Sequential Mode",
+		"Chapter 2: Context Cancellation",
 		"Buffered vs Unbuffered Channels",
 		"Key Pitfall to Watch",
 		`href="/paths/path-1/chapters/step-1/test"`,
 		"Start Timed Test",
+		"Mark Studied &amp; Next Section",
 	)
 
 	testHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
@@ -775,5 +786,88 @@ func TestChapterStudyTestAndResultPages(t *testing.T) {
 		"100%",
 		"Start Next 20-Min Chapter",
 		`href="/paths/path-1/chapters/step-2"`,
+	)
+
+	failResHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.ChapterTestResultPage(user, profile, lp, step, domain.ChapterTestResult{
+			PathID:      "path-1",
+			StepID:      "step-1",
+			ChapterNum:  1,
+			Title:       "Goroutines & Channels",
+			Score:       40,
+			Passed:      false,
+			PassedCount: 0,
+			TotalCount:  2,
+			NextStepID:  "step-2",
+		}).Render(ctx, w)
+	})
+	assertContainsAll(t, failResHTML, "Next Chapter Locked", "Retake Timed Test")
+	if strings.Contains(failResHTML, `href="/paths/path-1/chapters/step-2"`) {
+		t.Fatalf("failed chapter result must not link to locked next chapter")
+	}
+}
+
+func TestLearningTimelineLocksSubsequentChaptersUntilPreviousCompleted(t *testing.T) {
+	lp := domain.LearningPath{
+		ID:              "path-lock",
+		CapstoneProject: "Concurrent Go Worker Pool",
+		TotalMins:       40,
+		Steps: []domain.LearningStep{
+			{
+				ID:              "step-1",
+				Order:           1,
+				Title:           "Goroutines",
+				DurationMins:    20,
+				Type:            domain.StepTypeKata,
+				MentalModelNote: "m1",
+				KataPrompt:      "k1",
+				FeynmanQuestion: "f1",
+				Status:          domain.StepPending,
+			},
+			{
+				ID:              "step-2",
+				Order:           2,
+				Title:           "Channels",
+				DurationMins:    20,
+				Type:            domain.StepTypeKata,
+				MentalModelNote: "m2",
+				KataPrompt:      "k2",
+				FeynmanQuestion: "f2",
+				Status:          domain.StepPending,
+			},
+		},
+	}
+
+	lockedHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.LearningTimeline(lp).Render(ctx, w)
+	})
+	assertContainsAll(t, lockedHTML,
+		`data-step-id="step-1" data-step-locked="false"`,
+		`data-step-id="step-2" data-step-locked="true"`,
+		`href="/paths/path-lock/chapters/step-1"`,
+		"Finish Step 1 first",
+		"Locked",
+	)
+	for _, forbidden := range []string{
+		`href="/paths/path-lock/chapters/step-2"`,
+		`href="/paths/path-lock/chapters/step-2/test"`,
+		`hx-post="/api/paths/path-lock/steps/step-2/status"`,
+		`hx-post="/api/paths/path-lock/steps/step-2/verify"`,
+		`{"status":"skipped"}`,
+	} {
+		if strings.Contains(lockedHTML, forbidden) {
+			t.Fatalf("locked timeline should not contain %q", forbidden)
+		}
+	}
+
+	lp.Steps[0].Status = domain.StepCompleted
+	unlockedHTML := renderToString(t, func(ctx context.Context, w *bytes.Buffer) error {
+		return ui.LearningTimeline(lp).Render(ctx, w)
+	})
+	assertContainsAll(t, unlockedHTML,
+		`data-step-id="step-2" data-step-locked="false"`,
+		`href="/paths/path-lock/chapters/step-2"`,
+		`href="/paths/path-lock/chapters/step-2/test"`,
+		"Review 20-Min Chapter",
 	)
 }
