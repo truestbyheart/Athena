@@ -607,7 +607,7 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 				if examHasAudioQuestions(exam) {
 					<div
 						id="athena-mic-banner"
-						class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-5 py-3.5 shadow-sm"
+						class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-5 py-3.5 shadow-sm"
 					>
 						<div class="flex items-start gap-3 min-w-0">
 							<div
@@ -1656,6 +1656,21 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 			var micTestCanvas = document.getElementById("athena-mic-test-canvas");
 			var micTestLevel = document.getElementById("athena-mic-test-level");
 			var activeMicTestCleanup = null;
+			var micDeviceUserChosen = false;
+			var isFirefox = /firefox/i.test(navigator.userAgent || "");
+			if (micDeviceSelect) {
+				micDeviceSelect.addEventListener("change", function () {
+					micDeviceUserChosen = true;
+				});
+			}
+
+			function isBluetoothMicLabel(label) {
+				return /(bluetooth|airpods|wh-|wf-|bose|beats|headset|buds|hands-free|hfp)/i.test(label || "");
+			}
+
+			function isPreferredWiredOrBuiltInMic(label) {
+				return /(built-in|macbook|internal|usb|yeti|rode|scarlett|shure|elgato|hyperx)/i.test(label || "");
+			}
 
 			function pickSupportedAudioMimeType() {
 				if (typeof window.MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
@@ -1694,6 +1709,18 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					});
 					if (prev && inputs.some(function (d) { return d.deviceId === prev; })) {
 						micDeviceSelect.value = prev;
+					} else if (!micDeviceUserChosen) {
+						var firstLabel = inputs[0] ? (inputs[0].label || "") : "";
+						if (isBluetoothMicLabel(firstLabel)) {
+							var nonBT = inputs.find(function (d) {
+								return d.deviceId !== "default" && !isBluetoothMicLabel(d.label) && isPreferredWiredOrBuiltInMic(d.label);
+							}) || inputs.find(function (d) {
+								return d.deviceId !== "default" && !isBluetoothMicLabel(d.label);
+							});
+							if (nonBT) {
+								micDeviceSelect.value = nonBT.deviceId;
+							}
+						}
 					}
 					micDeviceSelect.classList.remove("hidden");
 				} catch (_) {}
@@ -1846,7 +1873,11 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					if (micIconWrap) micIconWrap.className = "w-9 h-9 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 mt-0.5";
 					if (micIcon) micIcon.textContent = "mic";
 					if (micDetail) micDetail.textContent = detailMsg || "Microphone verified and ready. Click Start Recording when you reach an audio question.";
-					if (micCheckBtn) micCheckBtn.classList.add("hidden");
+					if (micCheckBtn && !activeMicTestCleanup) {
+						micCheckBtn.disabled = false;
+						micCheckBtn.classList.remove("hidden");
+						if (micCheckLabel) micCheckLabel.textContent = "Re-test Mic";
+					}
 					if (micSkipBtn) micSkipBtn.classList.add("hidden");
 				} else if (state === "unavailable") {
 					micPill.textContent = "Microphone Unavailable";
@@ -2077,7 +2108,8 @@ templ examPageBody(profile domain.SkillProfile, exam domain.DiagnosticExam, dura
 					var AudioCtx = window.AudioContext || window.webkitAudioContext;
 					if (!AudioCtx || !stream) return;
 					try {
-						var meterStream = typeof stream.clone === "function" ? stream.clone() : stream;
+						// Firefox macOS CoreAudio can stall or glitch on cloned live capture tracks.
+						var meterStream = (!isFirefox && typeof stream.clone === "function") ? stream.clone() : stream;
 						var ctx = new AudioCtx();
 						if (ctx.state === "suspended" && typeof ctx.resume === "function") {
 							ctx.resume().catch(function () {});
