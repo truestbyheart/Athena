@@ -242,6 +242,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /api/paths/{id}/reorder", s.requireAuth(s.handleReorderSteps))
 	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/verify", s.requireAuth(s.handleVerifyStep))
 	s.mux.HandleFunc("POST /api/paths/{id}/recalibrate", s.requireAuth(s.handleRecalibratePath))
+	s.mux.HandleFunc("POST /api/paths/{id}/sync-gaps", s.requireAuth(s.handleSyncPathFromGaps))
 	s.mux.HandleFunc("POST /api/paths/{id}/steps/{step_id}/friction", s.requireAuth(s.handleLogFriction))
 	s.mux.HandleFunc("GET /api/kb/sources", s.requireAuth(s.handleKBSources))
 	s.mux.HandleFunc("GET /api/kb/search", s.requireAuth(s.handleKBSearch))
