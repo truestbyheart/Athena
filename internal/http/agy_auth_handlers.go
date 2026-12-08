@@ -137,9 +137,9 @@ func (s *Server) handleAgyAuthPage(w stdhttp.ResponseWriter, r *stdhttp.Request)
 	onboarding := isAgyOnboardingRequest(r)
 
 	var st agent.AgyAuthStatus
-	if s.agyAuth != nil && s.requireAgyAuth.Load() {
+	if s.agyAuth != nil && s.interactiveAgyOAuthEnabled() {
 		st, _ = s.agyAuth.Check(r.Context(), false)
-	} else if !s.requireAgyAuth.Load() {
+	} else if !s.interactiveAgyOAuthEnabled() {
 		st = agent.AgyAuthStatus{
 			State:   agent.AgyAuthAuthenticated,
 			Message: "API-key runtime mode active; interactive Antigravity OAuth is not required.",
@@ -286,7 +286,7 @@ func (s *Server) handleAgyAuthCheck(w stdhttp.ResponseWriter, r *stdhttp.Request
 }
 
 func (s *Server) handleAgyAuthStart(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-	if !s.requireAgyAuth.Load() {
+	if !s.interactiveAgyOAuthEnabled() {
 		const msg = "Interactive Antigravity OAuth is disabled in API-key runtime mode."
 		if wantsJSON(r) {
 			writeExamJSONError(w, stdhttp.StatusConflict, msg)
@@ -313,7 +313,7 @@ func (s *Server) handleAgyAuthStart(w stdhttp.ResponseWriter, r *stdhttp.Request
 }
 
 func (s *Server) handleAgyAuthCode(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-	if !s.requireAgyAuth.Load() {
+	if !s.interactiveAgyOAuthEnabled() {
 		const msg = "Interactive Antigravity OAuth is disabled in API-key runtime mode."
 		if wantsJSON(r) {
 			writeExamJSONError(w, stdhttp.StatusConflict, msg)

@@ -129,6 +129,13 @@ func (s *Server) getAuthMode() string {
 	return s.authMode
 }
 
+// interactiveAgyOAuthEnabled reports whether interactive Antigravity CLI OAuth
+// sign-in is available (true in google_subscription mode, in auto mode without
+// GEMINI_API_KEY, or when strict agy auth gating is explicitly enabled).
+func (s *Server) interactiveAgyOAuthEnabled() bool {
+	return s.requireAgyAuth.Load() || effectiveRequiresAgyOAuth(s.getAuthMode())
+}
+
 // SetRequireAgyAuth explicitly enables or disables enforcing active Antigravity
 // CLI login before AI-powered activities can execute.
 func (s *Server) SetRequireAgyAuth(require bool) {
@@ -140,7 +147,7 @@ func (s *Server) SetRequireAgyAuth(require bool) {
 // When API-key auth mode is active (interactive OAuth not required), it skips
 // the OAuth probe so API-key deployments are not falsely marked disconnected.
 func (s *Server) InitAgyAuth(ctx context.Context) {
-	if s.agyAuth == nil || !s.requireAgyAuth.Load() {
+	if s.agyAuth == nil || !s.interactiveAgyOAuthEnabled() {
 		return
 	}
 	select {

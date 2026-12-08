@@ -1878,7 +1878,7 @@ func DashboardPage(profile domain.SkillProfile, ga domain.GapAnalysis, lp domain
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = GapSummaryCardWithSync(profile.ID, lp.ID, ga, len(lp.MissingLearnConcepts(ga)) > 0).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = GapSummaryCardWithSync(profile.ID, lp.ID, ga, len(lp.MissingActiveGapConcepts(ga)) > 0).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

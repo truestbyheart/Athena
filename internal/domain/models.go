@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 	"time"
 )
@@ -384,16 +385,26 @@ func (lp LearningPath) Validate() error {
 }
 
 // ValidatePrerequisiteOrder verifies that every prerequisite of a step appears
-// earlier in lp.Steps (no forward references or cycles).
+// earlier in the persisted step order (sorted by Order ASC, ID ASC to match
+// SQLite reload order), rejecting forward references and cycles.
 func (lp LearningPath) ValidatePrerequisiteOrder() error {
 	if err := lp.Validate(); err != nil {
 		return err
 	}
-	indexByID := make(map[string]int, len(lp.Steps))
-	for i, step := range lp.Steps {
+	ordered := make([]LearningStep, len(lp.Steps))
+	copy(ordered, lp.Steps)
+	sort.SliceStable(ordered, func(i, j int) bool {
+		if ordered[i].Order != ordered[j].Order {
+			return ordered[i].Order < ordered[j].Order
+		}
+		return ordered[i].ID < ordered[j].ID
+	})
+
+	indexByID := make(map[string]int, len(ordered))
+	for i, step := range ordered {
 		indexByID[step.ID] = i
 	}
-	for i, step := range lp.Steps {
+	for i, step := range ordered {
 		for _, prereq := range step.Prerequisites {
 			prereq = strings.TrimSpace(prereq)
 			if prereq == "" {
@@ -417,6 +428,21 @@ func (lp LearningPath) MissingLearnConcepts(gaps GapAnalysis) []string {
 	var missing []string
 	for _, item := range gaps.Items {
 		if item.Status != ConceptStatusLearn {
+			continue
+		}
+		if !conceptCoveredBySteps(item.Concept, lp.Steps) {
+			missing = append(missing, item.Concept)
+		}
+	}
+	return missing
+}
+
+// MissingActiveGapConcepts returns concepts marked Learn or Diff in gaps that
+// are not covered by any non-skipped step in lp.
+func (lp LearningPath) MissingActiveGapConcepts(gaps GapAnalysis) []string {
+	var missing []string
+	for _, item := range gaps.Items {
+		if item.Status != ConceptStatusLearn && item.Status != ConceptStatusDiff {
 			continue
 		}
 		if !conceptCoveredBySteps(item.Concept, lp.Steps) {
@@ -453,7 +479,7 @@ func conceptCoveredBySteps(concept string, steps []LearningStep) bool {
 			step.KataPrompt,
 			step.FeynmanQuestion,
 		}, " "))
-		if strings.Contains(haystack, needle) {
+		if containsWholeTerm(haystack, needle) {
 			return true
 		}
 		if len(tokens) > 0 && allTokensPresent(haystack, tokens) {
@@ -465,11 +491,11 @@ func conceptCoveredBySteps(concept string, steps []LearningStep) bool {
 
 func significantConceptTokens(normalized string) []string {
 	raw := strings.FieldsFunc(normalized, func(r rune) bool {
-		return !((r >= 'a' && r <= 'z') || (r >= '0' && r <= '9'))
+		return !isAlphaNum(r)
 	})
 	out := make([]string, 0, len(raw))
 	for _, tok := range raw {
-		if len(tok) >= 3 {
+		if len(tok) >= 2 {
 			out = append(out, tok)
 		}
 	}
@@ -478,11 +504,36 @@ func significantConceptTokens(normalized string) []string {
 
 func allTokensPresent(haystack string, tokens []string) bool {
 	for _, tok := range tokens {
-		if !strings.Contains(haystack, tok) {
+		if !containsWholeTerm(haystack, tok) {
 			return false
 		}
 	}
 	return true
+}
+
+func containsWholeTerm(haystack, needle string) bool {
+	if needle == "" {
+		return true
+	}
+	offset := 0
+	for {
+		idx := strings.Index(haystack[offset:], needle)
+		if idx < 0 {
+			return false
+		}
+		start := offset + idx
+		end := start + len(needle)
+		leftOK := start == 0 || !isAlphaNum(rune(haystack[start-1]))
+		rightOK := end == len(haystack) || !isAlphaNum(rune(haystack[end]))
+		if leftOK && rightOK {
+			return true
+		}
+		offset = start + 1
+	}
+}
+
+func isAlphaNum(r rune) bool {
+	return (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9')
 }
 
 // RecalculateTotalMins updates TotalMins from the sum of non-skipped steps.
