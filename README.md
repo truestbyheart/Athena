@@ -18,11 +18,24 @@ Athena maps an engineer's existing stack and experience level to a target goal, 
 
 ### Docker Compose (Recommended)
 
-```bash
-GEMINI_API_KEY="your-api-key" docker compose up --build
+Create a `.env` file from `.env.example` (`cp .env.example .env`) with the minimal required environment variables:
+
+```env
+AGY_AUTH_MODE="google_subscription"
+ALLOW_DEMO_LOGIN=true
+DISABLE_DEVELOPER_LOGIN=false
 ```
 
-Open **http://localhost:8080** in your browser. Health check endpoint: **http://localhost:8080/healthz**.
+Then start Athena:
+
+```bash
+docker compose up --build
+```
+
+Open **http://localhost:8080** in your browser (sign in via Local / Demo Developer Sign-In, then connect your Antigravity subscription once on **http://localhost:8080/settings/agy-auth**). Health check endpoint: **http://localhost:8080/healthz**.
+
+> **Alternative — Gemini API Key Mode:**
+> Set `AGY_AUTH_MODE=api_key` and `GEMINI_API_KEY="your-api-key"` in `.env` to authenticate `agy` automatically without the in-app Google Subscription handshake.
 
 > **Graceful Degradation (No Key / No `agy` Required):**
 > If `GEMINI_API_KEY` is unset or the `agy` binary is unavailable, times out, or fails, Athena does **not** crash. It emits a clear fallback notice and degrades cleanly to its deterministic `skills.json` gap analyzer and micro-sprint generator, so every core workflow remains runnable offline.
