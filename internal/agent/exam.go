@@ -304,7 +304,7 @@ func buildGenerateFinalExamPrompt(profile domain.SkillProfile, lp domain.Learnin
 	}
 	siloClause := ""
 	if hasSilo {
-		siloClause = " Also read @input/silo_context.md and @reports/progress_report.json to verify previously weak concepts are now genuinely mastered."
+		siloClause = " Also read @input/silo_context.md to verify previously weak concepts are now genuinely mastered."
 	}
 	return fmt.Sprintf(
 		"Use the exam-generator and schema-self-healer skills. "+
@@ -377,7 +377,7 @@ func buildGenerateExamPrompt(profile domain.SkillProfile, hasKB, hasSilo bool) s
 	}
 	siloClause := ""
 	if hasSilo {
-		siloClause = " Also read @input/silo_context.md and @reports/progress_report.json to avoid repeating already-mastered topics and focus questions on weak spots or unverified concepts."
+		siloClause = " Also read @input/silo_context.md to avoid repeating already-mastered topics and focus questions on weak spots or unverified concepts."
 	}
 	return fmt.Sprintf(
 		"Use the exam-generator and schema-self-healer skills. "+
@@ -969,6 +969,25 @@ func (r *Runner) GradeExam(
 	exam domain.DiagnosticExam,
 	submission domain.ExamSubmission,
 ) (domain.ExamResult, bool, error) {
+	if !examHasFreeformAnswers(exam, submission) {
+		res := buildDeterministicFallbackExamResult(jobID, profile, exam, submission)
+		if payload, err := json.Marshal(res); err == nil {
+			r.publish(domain.AgentEvent{
+				JobID:        jobID,
+				Type:         domain.EventArtifact,
+				ArtifactName: ArtifactExamResult,
+				Payload:      string(payload),
+			})
+		}
+		r.publish(domain.AgentEvent{
+			JobID:   jobID,
+			Type:    domain.EventDone,
+			Payload: "completed",
+		})
+		slog.Info("exam_graded_deterministically", "job_id", jobID, "exam_id", exam.ID, "score", res.OverallScore)
+		return res, false, nil
+	}
+
 	runCtx := ctx
 	var cancel context.CancelFunc
 	if r.Timeout > 0 {
@@ -1114,6 +1133,33 @@ func (r *Runner) fallbackGradeExam(
 	})
 
 	return res, true, nil
+}
+
+// examHasFreeformAnswers reports whether any exam question has a free-form
+// learner answer (coding, audio, or prose text without structured MCQ choices)
+// that requires LLM evaluation. When false, the exam can be graded
+// deterministically in Go with zero Gemini API calls.
+func examHasFreeformAnswers(exam domain.DiagnosticExam, submission domain.ExamSubmission) bool {
+	answersByQ := make(map[string]domain.ExamAnswer, len(submission.Answers))
+	for _, a := range submission.Answers {
+		answersByQ[a.QuestionID] = a
+	}
+	for _, q := range exam.Questions {
+		ans, ok := answersByQ[q.ID]
+		if !ok {
+			continue
+		}
+		if q.EffectiveQuestionType() == domain.QuestionTypeMultipleChoice {
+			if len(ans.SelectedOptions) == 0 && strings.TrimSpace(ans.Answer) != "" {
+				return true
+			}
+			continue
+		}
+		if strings.TrimSpace(ans.Answer) != "" || strings.TrimSpace(ans.Code) != "" || strings.TrimSpace(ans.AudioTranscript) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func buildGradeExamPrompt(_ domain.SkillProfile, _ domain.DiagnosticExam) string {

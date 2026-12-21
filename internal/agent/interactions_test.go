@@ -321,7 +321,7 @@ EOF
 `)
 	step := sampleLearningPath().Steps[0]
 	runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
-	res, usedFallback, err := runner.TestSkill(context.Background(), "user-1", step, "short")
+	res, usedFallback, err := runner.TestSkill(context.Background(), "user-1", step, "This answer is long enough to invoke agy but still incorrect.")
 	if err != nil {
 		t.Fatalf("TestSkill() error: %v", err)
 	}
@@ -331,6 +331,107 @@ EOF
 	if res.Passed || res.Hint == "" {
 		t.Fatalf("expected fallback to fail with non-empty hint, got %+v", res)
 	}
+}
+
+func TestCostEfficiencyShortCircuitsAndFastModelBatching(t *testing.T) {
+	t.Run("trivial skill test short-circuits without invoking agy", func(t *testing.T) {
+		mockBin := writeMockScript(t, `echo "should not be called" >&2; exit 99`)
+		runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+		res, usedFallback, err := runner.TestSkill(context.Background(), "user-1", sampleLearningPath().Steps[0], "idk")
+		if err != nil {
+			t.Fatalf("TestSkill() error: %v", err)
+		}
+		if !usedFallback || res.Passed || res.Hint == "" {
+			t.Fatalf("expected deterministic fail with hint, got fallback=%v res=%+v", usedFallback, res)
+		}
+	})
+
+	t.Run("DeterministicMentor skips agy on violated reorder", func(t *testing.T) {
+		mockBin := writeMockScript(t, `exit 99`)
+		runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+		runner.DeterministicMentor = true
+		res, usedFallback, err := runner.DebateReorder(
+			context.Background(),
+			"user-1",
+			sampleLearningPath(),
+			[]string{"step-2", "step-1", "step-3"},
+			"Skip ahead",
+		)
+		if err != nil {
+			t.Fatalf("DebateReorder() error: %v", err)
+		}
+		if usedFallback || res.Approved || res.ViolatingStepID != "step-2" {
+			t.Fatalf("expected deterministic refusal without fallback, got fallback=%v res=%+v", usedFallback, res)
+		}
+	})
+
+	t.Run("TestChapterCodingBatch grades multiple answers in one fast-model call", func(t *testing.T) {
+		mockBin := writeMockScript(t, `
+test -f input/coding_batch.json
+echo "$*" | grep -q -- "--model gemini-fast-test"
+cat <<'EOF' > output/04_skill_test_batch.json
+{
+  "results": {
+    "q1": {"passed": true, "feedback": "Clean io.Reader implementation with proper EOF handling."},
+    "q2": {"passed": false, "feedback": "Channel is never closed after worker completion.", "hint": "Close the results channel after wg.Wait() completes."}
+  }
+}
+EOF
+`)
+		lp := sampleLearningPath()
+		runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+		runner.Model = "gemini-heavy-test"
+		runner.FastModel = "gemini-fast-test"
+		res, usedFallback, err := runner.TestChapterCodingBatch(context.Background(), "user-1", "go", lp.Steps[0], []ChapterCodingSubmission{
+			{QuestionID: "q1", Step: lp.Steps[0], Submission: "func (r *MyReader) Read(p []byte) (int, error) { return 0, io.EOF }"},
+			{QuestionID: "q2", Step: lp.Steps[1], Submission: "ch := make(chan int, 3); go func() { ch <- 1 }()"},
+		})
+		if err != nil {
+			t.Fatalf("TestChapterCodingBatch() error: %v", err)
+		}
+		if usedFallback {
+			t.Fatal("expected usedFallback == false on valid batch output")
+		}
+		if !res["q1"].Passed || res["q2"].Passed || res["q2"].Hint == "" {
+			t.Fatalf("unexpected batch results: %+v", res)
+		}
+	})
+
+	t.Run("GradeExam grades MCQ-only exams in Go with zero agy calls", func(t *testing.T) {
+		mockBin := writeMockScript(t, `exit 99`)
+		runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+		exam := domain.DiagnosticExam{
+			ID:             "exam-mcq-only",
+			TargetLanguage: "Go",
+			DurationMins:   15,
+			Questions: []domain.ExamQuestion{
+				{
+					ID:               "q1",
+					Category:         domain.ExamCategoryGeneral,
+					QuestionType:     domain.QuestionTypeMultipleChoice,
+					Concept:          "Interfaces",
+					Prompt:           "How are Go interfaces satisfied?",
+					Choices:          []domain.ExamChoice{{ID: "opt-1", Label: "A", Text: "Implicitly"}, {ID: "opt-2", Label: "B", Text: "Explicitly"}},
+					CorrectChoiceIDs: []string{"opt-1"},
+					Points:           10,
+				},
+			},
+		}
+		sub := domain.ExamSubmission{
+			ExamID:  "exam-mcq-only",
+			Answers: []domain.ExamAnswer{{QuestionID: "q1", SelectedOptions: []string{"opt-1"}}},
+		}
+		res, usedFallback, err := runner.GradeExam(context.Background(), "user-1", "job-mcq", testProfile(), exam, sub)
+		if err != nil {
+			t.Fatalf("GradeExam() error: %v", err)
+		}
+		if usedFallback {
+			t.Fatal("expected usedFallback == false for deterministic MCQ-only grading")
+		}
+		if res.OverallScore != 100 {
+			t.Fatalf("expected OverallScore 100, got %d", res.OverallScore)
+		}
+	})
 }
 
 func TestTestSkillFallbackPassAndFail(t *testing.T) {

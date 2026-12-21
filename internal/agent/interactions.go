@@ -20,10 +20,22 @@ import (
 )
 
 const (
-	ArtifactMentorDebate = "03_mentor_debate.json"
-	ArtifactSkillTest    = "04_skill_test.json"
-	ArtifactFrictionHint = "05_friction_hint.txt"
+	ArtifactMentorDebate   = "03_mentor_debate.json"
+	ArtifactSkillTest      = "04_skill_test.json"
+	ArtifactSkillTestBatch = "04_skill_test_batch.json"
+	ArtifactFrictionHint   = "05_friction_hint.txt"
 )
+
+// ChapterCodingSubmission pairs one chapter coding question with the learner's code.
+type ChapterCodingSubmission struct {
+	QuestionID string              `json:"question_id"`
+	Step       domain.LearningStep `json:"step"`
+	Submission string              `json:"submission"`
+}
+
+type skillTestBatchOutput struct {
+	Results map[string]domain.SkillTestResult `json:"results"`
+}
 
 var interactionSeq atomic.Uint64
 
@@ -77,6 +89,9 @@ func (r *Runner) DebateReorderForLanguage(
 			Argument:  "All step prerequisites are satisfied in the proposed order, so this reorder is safe to execute.",
 		}, false, nil
 	}
+	if r.DeterministicMentor {
+		return fallbackDebateReorder(path, proposedOrder, justification), false, nil
+	}
 
 	runCtx, cancel := r.withTimeout(ctx)
 	defer cancel()
@@ -89,6 +104,7 @@ func (r *Runner) DebateReorderForLanguage(
 		Operation:      "debate",
 		MemoryQuery:    justification,
 		ExpectedFiles:  []string{ArtifactMentorDebate},
+		Stateless:      true,
 	})
 	if err != nil {
 		return fallbackDebateReorder(path, proposedOrder, justification), true, nil
@@ -118,7 +134,7 @@ func (r *Runner) DebateReorderForLanguage(
 		ArtifactMentorDebate,
 	)
 
-	convID, err := r.execInSilo(runCtx, sess, prompt)
+	convID, err := r.execInSiloWithModel(runCtx, sess, prompt, r.fastModel())
 	if err != nil {
 		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "debate", "path_id", path.ID, "reason", err.Error())
 		return fallbackDebateReorder(path, proposedOrder, justification), true, nil
@@ -159,6 +175,12 @@ func (r *Runner) TestSkillForLanguage(
 	step domain.LearningStep,
 	submission string,
 ) (domain.SkillTestResult, bool, error) {
+	// Short-circuit empty or trivial (<20 char) submissions in plain Go without
+	// spending a Gemini API call.
+	if !r.DisableFallback && len(strings.TrimSpace(submission)) < 20 {
+		return fallbackTestSkill(step, submission), true, nil
+	}
+
 	runCtx, cancel := r.withTimeout(ctx)
 	defer cancel()
 
@@ -170,6 +192,7 @@ func (r *Runner) TestSkillForLanguage(
 		Operation:      "skill_test",
 		MemoryQuery:    step.Title,
 		ExpectedFiles:  []string{ArtifactSkillTest},
+		Stateless:      true,
 	})
 	if err != nil {
 		if r.DisableFallback {
@@ -198,7 +221,7 @@ func (r *Runner) TestSkillForLanguage(
 		ArtifactSkillTest,
 	)
 
-	convID, err := r.execInSilo(runCtx, sess, prompt)
+	convID, err := r.execInSiloWithModel(runCtx, sess, prompt, r.fastModel())
 	if err != nil {
 		if r.DisableFallback {
 			return domain.SkillTestResult{}, false, fmt.Errorf("agy skill test failed: %w", err)
@@ -239,6 +262,117 @@ func (r *Runner) TestSkillForLanguage(
 	return res, false, nil
 }
 
+// TestChapterCodingBatch evaluates multiple chapter coding submissions in a
+// single stateless fast-model agy call to minimize Gemini Cloud requests.
+func (r *Runner) TestChapterCodingBatch(
+	ctx context.Context,
+	userID, targetLanguage string,
+	step domain.LearningStep,
+	items []ChapterCodingSubmission,
+) (map[string]domain.SkillTestResult, bool, error) {
+	results := make(map[string]domain.SkillTestResult, len(items))
+	if len(items) == 0 {
+		return results, false, nil
+	}
+	if len(items) == 1 {
+		res, usedFallback, err := r.TestSkillForLanguage(ctx, userID, targetLanguage, items[0].Step, items[0].Submission)
+		if err != nil {
+			return nil, usedFallback, err
+		}
+		results[items[0].QuestionID] = res
+		return results, usedFallback, nil
+	}
+
+	fallbackBatch := func() map[string]domain.SkillTestResult {
+		out := make(map[string]domain.SkillTestResult, len(items))
+		for _, it := range items {
+			out[it.QuestionID] = fallbackTestSkill(it.Step, it.Submission)
+		}
+		return out
+	}
+
+	runCtx, cancel := r.withTimeout(ctx)
+	defer cancel()
+
+	sessionID := nextInteractionSessionID("skillbatch")
+	sess, err := r.openTurn(runCtx, turnConfig{
+		UserID:         userID,
+		TargetLanguage: targetLanguage,
+		JobID:          sessionID,
+		Operation:      "skill_test_batch",
+		MemoryQuery:    step.Title,
+		ExpectedFiles:  []string{ArtifactSkillTestBatch},
+		Stateless:      true,
+	})
+	if err != nil {
+		if r.DisableFallback {
+			return nil, false, fmt.Errorf("open skill test batch turn: %w", err)
+		}
+		return fallbackBatch(), true, nil
+	}
+	defer sess.Close()
+	ws := sess.ws
+
+	if err := ws.WriteInputJSON("coding_batch.json", items); err != nil {
+		if r.DisableFallback {
+			return nil, false, fmt.Errorf("write coding batch input: %w", err)
+		}
+		return fallbackBatch(), true, nil
+	}
+
+	prompt := fmt.Sprintf(
+		"Use the skill-tester and schema-self-healer skills. Read @input/coding_batch.json containing %d coding submissions. "+
+			"Evaluate every submission rigorously without spoiling the solution and write raw valid JSON to output/%s "+
+			`matching {"results":{"<question_id>":{"passed":true|false,"feedback":"...","hint":"..."}}}.`,
+		len(items),
+		ArtifactSkillTestBatch,
+	)
+
+	convID, err := r.execInSiloWithModel(runCtx, sess, prompt, r.fastModel())
+	if err != nil {
+		if r.DisableFallback {
+			return nil, false, fmt.Errorf("agy skill test batch failed: %w", err)
+		}
+		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "skilltest_batch", "step_id", step.ID, "reason", err.Error())
+		return fallbackBatch(), true, nil
+	}
+
+	raw, readErr := os.ReadFile(ws.OutputPath(ArtifactSkillTestBatch))
+	if readErr != nil {
+		if r.DisableFallback {
+			return nil, false, fmt.Errorf("read %s: %w", ArtifactSkillTestBatch, readErr)
+		}
+		return fallbackBatch(), true, nil
+	}
+	var parsed skillTestBatchOutput
+	if decErr := json.Unmarshal(raw, &parsed); decErr != nil || len(parsed.Results) == 0 {
+		if r.DisableFallback {
+			return nil, false, fmt.Errorf("decode %s: %w", ArtifactSkillTestBatch, decErr)
+		}
+		return fallbackBatch(), true, nil
+	}
+
+	usedFallback := false
+	for _, it := range items {
+		res, ok := parsed.Results[it.QuestionID]
+		res.Feedback = strings.TrimSpace(res.Feedback)
+		res.Hint = strings.TrimSpace(res.Hint)
+		if !ok || res.Validate() != nil {
+			res = fallbackTestSkill(it.Step, it.Submission)
+			usedFallback = true
+		}
+		results[it.QuestionID] = res
+	}
+
+	r.commitTurn(runCtx, sess, convID, nil, nil, &domain.MemoryEntry{
+		Kind:        "skill_test",
+		ConceptSlug: strings.TrimSpace(step.Title),
+		Title:       fmt.Sprintf("Batched chapter coding test %s (%d items)", step.Title, len(items)),
+		Summary:     fmt.Sprintf("Evaluated %d chapter coding answers in a single call.", len(items)),
+	})
+	return results, usedFallback, nil
+}
+
 // UnblockFriction generates a concise 2-3 sentence targeted unblock hint for a
 // learner blocker inside an isolated workspace. It reads output/05_friction_hint.txt
 // first, falls back to agy stdout if non-empty, and returns a deterministic hint
@@ -274,6 +408,7 @@ func (r *Runner) UnblockFrictionForLanguage(
 		Operation:      "friction",
 		MemoryQuery:    strings.TrimSpace(step.Title + " " + blocker),
 		ExpectedFiles:  []string{ArtifactFrictionHint},
+		Stateless:      true,
 	})
 	if err != nil {
 		return fallbackUnblockFriction(step, blocker), true, nil
@@ -289,11 +424,11 @@ func (r *Runner) UnblockFrictionForLanguage(
 		return fallbackUnblockFriction(step, blocker), true, nil
 	}
 
-	kbChunks, hasKB := r.stageKBContext(runCtx, ws, domain.KBSearchQuery{
+	kbChunks, hasKB := r.stageKBContextWithMaxBytes(runCtx, ws, domain.KBSearchQuery{
 		Language: targetLanguage,
 		Query:    strings.TrimSpace(step.Title + " " + blocker),
-		Limit:    4,
-	})
+		Limit:    2,
+	}, 2048)
 
 	kbClause := ""
 	if hasKB {
@@ -308,12 +443,7 @@ func (r *Runner) UnblockFrictionForLanguage(
 		ArtifactFrictionHint,
 	)
 
-	stdout, err := r.execAgyCaptureWithConv(runCtx, ws, prompt, sess.resumeConvID)
-	if err != nil && sess.resumeConvID != "" && runCtx.Err() == nil {
-		sess.resumeConvID = ""
-		sess.rotated = true
-		stdout, err = r.execAgyCaptureWithConv(runCtx, ws, prompt, "")
-	}
+	stdout, err := r.execAgyCaptureWithModel(runCtx, ws, prompt, "", r.fastModel())
 	if err != nil {
 		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "friction", "step_id", step.ID, "reason", err.Error())
 		return fallbackUnblockFrictionWithKB(step, blocker, kbChunks), true, nil
@@ -363,7 +493,11 @@ func (r *Runner) execAgyCapture(ctx context.Context, ws *Workspace, prompt strin
 }
 
 func (r *Runner) execAgyCaptureWithConv(ctx context.Context, ws *Workspace, prompt, conversationID string) (string, error) {
-	args := r.buildAgyArgs(ws, prompt, conversationID, false)
+	return r.execAgyCaptureWithModel(ctx, ws, prompt, conversationID, "")
+}
+
+func (r *Runner) execAgyCaptureWithModel(ctx context.Context, ws *Workspace, prompt, conversationID, modelOverride string) (string, error) {
+	args := r.buildAgyArgsWithModel(ws, prompt, conversationID, modelOverride, false)
 	cmd := exec.CommandContext(ctx, r.AgyBin, args...)
 	cmd.Env = scrubbedAgyEnv()
 	if ws != nil {
@@ -399,7 +533,7 @@ func writeJSONFile(path string, v any) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return fmt.Errorf("create parent dir for %q: %w", path, err)
 	}
-	data, err := json.MarshalIndent(v, "", "  ")
+	data, err := json.Marshal(v)
 	if err != nil {
 		return fmt.Errorf("marshal JSON %q: %w", path, err)
 	}

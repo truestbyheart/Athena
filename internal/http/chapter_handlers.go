@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 
+	"athena/internal/agent"
 	"athena/internal/domain"
 	"athena/internal/repo"
 	"athena/internal/ui"
@@ -147,6 +148,49 @@ func (s *Server) handleSubmitChapterTest(w stdhttp.ResponseWriter, r *stdhttp.Re
 			break
 		}
 	}
+	// Pre-collect all non-trivial coding submissions and grade them in a single
+	// batched fast-model agy call instead of 1 call per coding question.
+	var codingBatch []agent.ChapterCodingSubmission
+	for _, q := range questions {
+		if q.EffectiveType() != domain.ChapterQuestionCoding {
+			continue
+		}
+		code := strings.TrimSpace(r.FormValue("code_" + q.ID))
+		starter := strings.TrimSpace(q.StarterCode)
+		if code != "" && code != starter && len(code) >= 16 {
+			evalStep := step
+			if strings.TrimSpace(q.Concept) != "" {
+				evalStep.Title = q.Concept
+			}
+			if strings.TrimSpace(q.Prompt) != "" {
+				evalStep.KataPrompt = q.Prompt
+				if len(q.Constraints) > 0 {
+					evalStep.KataPrompt += "\nRequirements: " + strings.Join(q.Constraints, "; ")
+				}
+			}
+			if strings.TrimSpace(q.Explanation) != "" {
+				evalStep.FeynmanQuestion = q.Explanation
+			}
+			codingBatch = append(codingBatch, agent.ChapterCodingSubmission{
+				QuestionID: q.ID,
+				Step:       evalStep,
+				Submission: code,
+			})
+		}
+	}
+
+	var (
+		batchResults map[string]domain.SkillTestResult
+		batchErr     error
+	)
+	if len(codingBatch) > 0 && s.runner != nil {
+		siloUser := s.resolveSiloOwner(r, profile, lp.ProfileID)
+		batchResults, _, batchErr = s.runner.TestChapterCodingBatch(r.Context(), siloUser, targetLang, step, codingBatch)
+		if batchErr != nil {
+			slog.Warn("chapter_coding_batch_grade_failed", "path_id", lp.ID, "step_id", step.ID, "count", len(codingBatch), "err", batchErr)
+		}
+	}
+
 	items := make([]domain.ChapterQuestionResult, 0, len(questions))
 	totalScore := 0
 	passedCount := 0
@@ -165,34 +209,16 @@ func (s *Server) handleSubmitChapterTest(w stdhttp.ResponseWriter, r *stdhttp.Re
 			if code != "" && code != starter && len(code) >= 16 {
 				if s.runner == nil {
 					feedback = "AI code grader is unavailable; please retry when the AI runner is connected."
-				} else {
-					evalStep := step
-					if strings.TrimSpace(q.Concept) != "" {
-						evalStep.Title = q.Concept
-					}
-					if strings.TrimSpace(q.Prompt) != "" {
-						evalStep.KataPrompt = q.Prompt
-						if len(q.Constraints) > 0 {
-							evalStep.KataPrompt += "\nRequirements: " + strings.Join(q.Constraints, "; ")
-						}
-					}
-					if strings.TrimSpace(q.Explanation) != "" {
-						evalStep.FeynmanQuestion = q.Explanation
-					}
-					siloUser := s.resolveSiloOwner(r, profile, lp.ProfileID)
-					res, _, err := s.runner.TestSkillForLanguage(r.Context(), siloUser, targetLang, evalStep, code)
-					if err != nil {
-						slog.Warn("chapter_coding_grade_failed", "path_id", lp.ID, "step_id", step.ID, "question_id", q.ID, "err", err)
-						feedback = "AI code grading failed (" + err.Error() + "). Please check AI Auth Settings and retry."
+				} else if batchErr != nil {
+					feedback = "AI code grading failed (" + batchErr.Error() + "). Please check AI Auth Settings and retry."
+				} else if res, ok := batchResults[q.ID]; ok {
+					passed = res.Passed
+					if passed {
+						score = 100
 					} else {
-						passed = res.Passed
-						if passed {
-							score = 100
-						} else {
-							score = 45
-						}
-						feedback = res.Feedback
+						score = 45
 					}
+					feedback = res.Feedback
 				}
 			} else if code != "" {
 				score = 35
