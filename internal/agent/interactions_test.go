@@ -64,6 +64,7 @@ cat <<'EOF' > output/03_mentor_debate.json
 {
   "approved": false,
   "risk_level": "high",
+  "violating_step_id": "step-3",
   "argument": "Jumping to step-3 before step-2 leaves channel ownership unclear and leads to goroutine leaks on cancellation.",
   "compromise": "Spend 5 minutes on channel closing rules before attempting context cancellation.",
   "missing_prereqs": ["step-2"]
@@ -90,6 +91,9 @@ EOF
 	}
 	if res.RiskLevel != "high" {
 		t.Errorf("RiskLevel = %q, want %q", res.RiskLevel, "high")
+	}
+	if res.ViolatingStepID != "step-3" {
+		t.Errorf("ViolatingStepID = %q, want %q", res.ViolatingStepID, "step-3")
 	}
 	if len(res.MissingPrereqs) != 1 || res.MissingPrereqs[0] != "step-2" {
 		t.Errorf("MissingPrereqs = %v, want [step-2]", res.MissingPrereqs)
@@ -161,34 +165,115 @@ exit 1
 	})
 }
 
-func TestDebateReorderFallbackValidOrderAndInvalidJSON(t *testing.T) {
-	mockBin := writeMockScript(t, `
-echo '{ invalid json' > output/03_mentor_debate.json
-`)
+func TestDebateReorderCodeFirstValidOrderAndInvalidMentorOutputs(t *testing.T) {
+	t.Run("valid order approves in plain Go without invoking agy", func(t *testing.T) {
+		mockBin := writeMockScript(t, `exit 99`)
+		runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+		res, usedFallback, err := runner.DebateReorder(
+			context.Background(),
+			"user-1",
+			sampleLearningPath(),
+			[]string{"step-1", "step-2", "step-3"},
+			"Keep prerequisites intact",
+		)
+		if err != nil {
+			t.Fatalf("DebateReorder() error: %v", err)
+		}
+		if usedFallback {
+			t.Fatal("expected usedFallback == false when Go code approves valid order directly")
+		}
+		if !res.Approved {
+			t.Fatalf("expected Approved == true for valid order, got %+v", res)
+		}
+		if res.RiskLevel != "low" {
+			t.Errorf("RiskLevel = %q, want %q", res.RiskLevel, "low")
+		}
+	})
 
-	runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
-	res, usedFallback, err := runner.DebateReorder(
-		context.Background(),
-		"user-1",
-		sampleLearningPath(),
-		[]string{"step-1", "step-2", "step-3"},
-		"Keep prerequisites intact",
-	)
-	if err != nil {
-		t.Fatalf("DebateReorder() error: %v", err)
-	}
-	if !usedFallback {
-		t.Fatal("expected usedFallback == true on invalid JSON")
-	}
-	if !res.Approved {
-		t.Fatalf("expected Approved == true for valid order, got %+v", res)
-	}
-	if res.RiskLevel != "low" {
-		t.Errorf("RiskLevel = %q, want %q", res.RiskLevel, "low")
-	}
-	if len(res.MissingPrereqs) != 0 {
-		t.Errorf("MissingPrereqs = %v, want empty", res.MissingPrereqs)
-	}
+	t.Run("mentor output with invalid JSON falls back on violated order", func(t *testing.T) {
+		mockBin := writeMockScript(t, `echo '{ invalid json' > output/03_mentor_debate.json`)
+		runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+		res, usedFallback, err := runner.DebateReorder(
+			context.Background(),
+			"user-1",
+			sampleLearningPath(),
+			[]string{"step-2", "step-1", "step-3"},
+			"Skip ahead",
+		)
+		if err != nil {
+			t.Fatalf("DebateReorder() error: %v", err)
+		}
+		if !usedFallback {
+			t.Fatal("expected usedFallback == true on invalid JSON")
+		}
+		if res.Approved {
+			t.Fatalf("expected Approved == false, got %+v", res)
+		}
+		if res.ViolatingStepID != "step-2" {
+			t.Errorf("ViolatingStepID = %q, want step-2", res.ViolatingStepID)
+		}
+	})
+
+	t.Run("mentor output naming unknown violating_step_id is rejected", func(t *testing.T) {
+		mockBin := writeMockScript(t, `
+cat <<'EOF' > output/03_mentor_debate.json
+{
+  "approved": false,
+  "risk_level": "high",
+  "violating_step_id": "step-nonexistent",
+  "argument": "This step breaks prerequisites.",
+  "compromise": "Do a 5-minute primer.",
+  "missing_prereqs": ["step-1"]
+}
+EOF
+`)
+		runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+		res, usedFallback, err := runner.DebateReorder(
+			context.Background(),
+			"user-1",
+			sampleLearningPath(),
+			[]string{"step-2", "step-1", "step-3"},
+			"Skip ahead",
+		)
+		if err != nil {
+			t.Fatalf("DebateReorder() error: %v", err)
+		}
+		if !usedFallback {
+			t.Fatal("expected usedFallback == true when mentor names unknown violating_step_id")
+		}
+		if res.ViolatingStepID != "step-2" {
+			t.Errorf("fallback ViolatingStepID = %q, want step-2", res.ViolatingStepID)
+		}
+	})
+
+	t.Run("mentor cannot approve a code-detected prerequisite violation", func(t *testing.T) {
+		mockBin := writeMockScript(t, `
+cat <<'EOF' > output/03_mentor_debate.json
+{
+  "approved": true,
+  "risk_level": "low",
+  "argument": "Sure, go ahead!"
+}
+EOF
+`)
+		runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+		res, usedFallback, err := runner.DebateReorder(
+			context.Background(),
+			"user-1",
+			sampleLearningPath(),
+			[]string{"step-2", "step-1", "step-3"},
+			"Skip ahead",
+		)
+		if err != nil {
+			t.Fatalf("DebateReorder() error: %v", err)
+		}
+		if !usedFallback {
+			t.Fatal("expected usedFallback == true when mentor tries to approve a violated order")
+		}
+		if res.Approved {
+			t.Fatal("expected Approved == false even when mentor tried to approve")
+		}
+	})
 }
 
 func TestTestSkillSuccess(t *testing.T) {
@@ -221,6 +306,30 @@ EOF
 	}
 	if res.Feedback == "" {
 		t.Error("expected non-empty Feedback")
+	}
+}
+
+func TestTestSkillValidationRejectsMissingHintOnFail(t *testing.T) {
+	mockBin := writeMockScript(t, `
+cat <<'EOF' > output/04_skill_test.json
+{
+  "passed": false,
+  "feedback": "Missing explanation of compile-time interface satisfaction.",
+  "hint": ""
+}
+EOF
+`)
+	step := sampleLearningPath().Steps[0]
+	runner := NewRunner(t.TempDir(), "", mockBin, 5*time.Second, nil)
+	res, usedFallback, err := runner.TestSkill(context.Background(), "user-1", step, "short")
+	if err != nil {
+		t.Fatalf("TestSkill() error: %v", err)
+	}
+	if !usedFallback {
+		t.Fatal("expected usedFallback == true when failed skill test omits hint")
+	}
+	if res.Passed || res.Hint == "" {
+		t.Fatalf("expected fallback to fail with non-empty hint, got %+v", res)
 	}
 }
 

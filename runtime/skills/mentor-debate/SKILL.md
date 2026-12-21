@@ -36,6 +36,7 @@ Write **raw JSON only** (no markdown fences, no stdout dump) matching `domain.Me
 {
   "approved": false,
   "risk_level": "low | medium | high",
+  "violating_step_id": "step-2",
   "argument": "string (concise pushback naming exact failure mode)",
   "compromise": "string (5-minute primer compromise)",
   "missing_prereqs": ["step-1"]

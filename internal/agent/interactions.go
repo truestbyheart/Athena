@@ -28,8 +28,9 @@ const (
 var interactionSeq atomic.Uint64
 
 type reorderRequest struct {
-	ProposedOrder []string `json:"proposed_order"`
-	Justification string   `json:"justification,omitempty"`
+	ProposedOrder []string                  `json:"proposed_order"`
+	Justification string                    `json:"justification,omitempty"`
+	Violations    []domain.ReorderViolation `json:"violations,omitempty"`
 }
 
 type skillSubmission struct {
@@ -56,8 +57,11 @@ func (r *Runner) DebateReorder(
 	return r.DebateReorderForLanguage(ctx, userID, "", path, proposedOrder, justification)
 }
 
-// DebateReorderForLanguage evaluates a learner's proposed learning path reorder
-// inside their persistent target-language silo.
+// DebateReorderForLanguage checks prerequisites deterministically in Go first.
+// When no prerequisites are bypassed, it approves immediately without calling agy.
+// When prerequisites are broken, it invokes the runtime mentor-debate skill only
+// to craft a grounded explanation and 5-minute compromise (enforcing Approved=false
+// and verifying the named violating step and prerequisites exist in path).
 func (r *Runner) DebateReorderForLanguage(
 	ctx context.Context,
 	userID, targetLanguage string,
@@ -65,6 +69,15 @@ func (r *Runner) DebateReorderForLanguage(
 	proposedOrder []string,
 	justification string,
 ) (domain.MentorDebateResult, bool, error) {
+	violations := path.CheckReorderPrerequisites(proposedOrder)
+	if len(violations) == 0 {
+		return domain.MentorDebateResult{
+			Approved:  true,
+			RiskLevel: "low",
+			Argument:  "All step prerequisites are satisfied in the proposed order, so this reorder is safe to execute.",
+		}, false, nil
+	}
+
 	runCtx, cancel := r.withTimeout(ctx)
 	defer cancel()
 
@@ -89,15 +102,18 @@ func (r *Runner) DebateReorderForLanguage(
 	req := reorderRequest{
 		ProposedOrder: proposedOrder,
 		Justification: strings.TrimSpace(justification),
+		Violations:    violations,
 	}
 	if err := ws.WriteInputJSON("reorder_request.json", req); err != nil {
 		return fallbackDebateReorder(path, proposedOrder, justification), true, nil
 	}
 
 	prompt := fmt.Sprintf(
-		"Use the mentor-debate and schema-self-healer skills. Read @output/%s and @input/reorder_request.json, "+
-			"evaluate whether any prerequisites are bypassed, and write raw valid JSON matching "+
-			"MentorDebateResult to output/%s.",
+		"Use the mentor-debate and schema-self-healer skills. Read @output/%s and @input/reorder_request.json. "+
+			"Deterministic prerequisite checks already found violations in @input/reorder_request.json (violations array). "+
+			"Explain why the refusal is necessary and propose a 5-minute primer compromise. "+
+			"Write raw valid JSON matching MentorDebateResult to output/%s with approved=false, "+
+			"violating_step_id set to a violating step ID from the path, and missing_prereqs listing the bypassed step IDs.",
 		ArtifactLearningPath,
 		ArtifactMentorDebate,
 	)
@@ -108,7 +124,7 @@ func (r *Runner) DebateReorderForLanguage(
 		return fallbackDebateReorder(path, proposedOrder, justification), true, nil
 	}
 
-	res, err := loadAndValidateMentorDebate(ws.OutputPath(ArtifactMentorDebate))
+	res, err := loadAndValidateMentorDebate(ws.OutputPath(ArtifactMentorDebate), path, violations, true)
 	if err != nil {
 		slog.Warn("agy_fallback_triggered", "session_id", sessionID, "op", "debate", "path_id", path.ID, "reason", err.Error())
 		return fallbackDebateReorder(path, proposedOrder, justification), true, nil
@@ -394,7 +410,7 @@ func writeJSONFile(path string, v any) error {
 	return nil
 }
 
-func loadAndValidateMentorDebate(path string) (domain.MentorDebateResult, error) {
+func loadAndValidateMentorDebate(path string, lp domain.LearningPath, violations []domain.ReorderViolation, requireRefusal bool) (domain.MentorDebateResult, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return domain.MentorDebateResult{}, fmt.Errorf("read %s: %w", ArtifactMentorDebate, err)
@@ -404,16 +420,15 @@ func loadAndValidateMentorDebate(path string) (domain.MentorDebateResult, error)
 		return domain.MentorDebateResult{}, fmt.Errorf("decode %s: %w", ArtifactMentorDebate, err)
 	}
 	res.RiskLevel = strings.ToLower(strings.TrimSpace(res.RiskLevel))
-	switch res.RiskLevel {
-	case "low", "medium", "high":
-	default:
-		return domain.MentorDebateResult{}, fmt.Errorf("invalid risk_level %q", res.RiskLevel)
-	}
+	res.ViolatingStepID = strings.TrimSpace(res.ViolatingStepID)
 	res.Argument = strings.TrimSpace(res.Argument)
-	if res.Argument == "" {
-		return domain.MentorDebateResult{}, errors.New("mentor debate argument is required")
-	}
 	res.Compromise = strings.TrimSpace(res.Compromise)
+	if requireRefusal && res.Approved {
+		return domain.MentorDebateResult{}, errors.New("mentor debate cannot approve a reorder with prerequisite violations")
+	}
+	if err := res.ValidateForViolations(lp, violations); err != nil {
+		return domain.MentorDebateResult{}, fmt.Errorf("validate %s: %w", ArtifactMentorDebate, err)
+	}
 	return res, nil
 }
 
@@ -427,91 +442,68 @@ func loadAndValidateSkillTest(path string) (domain.SkillTestResult, error) {
 		return domain.SkillTestResult{}, fmt.Errorf("decode %s: %w", ArtifactSkillTest, err)
 	}
 	res.Feedback = strings.TrimSpace(res.Feedback)
-	if res.Feedback == "" {
-		return domain.SkillTestResult{}, errors.New("skill test feedback is required")
-	}
 	res.Hint = strings.TrimSpace(res.Hint)
+	if err := res.Validate(); err != nil {
+		return domain.SkillTestResult{}, fmt.Errorf("validate %s: %w", ArtifactSkillTest, err)
+	}
 	return res, nil
 }
 
 func fallbackDebateReorder(path domain.LearningPath, proposedOrder []string, _ string) domain.MentorDebateResult {
+	violations := path.CheckReorderPrerequisites(proposedOrder)
+	if len(violations) == 0 {
+		return domain.MentorDebateResult{
+			Approved:  true,
+			RiskLevel: "low",
+			Argument:  "All step prerequisites are satisfied in the proposed order, so this reorder is safe to execute.",
+		}
+	}
+
 	stepByID := make(map[string]domain.LearningStep, len(path.Steps))
 	for _, s := range path.Steps {
 		stepByID[s.ID] = s
 	}
 
-	pos := make(map[string]int, len(proposedOrder))
-	for idx, id := range proposedOrder {
-		if _, exists := pos[id]; !exists {
-			pos[id] = idx
-		}
-	}
-
 	missingSet := make(map[string]struct{})
 	var missingPrereqs []string
-	var firstViolatingStep domain.LearningStep
-	var firstMissingPrereqID string
-	var firstMissingPrereqTitle string
-
-	for idx, stepID := range proposedOrder {
-		step, ok := stepByID[stepID]
-		if !ok {
-			continue
-		}
-		for _, prereqID := range step.Prerequisites {
-			prereqPos, inOrder := pos[prereqID]
-			prereqStep, prereqExists := stepByID[prereqID]
-
-			violated := false
-			if inOrder && prereqPos > idx {
-				violated = true
-			} else if !inOrder && (!prereqExists || prereqStep.Status != domain.StepCompleted) {
-				violated = true
-			}
-
-			if violated {
-				if _, seen := missingSet[prereqID]; !seen {
-					missingSet[prereqID] = struct{}{}
-					missingPrereqs = append(missingPrereqs, prereqID)
-				}
-				if firstMissingPrereqID == "" {
-					firstViolatingStep = step
-					firstMissingPrereqID = prereqID
-					if prereqExists && strings.TrimSpace(prereqStep.Title) != "" {
-						firstMissingPrereqTitle = prereqStep.Title
-					} else {
-						firstMissingPrereqTitle = prereqID
-					}
-				}
+	for _, v := range violations {
+		for _, pid := range v.MissingPrereqs {
+			if _, seen := missingSet[pid]; !seen {
+				missingSet[pid] = struct{}{}
+				missingPrereqs = append(missingPrereqs, pid)
 			}
 		}
 	}
 
-	if len(missingPrereqs) > 0 {
-		return domain.MentorDebateResult{
-			Approved:       false,
-			RiskLevel:      "high",
-			MissingPrereqs: missingPrereqs,
-			Argument: fmt.Sprintf(
-				"Reordering %q ahead of prerequisite %q (%s) bypasses foundational mechanics it depends on, "+
-					"which typically causes avoidable runtime or mental-model failures mid-sprint.",
-				firstViolatingStep.Title,
-				firstMissingPrereqTitle,
-				strings.Join(missingPrereqs, ", "),
-			),
-			Compromise: fmt.Sprintf(
-				"Run a 5-minute primer on %q (%s) to lock in its core mental model before jumping into %q.",
-				firstMissingPrereqTitle,
-				firstMissingPrereqID,
-				firstViolatingStep.Title,
-			),
-		}
+	first := violations[0]
+	firstMissingPrereqID := first.MissingPrereqs[0]
+	firstMissingPrereqTitle := firstMissingPrereqID
+	if prereqStep, ok := stepByID[firstMissingPrereqID]; ok && strings.TrimSpace(prereqStep.Title) != "" {
+		firstMissingPrereqTitle = prereqStep.Title
+	}
+	firstTitle := first.StepTitle
+	if strings.TrimSpace(firstTitle) == "" {
+		firstTitle = first.StepID
 	}
 
 	return domain.MentorDebateResult{
-		Approved:  true,
-		RiskLevel: "low",
-		Argument:  "All step prerequisites are satisfied in the proposed order, so this reorder is safe to execute.",
+		Approved:        false,
+		RiskLevel:       "high",
+		ViolatingStepID: first.StepID,
+		MissingPrereqs:  missingPrereqs,
+		Argument: fmt.Sprintf(
+			"Reordering %q ahead of prerequisite %q (%s) bypasses foundational mechanics it depends on, "+
+				"which typically causes avoidable runtime or mental-model failures mid-sprint.",
+			firstTitle,
+			firstMissingPrereqTitle,
+			strings.Join(missingPrereqs, ", "),
+		),
+		Compromise: fmt.Sprintf(
+			"Run a 5-minute primer on %q (%s) to lock in its core mental model before jumping into %q.",
+			firstMissingPrereqTitle,
+			firstMissingPrereqID,
+			firstTitle,
+		),
 	}
 }
 

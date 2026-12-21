@@ -421,3 +421,29 @@ func TestRecoverStaleGeneratingExams(t *testing.T) {
 		t.Fatalf("expected status error after recovery, got %q", got.Status)
 	}
 }
+
+func TestReorderStepsRejectsMovingCompletedStep(t *testing.T) {
+	ctx := context.Background()
+	r := openTestRepo(t)
+
+	if err := r.SaveProfile(ctx, sampleProfile("p-lock")); err != nil {
+		t.Fatalf("SaveProfile: %v", err)
+	}
+	lp := samplePath("path-lock", "p-lock")
+	if err := r.SavePath(ctx, lp); err != nil {
+		t.Fatalf("SavePath: %v", err)
+	}
+	if err := r.UpdateStepStatus(ctx, "path-lock", "step-1", domain.StepCompleted); err != nil {
+		t.Fatalf("UpdateStepStatus step-1: %v", err)
+	}
+
+	// Moving completed step-1 out of index 0 must fail atomically with ErrCompletedStepLocked.
+	if err := r.ReorderSteps(ctx, "path-lock", []string{"step-2", "step-1", "step-3"}); !errors.Is(err, repo.ErrCompletedStepLocked) {
+		t.Fatalf("expected ErrCompletedStepLocked when moving completed step-1, got %v", err)
+	}
+
+	// Reordering only pending steps after completed step-1 must succeed.
+	if err := r.ReorderSteps(ctx, "path-lock", []string{"step-1", "step-3", "step-2"}); err != nil {
+		t.Fatalf("expected valid reorder of pending tail steps to succeed, got %v", err)
+	}
+}

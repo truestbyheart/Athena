@@ -15,6 +15,10 @@ import (
 // ErrNotFound is returned when a requested record does not exist.
 var ErrNotFound = errors.New("record not found")
 
+// ErrCompletedStepLocked is returned when a reorder attempts to move or displace
+// a step that has already been completed.
+var ErrCompletedStepLocked = errors.New("completed chapters are locked in sequential order and cannot be reordered")
+
 // Repo persists Athena domain entities in SQLite.
 type Repo struct {
 	db *sql.DB
@@ -676,26 +680,70 @@ func (r *Repo) ReorderSteps(ctx context.Context, pathID string, orderedStepIDs [
 	}
 	defer rollbackTx(tx, &retErr)
 
-	existing, err := loadStepIDSet(ctx, tx, pathID)
-	if err != nil {
-		return fmt.Errorf("load step ids for path %s: %w", pathID, err)
+	type stepRow struct {
+		id     string
+		status domain.StepStatus
 	}
-	if len(existing) == 0 {
+	rows, err := tx.QueryContext(
+		ctx,
+		`SELECT id, status FROM learning_steps WHERE path_id = ? ORDER BY step_order ASC, id ASC;`,
+		pathID,
+	)
+	if err != nil {
+		return fmt.Errorf("load step rows for path %s: %w", pathID, err)
+	}
+	var currentOrder []stepRow
+	byID := make(map[string]stepRow)
+	allCompleted := true
+	for rows.Next() {
+		var id, status string
+		if err := rows.Scan(&id, &status); err != nil {
+			_ = rows.Close()
+			return fmt.Errorf("scan step row for path %s: %w", pathID, err)
+		}
+		sr := stepRow{id: id, status: domain.StepStatus(status)}
+		if sr.status != domain.StepCompleted {
+			allCompleted = false
+		}
+		currentOrder = append(currentOrder, sr)
+		byID[id] = sr
+	}
+	if err := rows.Close(); err != nil {
+		return fmt.Errorf("close step rows for path %s: %w", pathID, err)
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("iterate step rows for path %s: %w", pathID, err)
+	}
+
+	if len(currentOrder) == 0 {
 		return fmt.Errorf("reorder steps for path %s: %w", pathID, ErrNotFound)
 	}
-	if len(orderedStepIDs) != len(existing) {
-		return fmt.Errorf("reorder steps for path %s: expected %d step ids, got %d", pathID, len(existing), len(orderedStepIDs))
+	if len(orderedStepIDs) != len(currentOrder) {
+		return fmt.Errorf("reorder steps for path %s: expected %d step ids, got %d", pathID, len(currentOrder), len(orderedStepIDs))
+	}
+	if allCompleted {
+		return fmt.Errorf("reorder steps for path %s: %w", pathID, ErrCompletedStepLocked)
 	}
 
 	seen := make(map[string]struct{}, len(orderedStepIDs))
+	seenIncomplete := false
 	for i, stepID := range orderedStepIDs {
-		if _, ok := existing[stepID]; !ok {
+		sr, ok := byID[stepID]
+		if !ok {
 			return fmt.Errorf("reorder steps for path %s: unknown step id %q", pathID, stepID)
 		}
 		if _, dup := seen[stepID]; dup {
 			return fmt.Errorf("reorder steps for path %s: duplicate step id %q", pathID, stepID)
 		}
 		seen[stepID] = struct{}{}
+
+		if sr.status == domain.StepCompleted {
+			if seenIncomplete || currentOrder[i].id != stepID {
+				return fmt.Errorf("reorder steps for path %s: %w", pathID, ErrCompletedStepLocked)
+			}
+		} else {
+			seenIncomplete = true
+		}
 
 		if _, err := tx.ExecContext(
 			ctx,
@@ -1099,31 +1147,6 @@ func scanStep(s rowScanner) (domain.LearningStep, error) {
 		}
 	}
 	return step, nil
-}
-
-func loadStepIDSet(ctx context.Context, q queryExecer, pathID string) (ids map[string]struct{}, retErr error) {
-	rows, err := q.QueryContext(ctx, `SELECT id FROM learning_steps WHERE path_id = ?;`, pathID)
-	if err != nil {
-		return nil, fmt.Errorf("query step ids: %w", err)
-	}
-	defer func() {
-		if closeErr := rows.Close(); closeErr != nil && retErr == nil {
-			retErr = fmt.Errorf("close step id rows: %w", closeErr)
-		}
-	}()
-
-	ids = make(map[string]struct{})
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("scan step id: %w", err)
-		}
-		ids[id] = struct{}{}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate step ids: %w", err)
-	}
-	return ids, nil
 }
 
 func rollbackTx(tx *sql.Tx, retErr *error) {

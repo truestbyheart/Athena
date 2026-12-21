@@ -557,13 +557,165 @@ type FrictionLog struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+// ReorderViolation identifies a step whose prerequisite is bypassed in a proposed order.
+type ReorderViolation struct {
+	StepID         string   `json:"step_id"`
+	StepTitle      string   `json:"step_title,omitempty"`
+	MissingPrereqs []string `json:"missing_prereqs"`
+}
+
+// CheckReorderPrerequisites deterministically checks whether proposedOrder
+// violates any step prerequisite in lp (either a prerequisite scheduled later
+// in proposedOrder or an uncompleted prerequisite omitted from proposedOrder).
+func (lp LearningPath) CheckReorderPrerequisites(proposedOrder []string) []ReorderViolation {
+	stepByID := make(map[string]LearningStep, len(lp.Steps))
+	for _, s := range lp.Steps {
+		stepByID[s.ID] = s
+	}
+
+	pos := make(map[string]int, len(proposedOrder))
+	for idx, id := range proposedOrder {
+		if _, exists := pos[id]; !exists {
+			pos[id] = idx
+		}
+	}
+
+	var violations []ReorderViolation
+	for idx, stepID := range proposedOrder {
+		step, ok := stepByID[stepID]
+		if !ok || step.Status == StepCompleted {
+			continue
+		}
+		var missing []string
+		seen := make(map[string]struct{})
+		for _, prereqID := range step.Prerequisites {
+			prereqID = strings.TrimSpace(prereqID)
+			if prereqID == "" {
+				continue
+			}
+			prereqPos, inOrder := pos[prereqID]
+			prereqStep, prereqExists := stepByID[prereqID]
+			if prereqExists && prereqStep.Status == StepCompleted {
+				continue
+			}
+
+			violated := false
+			if inOrder && prereqPos > idx {
+				violated = true
+			} else if !inOrder {
+				violated = true
+			}
+			if violated {
+				if _, dup := seen[prereqID]; !dup {
+					seen[prereqID] = struct{}{}
+					missing = append(missing, prereqID)
+				}
+			}
+		}
+		if len(missing) > 0 {
+			violations = append(violations, ReorderViolation{
+				StepID:         step.ID,
+				StepTitle:      step.Title,
+				MissingPrereqs: missing,
+			})
+		}
+	}
+	return violations
+}
+
 // MentorDebateResult represents Athena's response when a learner proposes reordering steps.
 type MentorDebateResult struct {
-	Approved       bool     `json:"approved"`
-	RiskLevel      string   `json:"risk_level"` // low | medium | high
-	Argument       string   `json:"argument"`
-	Compromise     string   `json:"compromise,omitempty"`
-	MissingPrereqs []string `json:"missing_prereqs,omitempty"`
+	Approved        bool     `json:"approved"`
+	RiskLevel       string   `json:"risk_level"` // low | medium | high
+	ViolatingStepID string   `json:"violating_step_id,omitempty"`
+	Argument        string   `json:"argument"`
+	Compromise      string   `json:"compromise,omitempty"`
+	MissingPrereqs  []string `json:"missing_prereqs,omitempty"`
+}
+
+// ValidateForPath checks that MentorDebateResult has valid fields and that any
+// named violating step or missing prerequisites match real steps in lp.
+func (m MentorDebateResult) ValidateForPath(lp LearningPath) error {
+	risk := strings.ToLower(strings.TrimSpace(m.RiskLevel))
+	switch risk {
+	case "low", "medium", "high":
+	default:
+		return fmt.Errorf("invalid risk_level %q", m.RiskLevel)
+	}
+	if strings.TrimSpace(m.Argument) == "" {
+		return errors.New("mentor debate argument is required")
+	}
+
+	stepIDs := make(map[string]struct{}, len(lp.Steps))
+	for _, s := range lp.Steps {
+		stepIDs[s.ID] = struct{}{}
+	}
+
+	violating := strings.TrimSpace(m.ViolatingStepID)
+	if m.Approved {
+		if violating != "" || len(m.MissingPrereqs) > 0 {
+			return errors.New("approved mentor debate must not list violating_step_id or missing_prereqs")
+		}
+		return nil
+	}
+
+	if violating == "" {
+		return errors.New("violating_step_id is required when reorder is refused")
+	}
+	if _, ok := stepIDs[violating]; !ok {
+		return fmt.Errorf("violating_step_id %q does not match any step in the learning path", violating)
+	}
+	if len(m.MissingPrereqs) == 0 {
+		return errors.New("missing_prereqs is required when reorder is refused")
+	}
+	for _, prereqID := range m.MissingPrereqs {
+		pid := strings.TrimSpace(prereqID)
+		if pid == "" {
+			return errors.New("missing_prereqs contains an empty step id")
+		}
+		if _, ok := stepIDs[pid]; !ok {
+			return fmt.Errorf("missing_prereqs entry %q does not match any step in the learning path", pid)
+		}
+	}
+	if strings.TrimSpace(m.Compromise) == "" {
+		return errors.New("compromise is required when reorder is refused")
+	}
+	return nil
+}
+
+// ValidateForViolations extends ValidateForPath by ensuring a refusal cites
+// an actual violating step and actual missing prerequisite(s) from violations.
+func (m MentorDebateResult) ValidateForViolations(lp LearningPath, violations []ReorderViolation) error {
+	if err := m.ValidateForPath(lp); err != nil {
+		return err
+	}
+	if len(violations) == 0 || m.Approved {
+		return nil
+	}
+	validSteps := make(map[string]map[string]struct{}, len(violations))
+	for _, v := range violations {
+		mp := make(map[string]struct{}, len(v.MissingPrereqs))
+		for _, pid := range v.MissingPrereqs {
+			mp[pid] = struct{}{}
+		}
+		validSteps[v.StepID] = mp
+	}
+	violating := strings.TrimSpace(m.ViolatingStepID)
+	expectedPrereqs, ok := validSteps[violating]
+	if !ok {
+		return fmt.Errorf("violating_step_id %q is not among the actual prerequisite violations", violating)
+	}
+	matchedAny := false
+	for _, pid := range m.MissingPrereqs {
+		if _, match := expectedPrereqs[strings.TrimSpace(pid)]; match {
+			matchedAny = true
+			break
+		}
+	}
+	if !matchedAny {
+		return fmt.Errorf("missing_prereqs %v does not match actual broken prerequisites for %q", m.MissingPrereqs, violating)
+	}
+	return nil
 }
 
 // SkillTestResult represents grading output for a kata or 2-sentence Feynman check.
@@ -571,6 +723,28 @@ type SkillTestResult struct {
 	Passed   bool   `json:"passed"`
 	Feedback string `json:"feedback"`
 	Hint     string `json:"hint,omitempty"`
+}
+
+// Validate checks that SkillTestResult contains substantive feedback and, when
+// failed, a distinct non-empty hint.
+func (s SkillTestResult) Validate() error {
+	fb := strings.TrimSpace(s.Feedback)
+	if fb == "" {
+		return errors.New("skill test feedback is required")
+	}
+	if len(fb) < 10 {
+		return fmt.Errorf("skill test feedback is too brief (%d chars, minimum 10)", len(fb))
+	}
+	if !s.Passed {
+		hint := strings.TrimSpace(s.Hint)
+		if hint == "" {
+			return errors.New("skill test hint is required when passed is false")
+		}
+		if strings.EqualFold(hint, fb) {
+			return errors.New("skill test hint must be distinct from feedback")
+		}
+	}
+	return nil
 }
 
 // AgentEventType categorizes SSE events broadcast from the agent runtime.

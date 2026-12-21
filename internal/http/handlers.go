@@ -656,22 +656,24 @@ func (s *Server) handleReorderSteps(w stdhttp.ResponseWriter, r *stdhttp.Request
 	force := strings.EqualFold(forceRaw, "true") || forceRaw == "1"
 
 	if !force {
-		if !s.requireAgyLogin(w, r) {
-			return
-		}
-		justification := strings.TrimSpace(r.FormValue("justification"))
-		var profile domain.SkillProfile
-		if p, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
-			profile = p
-		}
-		siloUser := s.resolveSiloOwner(r, profile, lp.ProfileID)
-		result, _, err := s.runner.DebateReorderForLanguage(r.Context(), siloUser, profile.TargetLanguage, lp, proposedOrder, justification)
-		if err != nil {
-			slog.Error("debate reorder failed", "path_id", pathID, "err", err)
-			stdhttp.Error(w, "failed to evaluate reorder", stdhttp.StatusInternalServerError)
-			return
-		}
-		if !result.Approved {
+		if violations := lp.CheckReorderPrerequisites(proposedOrder); len(violations) > 0 {
+			if !s.requireAgyLogin(w, r) {
+				return
+			}
+			justification := strings.TrimSpace(r.FormValue("justification"))
+			var profile domain.SkillProfile
+			if p, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
+				profile = p
+			}
+			siloUser := s.resolveSiloOwner(r, profile, lp.ProfileID)
+			result, _, err := s.runner.DebateReorderForLanguage(r.Context(), siloUser, profile.TargetLanguage, lp, proposedOrder, justification)
+			if err != nil {
+				slog.Error("debate reorder failed", "path_id", pathID, "err", err)
+				stdhttp.Error(w, "failed to evaluate reorder", stdhttp.StatusInternalServerError)
+				return
+			}
+			// Code already determined prerequisites break; never apply without force=true.
+			result.Approved = false
 			renderComponent(r.Context(), w, stdhttp.StatusOK, ui.MentorDebateDrawer(pathID, proposedOrderCSV, result))
 			return
 		}
@@ -680,6 +682,10 @@ func (s *Server) handleReorderSteps(w stdhttp.ResponseWriter, r *stdhttp.Request
 	if err := s.repo.ReorderSteps(r.Context(), pathID, proposedOrder); err != nil {
 		if errors.Is(err, repo.ErrNotFound) {
 			stdhttp.Error(w, "learning path not found", stdhttp.StatusNotFound)
+			return
+		}
+		if errors.Is(err, repo.ErrCompletedStepLocked) {
+			stdhttp.Error(w, "completed chapters are locked in sequential order and cannot be reordered", stdhttp.StatusForbidden)
 			return
 		}
 		slog.Error("reorder steps", "path_id", pathID, "err", err)
