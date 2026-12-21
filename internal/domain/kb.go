@@ -19,13 +19,13 @@ const (
 
 const (
 	// DefaultKBSearchLimit is used when KBSearchQuery.Limit is <= 0.
-	DefaultKBSearchLimit = 8
+	DefaultKBSearchLimit = 4
 	// MaxKBSearchLimit caps a single KB search query.
 	MaxKBSearchLimit = 25
 	// MaxKBSearchConcepts caps the number of concept filters in a KB search query.
 	MaxKBSearchConcepts = 25
 	// DefaultKBContextMaxBytes bounds staged @input/kb_context.md size.
-	DefaultKBContextMaxBytes = 12 * 1024
+	DefaultKBContextMaxBytes = 5 * 1024
 )
 
 // NormalizeLanguage canonicalizes language names into lowercase slugs.

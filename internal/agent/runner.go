@@ -34,23 +34,34 @@ type KBSearcher interface {
 // same conversation_id when available), and falls back deterministically on any
 // failure or timeout.
 type Runner struct {
-	WorkspaceRoot    string
-	RuntimeSkillsDir string
-	AgyBin           string
-	Model            string
-	Effort           string
-	Mode             string
-	Timeout          time.Duration
-	Broker           *Broker
-	KB               KBSearcher
-	Silo             SiloStore
-	RotationTurns    int
-	KeepWorkspace    bool
-	DisableFallback  bool
-	OnAuthFailure    func(reason string)
+	WorkspaceRoot       string
+	RuntimeSkillsDir    string
+	AgyBin              string
+	Model               string
+	FastModel           string
+	Effort              string
+	Mode                string
+	Timeout             time.Duration
+	Broker              *Broker
+	KB                  KBSearcher
+	Silo                SiloStore
+	RotationTurns       int
+	KeepWorkspace       bool
+	DisableFallback     bool
+	DeterministicMentor bool
+	OnAuthFailure       func(reason string)
 
 	cfgMu     sync.RWMutex
 	siloLocks sync.Map
+}
+
+func (r *Runner) fastModel() string {
+	r.cfgMu.RLock()
+	defer r.cfgMu.RUnlock()
+	if fm := strings.TrimSpace(r.FastModel); fm != "" {
+		return fm
+	}
+	return strings.TrimSpace(r.Model)
 }
 
 // GetRuntimeSettings returns the active (model, effort, mode) tuple safely.
@@ -349,12 +360,19 @@ func (r *Runner) fallback(
 }
 
 func (r *Runner) buildAgyArgs(ws *Workspace, prompt, conversationID string, streamJSON bool) []string {
+	return r.buildAgyArgsWithModel(ws, prompt, conversationID, "", streamJSON)
+}
+
+func (r *Runner) buildAgyArgsWithModel(ws *Workspace, prompt, conversationID, modelOverride string, streamJSON bool) []string {
 	args := []string{"-p", prompt}
 	if streamJSON {
 		args = append(args, "--output-format", "stream-json")
 	}
 	args = append(args, "--sandbox")
 	model, effort, mode := r.GetRuntimeSettings()
+	if m := strings.TrimSpace(modelOverride); m != "" {
+		model = m
+	}
 	args = append(args, "--mode", mode)
 	if ws != nil && strings.TrimSpace(ws.SettingsPath) != "" {
 		args = append(args, "--settings", ws.SettingsPath)
@@ -372,14 +390,21 @@ func (r *Runner) buildAgyArgs(ws *Workspace, prompt, conversationID string, stre
 }
 
 func (r *Runner) execAgy(ctx context.Context, ws *Workspace, jobID, prompt, conversationID string) (string, error) {
+	return r.execAgyWithModel(ctx, ws, jobID, prompt, conversationID, "")
+}
+
+func (r *Runner) execAgyWithModel(ctx context.Context, ws *Workspace, jobID, prompt, conversationID, modelOverride string) (string, error) {
 	start := time.Now()
-	args := r.buildAgyArgs(ws, prompt, conversationID, true)
+	args := r.buildAgyArgsWithModel(ws, prompt, conversationID, modelOverride, true)
 	cmd := exec.CommandContext(ctx, r.AgyBin, args...)
 	cmd.Env = scrubbedAgyEnv()
 	if ws != nil {
 		cmd.Dir = ws.Dir
 	}
 	model, effort, mode := r.GetRuntimeSettings()
+	if m := strings.TrimSpace(modelOverride); m != "" {
+		model = m
+	}
 	slog.Info("agy_exec_start",
 		"job_id", jobID,
 		"bin", r.AgyBin,
@@ -415,21 +440,24 @@ func (r *Runner) execAgy(ctx context.Context, ws *Workspace, jobID, prompt, conv
 	}
 
 	var (
-		convMu   sync.Mutex
-		captured string
+		convMu      sync.Mutex
+		captured    string
+		totalTokens int
 	)
-	recordConv := func(id string) {
-		if strings.TrimSpace(id) == "" {
-			return
-		}
+	recordMeta := func(id string, tokens int) {
 		convMu.Lock()
-		captured = strings.TrimSpace(id)
+		if strings.TrimSpace(id) != "" {
+			captured = strings.TrimSpace(id)
+		}
+		if tokens > 0 {
+			totalTokens = tokens
+		}
 		convMu.Unlock()
 	}
 
 	var wg sync.WaitGroup
 	wg.Add(2)
-	go r.streamLines(&wg, stdout, jobID, true, recordConv)
+	go r.streamLines(&wg, stdout, jobID, true, recordMeta)
 	go r.streamLines(&wg, stderr, jobID, false, nil)
 
 	wg.Wait()
@@ -438,7 +466,9 @@ func (r *Runner) execAgy(ctx context.Context, ws *Workspace, jobID, prompt, conv
 		if ctx.Err() != nil {
 			slog.Warn("agy_exec_timeout_or_canceled",
 				"job_id", jobID,
+				"model", model,
 				"conversation_id", captured,
+				"total_tokens", totalTokens,
 				"duration_ms", durMs,
 				"err", ctx.Err(),
 			)
@@ -446,7 +476,9 @@ func (r *Runner) execAgy(ctx context.Context, ws *Workspace, jobID, prompt, conv
 		}
 		slog.Warn("agy_exec_failed",
 			"job_id", jobID,
+			"model", model,
 			"conversation_id", captured,
+			"total_tokens", totalTokens,
 			"duration_ms", durMs,
 			"err", err,
 		)
@@ -454,7 +486,9 @@ func (r *Runner) execAgy(ctx context.Context, ws *Workspace, jobID, prompt, conv
 	}
 	slog.Info("agy_exec_done",
 		"job_id", jobID,
+		"model", model,
 		"conversation_id", captured,
+		"total_tokens", totalTokens,
 		"duration_ms", time.Since(start).Milliseconds(),
 	)
 	return captured, nil
@@ -490,56 +524,61 @@ type agyStreamEnvelope struct {
 // a concise human-readable thought line and returns any observed conversation_id.
 // Non-JSON lines (e.g. stderr or simple mock scripts) pass through unchanged.
 func formatStreamLine(line string) (display string, conversationID string) {
+	display, conversationID, _ = parseStreamLine(line)
+	return display, conversationID
+}
+
+func parseStreamLine(line string) (display string, conversationID string, totalTokens int) {
 	if !strings.HasPrefix(line, "{") {
-		return line, ""
+		return line, "", 0
 	}
 	var env agyStreamEnvelope
 	if err := json.Unmarshal([]byte(line), &env); err != nil || env.Event == "" {
-		return line, ""
+		return line, "", 0
 	}
 
 	conversationID = env.ConversationID
 	switch env.Event {
 	case "init":
 		if env.Init != nil {
-			return fmt.Sprintf("[init] agy agent ready (mode=%s, tools=%d)", env.Init.PermissionMode, len(env.Init.Tools)), conversationID
+			return fmt.Sprintf("[init] agy agent ready (mode=%s, tools=%d)", env.Init.PermissionMode, len(env.Init.Tools)), conversationID, 0
 		}
-		return "[init] agy agent ready", conversationID
+		return "[init] agy agent ready", conversationID, 0
 	case "step_update":
 		if env.StepUpdate == nil {
-			return "", conversationID
+			return "", conversationID, 0
 		}
 		if env.StepUpdate.ConversationID != "" {
 			conversationID = env.StepUpdate.ConversationID
 		}
 		if env.StepUpdate.StepType == "tool" && env.StepUpdate.ToolName != "" {
-			return fmt.Sprintf("[tool] %s (%s)", env.StepUpdate.ToolName, env.StepUpdate.State), conversationID
+			return fmt.Sprintf("[tool] %s (%s)", env.StepUpdate.ToolName, env.StepUpdate.State), conversationID, 0
 		}
 		if delta := strings.TrimSpace(env.StepUpdate.TextDelta); delta != "" {
-			return delta, conversationID
+			return delta, conversationID, 0
 		}
-		return "", conversationID
+		return "", conversationID, 0
 	case "result":
 		if env.Result == nil {
-			return "", conversationID
+			return "", conversationID, 0
 		}
 		if env.Result.ConversationID != "" {
 			conversationID = env.Result.ConversationID
 		}
 		if env.Result.Error != "" {
-			return fmt.Sprintf("[result] %s: %s", env.Result.Status, env.Result.Error), conversationID
+			return fmt.Sprintf("[result] %s: %s", env.Result.Status, env.Result.Error), conversationID, 0
 		}
 		tokens := 0
 		if env.Result.Usage != nil {
 			tokens = env.Result.Usage.TotalTokens
 		}
-		return fmt.Sprintf("[result] %s (%.1fs, %d tokens)", env.Result.Status, env.Result.DurationSeconds, tokens), conversationID
+		return fmt.Sprintf("[result] %s (%.1fs, %d tokens)", env.Result.Status, env.Result.DurationSeconds, tokens), conversationID, tokens
 	default:
-		return "", conversationID
+		return "", conversationID, 0
 	}
 }
 
-func (r *Runner) streamLines(wg *sync.WaitGroup, rc io.Reader, jobID string, parseJSON bool, onConv func(string)) {
+func (r *Runner) streamLines(wg *sync.WaitGroup, rc io.Reader, jobID string, parseJSON bool, onMeta func(string, int)) {
 	defer wg.Done()
 	scanner := bufio.NewScanner(rc)
 	scanner.Buffer(make([]byte, 0, 64*1024), scannerMaxBytes)
@@ -551,9 +590,10 @@ func (r *Runner) streamLines(wg *sync.WaitGroup, rc io.Reader, jobID string, par
 		display := line
 		if parseJSON {
 			var convID string
-			display, convID = formatStreamLine(line)
-			if convID != "" && onConv != nil {
-				onConv(convID)
+			var tokens int
+			display, convID, tokens = parseStreamLine(line)
+			if onMeta != nil && (convID != "" || tokens > 0) {
+				onMeta(convID, tokens)
 			}
 			if display == "" {
 				continue
@@ -620,6 +660,10 @@ func scrubbedAgyEnv() []string {
 }
 
 func (r *Runner) stageKBContext(ctx context.Context, ws *Workspace, q domain.KBSearchQuery) ([]domain.KBChunk, bool) {
+	return r.stageKBContextWithMaxBytes(ctx, ws, q, domain.DefaultKBContextMaxBytes)
+}
+
+func (r *Runner) stageKBContextWithMaxBytes(ctx context.Context, ws *Workspace, q domain.KBSearchQuery, maxBytes int) ([]domain.KBChunk, bool) {
 	if r == nil || r.KB == nil || ws == nil {
 		return nil, false
 	}
@@ -639,7 +683,7 @@ func (r *Runner) stageKBContext(ctx context.Context, ws *Workspace, q domain.KBS
 	for _, res := range results {
 		chunks = append(chunks, res.Chunk)
 	}
-	md := domain.FormatKBContextMarkdown(chunks, domain.DefaultKBContextMaxBytes)
+	md := domain.FormatKBContextMarkdown(chunks, maxBytes)
 	if strings.TrimSpace(md) == "" {
 		return nil, false
 	}
@@ -666,7 +710,7 @@ func buildGeneratePrompt(profile domain.SkillProfile, hasExamResult, hasKB, hasS
 	}
 	siloClause := ""
 	if hasSilo {
-		siloClause = " Also read @input/silo_context.md and @reports/progress_report.json to respect accumulated mastery ratings and avoid re-teaching mastered concepts."
+		siloClause = " Also read @input/silo_context.md to respect accumulated mastery ratings and avoid re-teaching mastered concepts."
 	}
 	return fmt.Sprintf(
 		"Use the gap-analyzer, path-builder, anti-fluff-curator, and schema-self-healer skills. "+

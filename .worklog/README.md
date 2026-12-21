@@ -189,3 +189,7 @@ The first command should list the commits for that decision. The second should s
 ### D21. Reviewer hardening: 2m default timeout, graph-grounded gaps, code-first reorder, strict output checks & real-goal eval
 - **When:** post-review | **Area:** config / domain / agent / repo / UI / eval | **Commits:** tagged `Decision: D21`
 - **Choice & Why:** Shipped `AGY_TIMEOUT=120s` default (`0` opt-in), `SkillGraph` parent-first topological fallback + alias matching + gap membership validation, code-first reorder prerequisite checks + atomic SQLite completed-step lock, strict `MentorDebateResult`/`SkillTestResult` checks, dashboard days-remaining pace, and containerized 8-goal `cmd/eval` harness.
+
+### D22. Gemini cost cut: fast-model tier, stateless turns, fewer calls & compact inputs
+- **When:** post-review | **Area:** agent runtime / config / cost | **Commits:** tagged `Decision: D22`
+- **Choice & Why:** `AGY_FAST_MODEL` for interactive calls, stateless turns + rotation at 4, Go-graded MCQ-only exams, batched chapter coding, cached friction hints, compact JSON, tighter KB/silo caps, and `total_tokens` logging; trades a little context for far fewer billed tokens.

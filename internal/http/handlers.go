@@ -851,18 +851,33 @@ func (s *Server) handleLogFriction(w stdhttp.ResponseWriter, r *stdhttp.Request)
 		return
 	}
 
-	targetLang := ""
-	var profile domain.SkillProfile
-	if p, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
-		profile = p
-		targetLang = p.TargetLanguage
+	// Reuse an already-generated hint for the exact same (step_id, blocker)
+	// without spending another Gemini call.
+	var hint string
+	if existingLogs, listErr := s.repo.ListFrictionLogs(r.Context(), pathID); listErr == nil {
+		for _, prev := range existingLogs {
+			if prev.StepID == stepID && strings.EqualFold(strings.TrimSpace(prev.Blocker), blocker) && strings.TrimSpace(prev.Hint) != "" {
+				hint = prev.Hint
+				slog.Info("friction_hint_cache_hit", "path_id", pathID, "step_id", stepID)
+				break
+			}
+		}
 	}
-	siloUser := s.resolveSiloOwner(r, profile, lp.ProfileID)
-	hint, _, err := s.runner.UnblockFrictionForLanguage(r.Context(), siloUser, targetLang, step, blocker)
-	if err != nil {
-		slog.Error("unblock friction failed", "path_id", pathID, "step_id", stepID, "err", err)
-		stdhttp.Error(w, "failed to generate unblock hint", stdhttp.StatusInternalServerError)
-		return
+	if hint == "" {
+		targetLang := ""
+		var profile domain.SkillProfile
+		if p, pErr := s.repo.GetProfile(r.Context(), lp.ProfileID); pErr == nil {
+			profile = p
+			targetLang = p.TargetLanguage
+		}
+		siloUser := s.resolveSiloOwner(r, profile, lp.ProfileID)
+		var err error
+		hint, _, err = s.runner.UnblockFrictionForLanguage(r.Context(), siloUser, targetLang, step, blocker)
+		if err != nil {
+			slog.Error("unblock friction failed", "path_id", pathID, "step_id", stepID, "err", err)
+			stdhttp.Error(w, "failed to generate unblock hint", stdhttp.StatusInternalServerError)
+			return
+		}
 	}
 
 	entry := domain.FrictionLog{

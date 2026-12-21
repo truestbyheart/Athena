@@ -156,7 +156,7 @@ func (w *Workspace) WriteInputJSON(relPath string, v any) error {
 		return fmt.Errorf("create input parent dir for %q: %w", relPath, err)
 	}
 
-	data, err := json.MarshalIndent(v, "", "  ")
+	data, err := json.Marshal(v)
 	if err != nil {
 		return fmt.Errorf("marshal input JSON %q: %w", relPath, err)
 	}
@@ -396,7 +396,7 @@ func writeJSONToDir(dir, filename string, v any) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("create dir %q: %w", dir, err)
 	}
-	data, err := json.MarshalIndent(v, "", "  ")
+	data, err := json.Marshal(v)
 	if err != nil {
 		return fmt.Errorf("marshal JSON %q: %w", filename, err)
 	}

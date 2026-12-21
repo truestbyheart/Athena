@@ -37,6 +37,7 @@ type turnConfig struct {
 	Operation      string
 	MemoryQuery    string
 	ExpectedFiles  []string
+	Stateless      bool
 }
 
 type turnSession struct {
@@ -48,6 +49,7 @@ type turnSession struct {
 	track          domain.LanguageTrack
 	resumeConvID   string
 	rotated        bool
+	stateless      bool
 	hasSiloContext bool
 	unlock         func()
 	cleanup        bool
@@ -124,6 +126,7 @@ func (r *Runner) openTurn(ctx context.Context, cfg turnConfig) (*turnSession, er
 		langSlug:  langSlug,
 		jobID:     cfg.JobID,
 		operation: cfg.Operation,
+		stateless: cfg.Stateless,
 		track: domain.LanguageTrack{
 			UserID:         userID,
 			TargetLanguage: langSlug,
@@ -148,7 +151,7 @@ func (r *Runner) openTurn(ctx context.Context, cfg turnConfig) (*turnSession, er
 		if existing, getErr := r.Silo.GetLanguageTrack(ctx, userID, langSlug); getErr == nil {
 			sess.track = existing
 			sess.track.WorkspaceDir = ws.Dir
-			if existing.ConversationID != "" {
+			if !cfg.Stateless && existing.ConversationID != "" {
 				if existing.TurnCount >= r.rotationLimit() {
 					sess.rotated = true
 					sess.resumeConvID = ""
@@ -184,7 +187,12 @@ func (r *Runner) openTurn(ctx context.Context, cfg turnConfig) (*turnSession, er
 // If resuming a prior conversation fails (e.g. expired/missing agy conversation),
 // it automatically retries once with a fresh conversation seeded by silo_context.md.
 func (r *Runner) execInSilo(ctx context.Context, sess *turnSession, prompt string) (string, error) {
-	convID, err := r.execAgy(ctx, sess.ws, sess.jobID, prompt, sess.resumeConvID)
+	return r.execInSiloWithModel(ctx, sess, prompt, "")
+}
+
+// execInSiloWithModel runs agy inside sess.ws using modelOverride when non-empty.
+func (r *Runner) execInSiloWithModel(ctx context.Context, sess *turnSession, prompt, modelOverride string) (string, error) {
+	convID, err := r.execAgyWithModel(ctx, sess.ws, sess.jobID, prompt, sess.resumeConvID, modelOverride)
 	if err != nil && sess.resumeConvID != "" && ctx.Err() == nil {
 		slog.Warn("agy_silo_resume_failed_retrying_fresh",
 			"job_id", sess.jobID,
@@ -195,7 +203,7 @@ func (r *Runner) execInSilo(ctx context.Context, sess *turnSession, prompt strin
 		)
 		sess.resumeConvID = ""
 		sess.rotated = true
-		convID, err = r.execAgy(ctx, sess.ws, sess.jobID, prompt, "")
+		convID, err = r.execAgyWithModel(ctx, sess.ws, sess.jobID, prompt, "", modelOverride)
 	}
 	if err != nil {
 		return convID, err
@@ -224,14 +232,16 @@ func (r *Runner) commitTurn(
 	track.UserID = sess.userID
 	track.TargetLanguage = sess.langSlug
 	track.WorkspaceDir = sess.ws.Dir
-	if sess.rotated {
-		track.ConversationID = ""
-		track.TurnCount = 1
-	} else {
-		track.TurnCount++
-	}
-	if strings.TrimSpace(convID) != "" {
-		track.ConversationID = strings.TrimSpace(convID)
+	if !sess.stateless {
+		if sess.rotated {
+			track.ConversationID = ""
+			track.TurnCount = 1
+		} else {
+			track.TurnCount++
+		}
+		if strings.TrimSpace(convID) != "" {
+			track.ConversationID = strings.TrimSpace(convID)
+		}
 	}
 	if overallRating != nil {
 		rVal := *overallRating
