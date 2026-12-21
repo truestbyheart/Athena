@@ -8,6 +8,68 @@ import (
 	"strings"
 )
 
+// skillAliases maps common developer shorthand/aliases (lowercase) to canonical
+// skill names in skills.json (lowercase).
+var skillAliases = map[string]string{
+	"go":          "golang",
+	"js":          "javascript",
+	"ts":          "typescript",
+	"py":          "python",
+	"k8s":         "kubernetes",
+	"postgres":    "postgresql",
+	"psql":        "postgresql",
+	"node":        "node.js",
+	"nodejs":      "node.js",
+	"react":       "react.js",
+	"reactjs":     "react.js",
+	"vue":         "vue.js",
+	"vuejs":       "vue.js",
+	"next":        "next.js",
+	"nextjs":      "next.js",
+	"express":     "express.js",
+	"expressjs":   "express.js",
+	"nest":        "nest.js",
+	"nestjs":      "nest.js",
+	"gcp":         "google cloud",
+	"dotnet":      ".net",
+	"csharp":      "c#",
+	"cpp":         "c++",
+	"ml":          "machine learning",
+	"mongo":       "mongodb",
+	"tailwindcss": "tailwind",
+	"rest":        "rest api",
+	"sql server":  "mssql",
+}
+
+// goalScanAliases is the subset of skillAliases safe to match inside free-form
+// target goal prose without false-matching common English words like "node",
+// "next", "rest", or "express".
+var goalScanAliases = map[string]string{
+	"go":          "golang",
+	"js":          "javascript",
+	"ts":          "typescript",
+	"py":          "python",
+	"k8s":         "kubernetes",
+	"postgres":    "postgresql",
+	"psql":        "postgresql",
+	"nodejs":      "node.js",
+	"react":       "react.js",
+	"reactjs":     "react.js",
+	"vue":         "vue.js",
+	"vuejs":       "vue.js",
+	"nextjs":      "next.js",
+	"expressjs":   "express.js",
+	"nestjs":      "nest.js",
+	"gcp":         "google cloud",
+	"dotnet":      ".net",
+	"csharp":      "c#",
+	"cpp":         "c++",
+	"ml":          "machine learning",
+	"mongo":       "mongodb",
+	"tailwindcss": "tailwind",
+	"sql server":  "mssql",
+}
+
 // SkillNode mirrors one entry in skills.json.
 type SkillNode struct {
 	ID       int    `json:"id"`
@@ -65,10 +127,71 @@ func (sg *SkillGraph) ByID(id int) (SkillNode, bool) {
 	return n, ok
 }
 
-// ByName looks up a skill by name (case-insensitive).
+// ByName looks up a skill by name (case-insensitive), falling back to known
+// shorthand aliases (e.g. "Go" -> "Golang", "JS" -> "JavaScript").
 func (sg *SkillGraph) ByName(name string) (SkillNode, bool) {
-	n, ok := sg.byName[strings.ToLower(strings.TrimSpace(name))]
-	return n, ok
+	norm := strings.ToLower(strings.TrimSpace(name))
+	if norm == "" {
+		return SkillNode{}, false
+	}
+	if n, ok := sg.byName[norm]; ok {
+		return n, true
+	}
+	if canonical, ok := skillAliases[norm]; ok {
+		if n, exists := sg.byName[canonical]; exists {
+			return n, true
+		}
+	}
+	return SkillNode{}, false
+}
+
+// Depth returns the number of ancestors above id (0 for root skills).
+func (sg *SkillGraph) Depth(id int) int {
+	return len(sg.Ancestors(id))
+}
+
+// ValidateAgainstGraph verifies that every concept in g exists in graph (by
+// exact case-insensitive name or known alias). If graph is nil or empty, it is
+// a no-op.
+func (g GapAnalysis) ValidateAgainstGraph(graph *SkillGraph) error {
+	return g.ValidateAgainstGraphWithAllowed(graph, nil)
+}
+
+// ValidateAgainstGraphWithAllowed verifies that every concept in g exists in
+// graph or in extraAllowed (case-insensitive, e.g. verified diagnostic exam concepts).
+func (g GapAnalysis) ValidateAgainstGraphWithAllowed(graph *SkillGraph, extraAllowed []string) error {
+	if graph == nil || len(graph.nodes) == 0 {
+		return nil
+	}
+	allowed := make(map[string]struct{}, len(extraAllowed))
+	for _, a := range extraAllowed {
+		if norm := strings.ToLower(strings.TrimSpace(a)); norm != "" {
+			allowed[norm] = struct{}{}
+		}
+	}
+	var unknown []string
+	seen := make(map[string]struct{})
+	for _, item := range g.Items {
+		concept := strings.TrimSpace(item.Concept)
+		if concept == "" {
+			continue
+		}
+		if _, ok := graph.ByName(concept); ok {
+			continue
+		}
+		key := strings.ToLower(concept)
+		if _, ok := allowed[key]; ok {
+			continue
+		}
+		if _, dup := seen[key]; !dup {
+			seen[key] = struct{}{}
+			unknown = append(unknown, concept)
+		}
+	}
+	if len(unknown) > 0 {
+		return fmt.Errorf("unknown gap concept(s) not in skills_graph.json: %s (map each concept to a valid skill name from @input/skills_graph.json)", strings.Join(unknown, ", "))
+	}
+	return nil
 }
 
 // Children returns the direct child skills of parentID.
@@ -128,28 +251,56 @@ func (sg *SkillGraph) DeterministicGapFallback(knownSkills []string, targetGoal 
 		}
 	}
 
-	// Collect candidate target nodes referenced in targetGoal (plus their direct children).
+	// Collect candidate target nodes referenced in targetGoal (by canonical name
+	// or shorthand alias with word boundaries), plus their ancestors and direct children.
 	goalLower := strings.ToLower(targetGoal)
 	candidateMap := make(map[int]SkillNode)
+	addCandidate := func(node SkillNode) {
+		candidateMap[node.ID] = node
+		for _, anc := range sg.Ancestors(node.ID) {
+			candidateMap[anc.ID] = anc
+		}
+		for _, child := range sg.Children(node.ID) {
+			candidateMap[child.ID] = child
+		}
+	}
 	for _, node := range sg.nodes {
-		nameLower := strings.ToLower(node.Name)
-		if nameLower != "" && strings.Contains(goalLower, nameLower) {
-			candidateMap[node.ID] = node
-			for _, anc := range sg.Ancestors(node.ID) {
-				candidateMap[anc.ID] = anc
-			}
-			for _, child := range sg.Children(node.ID) {
-				candidateMap[child.ID] = child
+		nameLower := strings.ToLower(strings.TrimSpace(node.Name))
+		if nameLower != "" && containsWholeTerm(goalLower, nameLower) {
+			addCandidate(node)
+		}
+	}
+	for alias, canonical := range goalScanAliases {
+		if containsWholeTerm(goalLower, alias) {
+			if node, ok := sg.byName[canonical]; ok {
+				addCandidate(node)
 			}
 		}
 	}
 
-	// Sort candidate IDs deterministically so output order is stable.
+	// Sort candidates topologically (parents before children via Depth ASC),
+	// tie-breaking by parent ID then node ID for deterministic ordering.
 	ids := make([]int, 0, len(candidateMap))
 	for id := range candidateMap {
 		ids = append(ids, id)
 	}
-	sort.Ints(ids)
+	sort.Slice(ids, func(i, j int) bool {
+		di, dj := sg.Depth(ids[i]), sg.Depth(ids[j])
+		if di != dj {
+			return di < dj
+		}
+		pi, pj := 0, 0
+		if candidateMap[ids[i]].ParentID != nil {
+			pi = *candidateMap[ids[i]].ParentID
+		}
+		if candidateMap[ids[j]].ParentID != nil {
+			pj = *candidateMap[ids[j]].ParentID
+		}
+		if pi != pj {
+			return pi < pj
+		}
+		return ids[i] < ids[j]
+	})
 
 	var items []ConceptDiff
 	for _, id := range ids {
@@ -187,8 +338,12 @@ func (sg *SkillGraph) DeterministicGapFallback(knownSkills []string, targetGoal 
 
 	// Guarantee a valid non-empty GapAnalysis even if targetGoal mentions custom skills outside skills.json.
 	if len(items) == 0 {
+		concept := strings.TrimSpace(targetGoal)
+		if concept == "" {
+			concept = "Target Stack Proof-of-Concept"
+		}
 		items = append(items, ConceptDiff{
-			Concept:       strings.TrimSpace(targetGoal),
+			Concept:       concept,
 			Status:        ConceptStatusLearn,
 			Reason:        "Custom target goal outside skills.json taxonomy (deterministic fallback).",
 			EstimatedMins: 20,

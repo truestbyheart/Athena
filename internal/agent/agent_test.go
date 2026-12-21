@@ -376,6 +376,70 @@ EOF
 	}
 }
 
+func TestRunnerGeneratePathUnknownGapConceptTriggersRepair(t *testing.T) {
+	mockBin := writeMockScript(t, `
+PROMPT="$2"
+if [[ "$PROMPT" == Fix\ the\ JSON\ schema\ validation\ error* && "$PROMPT" == *QuantumFlux* ]]; then
+  echo "Repairing unknown gap concept..."
+  cat <<'EOF' > output/01_gaps.json
+{
+  "skipped_count": 0,
+  "diff_count": 1,
+  "learn_count": 0,
+  "items": [
+    {"concept": "Go", "status": "diff", "mapped_from": "Python", "reason": "Compiled concurrency", "estimated_mins": 15}
+  ]
+}
+EOF
+  exit 0
+fi
+
+cat <<'EOF' > output/01_gaps.json
+{
+  "skipped_count": 0,
+  "diff_count": 0,
+  "learn_count": 1,
+  "items": [
+    {"concept": "QuantumFlux", "status": "learn", "reason": "Hallucinated skill", "estimated_mins": 20}
+  ]
+}
+EOF
+cat <<'EOF' > output/02_learning_path.json
+{
+  "id": "job-unknown-gap",
+  "capstone_project": "Go CLI tool",
+  "total_mins": 15,
+  "steps": [
+    {
+      "id": "step-1",
+      "order": 1,
+      "title": "Go error wrapping",
+      "duration_mins": 15,
+      "type": "diff",
+      "prerequisites": [],
+      "mental_model_note": "In Python you raise exceptions. In Go you return error values.",
+      "kata_prompt": "Return and unwrap a custom error with errors.Is.",
+      "feynman_question": "Why does Go prefer explicit error returns over exceptions?",
+      "status": "pending"
+    }
+  ]
+}
+EOF
+`)
+
+	runner := NewRunner(t.TempDir(), "", mockBin, 10*time.Second, nil)
+	gaps, _, usedFallback, err := runner.GeneratePath(context.Background(), "user-1", "job-unknown-gap", testProfile(), testSkillGraph())
+	if err != nil {
+		t.Fatalf("GeneratePath() error: %v", err)
+	}
+	if usedFallback {
+		t.Fatal("expected usedFallback == false after repairing unknown gap concept")
+	}
+	if len(gaps.Items) != 1 || gaps.Items[0].Concept != "Go" {
+		t.Fatalf("expected repaired concept Go, got %+v", gaps.Items)
+	}
+}
+
 func TestRunnerGeneratePathNonZeroExitFallback(t *testing.T) {
 	mockBin := writeMockScript(t, `
 echo "Fatal: simulated LLM outage" >&2

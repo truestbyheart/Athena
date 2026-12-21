@@ -31,7 +31,7 @@ Treat graded exam results as **primary empirical evidence** that overrides self-
 
 ## Grounding & Quality Rules
 1. Follow `anti-fluff-curator`: no motivational intros, no CS101 filler (variables, loops, basic HTTP) for experienced engineers.
-2. Anchor concepts to real entries from `@input/skills_graph.json`, user-specified skills, and concrete APIs/idioms from `@input/target_docs.md` (when present).
+2. Every `concept` in `items` **must** match an exact skill `name` from `@input/skills_graph.json` (e.g., use `"Golang"` rather than `"Go"`, `"PostgreSQL"` rather than `"Postgres"`). Ground `reason` in user-specified skills and concrete APIs/idioms from `@input/target_docs.md` (when present).
 3. Keep `reason` to one dense, concrete technical sentence naming the exact mechanism or transfer mapping.
 4. Ensure `skipped_count`, `diff_count`, and `learn_count` equal the exact count of `skip`, `diff`, and `learn` items in `items`.
 

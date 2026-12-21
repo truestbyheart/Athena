@@ -206,7 +206,7 @@ func (r *Runner) GeneratePathWithExam(
 		return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("agy execution failed: %w", err))
 	}
 
-	gaps, gapsRaw, gapsErr := loadAndValidateGaps(ws.OutputPath(ArtifactGaps))
+	gaps, gapsRaw, gapsErr := loadAndValidateGaps(ws.OutputPath(ArtifactGaps), graph, examResult)
 	if gapsErr != nil {
 		slog.Warn("agy_repair_retry",
 			"job_id", jobID,
@@ -222,7 +222,7 @@ func (r *Runner) GeneratePathWithExam(
 		if nextConvID != "" {
 			convID = nextConvID
 		}
-		gaps, gapsRaw, gapsErr = loadAndValidateGaps(ws.OutputPath(ArtifactGaps))
+		gaps, gapsRaw, gapsErr = loadAndValidateGaps(ws.OutputPath(ArtifactGaps), graph, examResult)
 		if gapsErr != nil {
 			return r.fallback(jobID, profile, graph, examResult, fmt.Errorf("%s invalid after repair: %w", ArtifactGaps, gapsErr))
 		}
@@ -320,7 +320,7 @@ func (r *Runner) fallback(
 	if examResult != nil {
 		gaps = applyExamResultToGaps(gaps, examResult)
 	}
-	lp := buildDeterministicFallbackPath(jobID, profile, gaps)
+	lp := buildDeterministicFallbackPath(jobID, profile, gaps, graph)
 
 	if rawGaps, err := json.Marshal(gaps); err == nil {
 		r.publish(domain.AgentEvent{
@@ -738,7 +738,7 @@ func applyExamResultToGaps(gaps domain.GapAnalysis, examResult *domain.ExamResul
 	return gaps
 }
 
-func loadAndValidateGaps(path string) (domain.GapAnalysis, []byte, error) {
+func loadAndValidateGaps(path string, graph *domain.SkillGraph, examResult *domain.ExamResult) (domain.GapAnalysis, []byte, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return domain.GapAnalysis{}, nil, fmt.Errorf("read %s: %w", ArtifactGaps, err)
@@ -748,6 +748,17 @@ func loadAndValidateGaps(path string) (domain.GapAnalysis, []byte, error) {
 		return domain.GapAnalysis{}, nil, fmt.Errorf("decode %s: %w", ArtifactGaps, err)
 	}
 	if err := ga.Validate(); err != nil {
+		return domain.GapAnalysis{}, nil, fmt.Errorf("validate %s: %w", ArtifactGaps, err)
+	}
+	var examConcepts []string
+	if examResult != nil {
+		examConcepts = append(examConcepts, examResult.KnownConcepts...)
+		examConcepts = append(examConcepts, examResult.MissingConcepts...)
+		for _, cm := range examResult.ConceptMastery {
+			examConcepts = append(examConcepts, cm.Concept)
+		}
+	}
+	if err := ga.ValidateAgainstGraphWithAllowed(graph, examConcepts); err != nil {
 		return domain.GapAnalysis{}, nil, fmt.Errorf("validate %s: %w", ArtifactGaps, err)
 	}
 	return ga, raw, nil
@@ -771,7 +782,7 @@ func loadAndValidateLearningPath(path string, gaps domain.GapAnalysis) (domain.L
 	return lp, raw, nil
 }
 
-func buildDeterministicFallbackPath(jobID string, profile domain.SkillProfile, gaps domain.GapAnalysis) domain.LearningPath {
+func buildDeterministicFallbackPath(jobID string, profile domain.SkillProfile, gaps domain.GapAnalysis, graph *domain.SkillGraph) domain.LearningPath {
 	knownStack := strings.Join(profile.CurrentStack, ", ")
 	if knownStack == "" {
 		knownStack = "your current stack"
@@ -782,6 +793,7 @@ func buildDeterministicFallbackPath(jobID string, profile domain.SkillProfile, g
 	}
 
 	steps := make([]domain.LearningStep, 0, len(gaps.Items)+1)
+	stepIDBySkillID := make(map[int]string, len(gaps.Items))
 	order := 1
 	var prevID string
 
@@ -807,7 +819,17 @@ func buildDeterministicFallbackPath(jobID string, profile domain.SkillProfile, g
 		}
 
 		prereqs := []string{}
-		if prevID != "" {
+		if graph != nil {
+			if node, ok := graph.ByName(item.Concept); ok {
+				if node.ParentID != nil && *node.ParentID != node.ID {
+					if parentStepID, hasParent := stepIDBySkillID[*node.ParentID]; hasParent && parentStepID != stepID {
+						prereqs = []string{parentStepID}
+					}
+				}
+				stepIDBySkillID[node.ID] = stepID
+			}
+		}
+		if len(prereqs) == 0 && prevID != "" {
 			prereqs = []string{prevID}
 		}
 

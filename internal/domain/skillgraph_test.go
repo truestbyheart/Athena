@@ -69,3 +69,99 @@ func TestDeterministicGapFallbackCustomGoal(t *testing.T) {
 		t.Errorf("LearnCount = %d, want 1", ga.LearnCount)
 	}
 }
+
+func TestDeterministicGapFallbackOrdersParentsBeforeChildren(t *testing.T) {
+	sg, err := LoadSkillGraph(filepath.Join("..", "..", "skills.json"))
+	if err != nil {
+		t.Fatalf("LoadSkillGraph failed: %v", err)
+	}
+
+	// Django has ID 57 and parent Python (ID 75). Python MUST precede Django.
+	ga := sg.DeterministicGapFallback([]string{"JavaScript"}, "Build a Django API")
+	if err := ga.Validate(); err != nil {
+		t.Fatalf("Validate failed: %v", err)
+	}
+
+	pythonIdx, djangoIdx := -1, -1
+	for i, item := range ga.Items {
+		switch item.Concept {
+		case "Python":
+			pythonIdx = i
+		case "Django":
+			djangoIdx = i
+		}
+	}
+	if pythonIdx < 0 || djangoIdx < 0 {
+		t.Fatalf("expected both Python and Django in gaps, got %+v", ga.Items)
+	}
+	if pythonIdx >= djangoIdx {
+		t.Fatalf("expected Python (idx %d) before Django (idx %d); items=%+v", pythonIdx, djangoIdx, ga.Items)
+	}
+}
+
+func TestDeterministicGapFallbackMatchesAliasesAndWordBoundaries(t *testing.T) {
+	sg, err := LoadSkillGraph(filepath.Join("..", "..", "skills.json"))
+	if err != nil {
+		t.Fatalf("LoadSkillGraph failed: %v", err)
+	}
+
+	// "Go" should resolve to "Golang" via alias; "Django" should NOT false-match "Go".
+	ga := sg.DeterministicGapFallback([]string{"Python"}, "Build a Go microservice with Postgres")
+	var foundGolang, foundPostgres bool
+	for _, item := range ga.Items {
+		if item.Concept == "Golang" {
+			foundGolang = true
+		}
+		if item.Concept == "PostgreSQL" {
+			foundPostgres = true
+		}
+	}
+	if !foundGolang {
+		t.Errorf("expected alias 'Go' to match Golang, got items: %+v", ga.Items)
+	}
+	if !foundPostgres {
+		t.Errorf("expected alias 'Postgres' to match PostgreSQL, got items: %+v", ga.Items)
+	}
+
+	djangoGA := sg.DeterministicGapFallback([]string{"Python"}, "Build a Django web app")
+	for _, item := range djangoGA.Items {
+		if item.Concept == "Golang" {
+			t.Errorf("word boundary bug: 'Django' should not match alias 'Go' -> Golang")
+		}
+	}
+
+	// Common English prose words ("node", "next") should not pull in Node.js / Next.js.
+	k8sGA := sg.DeterministicGapFallback([]string{"Docker"}, "Deploy a multi-node Kubernetes cluster for the next release")
+	for _, item := range k8sGA.Items {
+		if item.Concept == "Node.js" || item.Concept == "Next.js" {
+			t.Errorf("prose alias false positive: %q matched in %+v", item.Concept, k8sGA.Items)
+		}
+	}
+}
+
+func TestGapAnalysisValidateAgainstGraph(t *testing.T) {
+	sg, err := LoadSkillGraph(filepath.Join("..", "..", "skills.json"))
+	if err != nil {
+		t.Fatalf("LoadSkillGraph failed: %v", err)
+	}
+
+	valid := GapAnalysis{
+		Items: []ConceptDiff{
+			{Concept: "Python", Status: ConceptStatusSkip, Reason: "Known", EstimatedMins: 0},
+			{Concept: "Go", Status: ConceptStatusLearn, Reason: "Alias for Golang", EstimatedMins: 20},
+		},
+	}
+	if err := valid.ValidateAgainstGraph(sg); err != nil {
+		t.Fatalf("expected valid gap analysis to pass graph check, got: %v", err)
+	}
+
+	invalid := GapAnalysis{
+		Items: []ConceptDiff{
+			{Concept: "Python", Status: ConceptStatusSkip, Reason: "Known", EstimatedMins: 0},
+			{Concept: "QuantumFluxFramework", Status: ConceptStatusLearn, Reason: "Invented", EstimatedMins: 20},
+		},
+	}
+	if err := invalid.ValidateAgainstGraph(sg); err == nil {
+		t.Fatal("expected ValidateAgainstGraph to reject unknown concept QuantumFluxFramework")
+	}
+}
