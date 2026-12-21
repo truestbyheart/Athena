@@ -64,7 +64,7 @@ func (r *Runner) DistillKnowledgeBase(
 	}
 
 	initialPrompt := buildDistillKBPrompt(in.Source, stagedDocs)
-	convID, err := r.execAgy(runCtx, ws, jobID, initialPrompt, "")
+	convID, err := r.execAgyWithModel(runCtx, ws, jobID, initialPrompt, "", r.fastModel())
 	if err != nil {
 		return r.fallbackDistillKB(jobID, in, fmt.Errorf("agy execution failed: %w", err))
 	}
@@ -78,7 +78,7 @@ func (r *Runner) DistillKnowledgeBase(
 			"err", batchErr,
 		)
 		repairPrompt := fmt.Sprintf("Fix the JSON schema validation error in @output/%s: %v", ArtifactKBChunks, batchErr)
-		if _, err := r.execAgy(runCtx, ws, jobID, repairPrompt, convID); err != nil {
+		if _, err := r.execAgyWithModel(runCtx, ws, jobID, repairPrompt, convID, r.fastModel()); err != nil {
 			return r.fallbackDistillKB(jobID, in, fmt.Errorf("repair %s failed: %w", ArtifactKBChunks, err))
 		}
 		batch, batchRaw, batchErr = loadAndValidateKBChunkBatch(ws.OutputPath(ArtifactKBChunks))
