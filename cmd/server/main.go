@@ -55,8 +55,10 @@ func run() error {
 	broker := agent.NewBroker()
 	runner := agent.NewRunner(cfg.WorkspaceRoot, cfg.RuntimeSkillsDir, cfg.AGYBin, cfg.AGYTimeout, broker)
 	runner.Model = cfg.AGYModel
+	runner.FastModel = cfg.AGYFastModel
 	runner.Effort = cfg.AGYEffort
 	runner.Mode = cfg.AGYMode
+	runner.DeterministicMentor = cfg.AGYDeterministicMentor
 	runner.KB = dbRepo
 	runner.Silo = dbRepo
 	// Restore persisted AI model/effort/mode preferences if configured via UI.

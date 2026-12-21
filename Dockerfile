@@ -46,8 +46,10 @@ ENV PORT=8080 \
     AGY_BIN=agy \
     AGY_TIMEOUT=120s \
     AGY_MODEL=gemini-4-neon-medium \
+    AGY_FAST_MODEL=gemini-3.8-flash-low \
     AGY_EFFORT= \
     AGY_MODE=accept-edits \
+    AGY_DETERMINISTIC_MENTOR=false \
     PATH="/home/athena/.local/bin:${PATH}"
 
 # Install official Antigravity CLI (agy) before copying app layers so Docker caches it across code edits

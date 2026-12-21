@@ -11,11 +11,11 @@ import (
 const (
 	// DefaultSiloContextMaxBytes caps staged input/silo_context.md so agy turns
 	// stay fast and compact without re-scanning full conversation transcripts.
-	DefaultSiloContextMaxBytes = 3072
+	DefaultSiloContextMaxBytes = 1536
 	// DefaultConversationRotationTurns rotates the agy --conversation thread
-	// after this many turns (seeding the new conversation from progress_report
-	// + silo_digest) so context never bloats unboundedly.
-	DefaultConversationRotationTurns = 20
+	// after this many heavy turns (seeding the new conversation from silo_context)
+	// so multi-turn context never snowballs token spend.
+	DefaultConversationRotationTurns = 4
 )
 
 // LanguageTrack stores the persistent silo state for a (user, target_language) pair.

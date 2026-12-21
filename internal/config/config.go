@@ -32,9 +32,11 @@ type Config struct {
 	AGYBin                   string
 	AGYTimeout               time.Duration
 	AGYModel                 string
+	AGYFastModel             string
 	AGYEffort                string
 	AGYMode                  string
 	AGYAuthMode              string // auto | api_key | google_subscription
+	AGYDeterministicMentor   bool
 	GoogleClientID           string
 	GoogleRedirectURL        string
 	GoogleIncludeGeminiScope bool
@@ -55,9 +57,11 @@ func Load() (Config, error) {
 		AGYBin:                   envOr("AGY_BIN", "agy"),
 		AGYTimeout:               DefaultAGYTimeout, // 0 = indefinite (explicit opt-in)
 		AGYModel:                 envOr("AGY_MODEL", "gemini-4-neon-medium"),
+		AGYFastModel:             envOr("AGY_FAST_MODEL", "gemini-3.8-flash-low"),
 		AGYEffort:                envOr("AGY_EFFORT", ""),
 		AGYMode:                  envOr("AGY_MODE", "accept-edits"),
 		AGYAuthMode:              strings.ToLower(envOr("AGY_AUTH_MODE", "auto")),
+		AGYDeterministicMentor:   isTruthyEnv(os.Getenv("AGY_DETERMINISTIC_MENTOR")),
 		GoogleClientID:           strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
 		GoogleRedirectURL:        envOr("GOOGLE_REDIRECT_URL", "http://localhost:8080/auth/google/callback"),
 		GoogleIncludeGeminiScope: strings.ToLower(envOr("GOOGLE_INCLUDE_GEMINI_SCOPE", "true")) != "false",
