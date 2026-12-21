@@ -1,0 +1,90 @@
+[
+  {
+    "id": "python-to-go-api",
+    "profile": {
+      "id": "eval-python-to-go",
+      "target_language": "Golang",
+      "current_stack": ["Python", "PostgreSQL", "Docker"],
+      "experience": "5 years backend engineering",
+      "experience_years": 5,
+      "target_goal": "Build a production Go REST API with PostgreSQL and Docker"
+    }
+  },
+  {
+    "id": "js-to-django",
+    "profile": {
+      "id": "eval-js-to-django",
+      "target_language": "Python",
+      "current_stack": ["JavaScript", "React.js", "Node.js"],
+      "experience": "3 years full-stack web engineering",
+      "experience_years": 3,
+      "target_goal": "Build a Django REST API backed by PostgreSQL"
+    }
+  },
+  {
+    "id": "java-to-fastapi",
+    "profile": {
+      "id": "eval-java-to-fastapi",
+      "target_language": "Python",
+      "current_stack": ["Java", "Spring Boot", "MySQL"],
+      "experience": "6 years enterprise backend engineering",
+      "experience_years": 6,
+      "target_goal": "Build an async FastAPI microservice with Redis caching"
+    }
+  },
+  {
+    "id": "php-to-nextjs-ts",
+    "profile": {
+      "id": "eval-php-to-nextjs",
+      "target_language": "TypeScript",
+      "current_stack": ["PHP", "Laravel", "MySQL", "HTML", "CSS"],
+      "experience": "4 years web engineering",
+      "experience_years": 4,
+      "target_goal": "Build a TypeScript and Next.js web application with Tailwind"
+    }
+  },
+  {
+    "id": "sql-to-mongodb-node",
+    "profile": {
+      "id": "eval-sql-to-mongo",
+      "target_language": "Node.js",
+      "current_stack": ["SQL", "PostgreSQL", "Python"],
+      "experience": "4 years data and backend engineering",
+      "experience_years": 4,
+      "target_goal": "Build a Node.js and Express.js service backed by MongoDB"
+    }
+  },
+  {
+    "id": "docker-to-k8s-terraform",
+    "profile": {
+      "id": "eval-docker-to-k8s",
+      "target_language": "DevOps",
+      "current_stack": ["Python", "Docker", "Linux", "Git"],
+      "experience": "5 years backend engineering",
+      "experience_years": 5,
+      "target_goal": "Deploy and automate services on Kubernetes with Terraform and GitHub Actions"
+    }
+  },
+  {
+    "id": "react-to-flutter",
+    "profile": {
+      "id": "eval-react-to-flutter",
+      "target_language": "Dart",
+      "current_stack": ["JavaScript", "TypeScript", "React.js"],
+      "experience": "3 years frontend engineering",
+      "experience_years": 3,
+      "target_goal": "Build a cross-platform mobile app with Flutter and Dart"
+    }
+  },
+  {
+    "id": "python-to-rag-ai",
+    "profile": {
+      "id": "eval-python-to-rag",
+      "target_language": "Python",
+      "current_stack": ["Python", "FastAPI", "PostgreSQL"],
+      "experience": "5 years backend engineering",
+      "experience_years": 5,
+      "target_goal": "Build a production RAG workflow using LangChain and OpenAI API"
+    }
+  }
+]

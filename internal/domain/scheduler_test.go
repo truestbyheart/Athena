@@ -272,3 +272,26 @@ func TestSyncUnfinishedStepsWithGaps_PreservesCompletedAndSyncsEdits(t *testing.
 		t.Fatalf("expected removed gap concept step s3 to be dropped from unfinished steps")
 	}
 }
+
+func TestEstimatedDaysRemaining(t *testing.T) {
+	lp := sampleLearningPath()
+	// Remaining steps: s2(15) + s3(20) + s4(25) = 60 mins -> ceil(60/20) = 3 days.
+	if got := EstimatedDaysRemaining(lp, DefaultPreStandupBudgetMins); got != 3 {
+		t.Fatalf("EstimatedDaysRemaining(60m, 20m) = %d, want 3", got)
+	}
+	// Non-exact division: 60 mins at 25m/day -> ceil(60/25) = 3 days.
+	if got := EstimatedDaysRemaining(lp, 25); got != 3 {
+		t.Fatalf("EstimatedDaysRemaining(60m, 25m) = %d, want 3", got)
+	}
+	// Budget <= 0 falls back to DefaultPreStandupBudgetMins (20).
+	if got := EstimatedDaysRemaining(lp, 0); got != 3 {
+		t.Fatalf("EstimatedDaysRemaining(60m, 0) = %d, want 3", got)
+	}
+	// All completed -> 0 days.
+	for i := range lp.Steps {
+		lp.Steps[i].Status = StepCompleted
+	}
+	if got := EstimatedDaysRemaining(lp, DefaultPreStandupBudgetMins); got != 0 {
+		t.Fatalf("EstimatedDaysRemaining(all completed) = %d, want 0", got)
+	}
+}

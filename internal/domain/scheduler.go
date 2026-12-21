@@ -7,12 +7,32 @@ import (
 )
 
 const (
-	defaultPreStandupBudgetMins = 20
+	// DefaultPreStandupBudgetMins is the fixed daily micro-sprint queue length.
+	DefaultPreStandupBudgetMins = 20
 	refreshPrimerDurationMins   = 5
 	compressedDiffMinMins       = 10
 	fastTrackDiffMinMins        = 5
 	compressedDiffTrimMins      = 5
 )
+
+// EstimatedDaysRemaining returns the ceiling number of daily sessions required
+// to finish all non-completed, non-skipped steps in path at dailyBudgetMins per
+// day (defaulting to DefaultPreStandupBudgetMins when dailyBudgetMins <= 0).
+func EstimatedDaysRemaining(path LearningPath, dailyBudgetMins int) int {
+	if dailyBudgetMins <= 0 {
+		dailyBudgetMins = DefaultPreStandupBudgetMins
+	}
+	remaining := 0
+	for _, step := range path.Steps {
+		if step.Status != StepCompleted && step.Status != StepSkipped {
+			remaining += step.DurationMins
+		}
+	}
+	if remaining <= 0 {
+		return 0
+	}
+	return (remaining + dailyBudgetMins - 1) / dailyBudgetMins
+}
 
 // NextPreStandupSteps returns the next sequential pending or in-progress steps
 // that fit within budgetMins (defaulting to 20 when budgetMins <= 0). If the
@@ -20,7 +40,7 @@ const (
 // the learner always has at least one actionable micro-sprint.
 func NextPreStandupSteps(path LearningPath, budgetMins int) []LearningStep {
 	if budgetMins <= 0 {
-		budgetMins = defaultPreStandupBudgetMins
+		budgetMins = DefaultPreStandupBudgetMins
 	}
 
 	candidates := make([]LearningStep, 0, len(path.Steps))

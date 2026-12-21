@@ -96,6 +96,17 @@ func remainingStepMins(steps []domain.LearningStep) int {
 	return total
 }
 
+func estimatedDaysLeftLabel(lp domain.LearningPath) string {
+	days := domain.EstimatedDaysRemaining(lp, domain.DefaultPreStandupBudgetMins)
+	if days == 0 {
+		return "0 days left"
+	}
+	if days == 1 {
+		return "~1 day left"
+	}
+	return fmt.Sprintf("~%d days left", days)
+}
+
 func firstActiveStepIndex(steps []domain.LearningStep) int {
 	for i, s := range steps {
 		if s.Status != domain.StepCompleted {
@@ -301,7 +312,7 @@ templ LearningTimeline(lp domain.LearningPath) {
 			<div class="mt-4 pt-4 border-t border-outline-variant/60">
 				<div class="flex items-center justify-between mb-2">
 					<span class="text-xs font-medium text-on-surface-variant tabular-nums">
-						{ strconv.Itoa(completedStepCount(lp.Steps)) } / { strconv.Itoa(len(lp.Steps)) } Steps Completed &middot; { strconv.Itoa(remainingStepMins(lp.Steps)) } min remaining
+						{ strconv.Itoa(completedStepCount(lp.Steps)) } / { strconv.Itoa(len(lp.Steps)) } Steps Completed &middot; { strconv.Itoa(remainingStepMins(lp.Steps)) } min remaining &middot; { estimatedDaysLeftLabel(lp) } ({ strconv.Itoa(domain.DefaultPreStandupBudgetMins) }m/day)
 					</span>
 					<span class="font-mono text-[13px] font-semibold text-primary-container tabular-nums">
 						{ strconv.Itoa(completionPercent(lp.Steps)) }%
