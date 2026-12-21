@@ -20,7 +20,8 @@ RUN if find . -name '*.templ' -not -path './.git/*' -not -path './.agents/*' | g
 
 # Build static Linux binaries (pure-Go modernc.org/sqlite, CGO disabled)
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/athena ./cmd/server \
-    && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/kb-sync ./cmd/kb-sync
+    && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/kb-sync ./cmd/kb-sync \
+    && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/athena-eval ./cmd/eval
 
 # Stage 2: Minimal non-root runtime image
 FROM debian:bookworm-slim AS runtime
@@ -43,7 +44,7 @@ ENV PORT=8080 \
     SKILLS_GRAPH_PATH=/app/skills.json \
     RUNTIME_SKILLS_DIR=/app/runtime/skills \
     AGY_BIN=agy \
-    AGY_TIMEOUT=0 \
+    AGY_TIMEOUT=120s \
     AGY_MODEL=gemini-4-neon-medium \
     AGY_EFFORT= \
     AGY_MODE=accept-edits \
@@ -56,7 +57,9 @@ RUN (curl -fsSL https://antigravity.google/cli/install.sh | bash || (sleep 3 && 
 
 COPY --from=builder --chown=athena:athena /out/athena /app/athena
 COPY --from=builder --chown=athena:athena /out/kb-sync /app/kb-sync
+COPY --from=builder --chown=athena:athena /out/athena-eval /app/athena-eval
 COPY --chown=athena:athena skills.json /app/skills.json
+COPY --chown=athena:athena eval/ /app/eval/
 COPY --chown=athena:athena runtime/ /app/runtime/
 
 EXPOSE 8080

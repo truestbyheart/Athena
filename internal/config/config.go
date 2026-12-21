@@ -10,6 +10,10 @@ import (
 	"time"
 )
 
+// DefaultAGYTimeout is the default per-call deadline for agy subprocesses.
+// Set AGY_TIMEOUT=0 explicitly to opt into indefinite runs.
+const DefaultAGYTimeout = 2 * time.Minute
+
 var (
 	ephemeralSecretOnce sync.Once
 	ephemeralSecret     string
@@ -49,7 +53,7 @@ func Load() (Config, error) {
 		SkillsGraphPath:          envOr("SKILLS_GRAPH_PATH", "./skills.json"),
 		RuntimeSkillsDir:         envOr("RUNTIME_SKILLS_DIR", "./runtime/skills"),
 		AGYBin:                   envOr("AGY_BIN", "agy"),
-		AGYTimeout:               0, // 0 = indefinite (no deadline)
+		AGYTimeout:               DefaultAGYTimeout, // 0 = indefinite (explicit opt-in)
 		AGYModel:                 envOr("AGY_MODEL", "gemini-4-neon-medium"),
 		AGYEffort:                envOr("AGY_EFFORT", ""),
 		AGYMode:                  envOr("AGY_MODE", "accept-edits"),

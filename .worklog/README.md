@@ -144,24 +144,12 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** tagged `Decision: D9`
 
 ### D10. Stdlib `log/slog` end-to-end request & `agy` lifecycle tracing
-
-- **When:** day 1
-- **Area:** observability
-- **Context:** `internal/agent/` had zero logs and HTTP/SSE requests lacked correlation IDs, making `agy` stderr, tool calls, repair retries, and fallbacks invisible in `docker compose logs`.
-- **Options considered:** (1) Add third-party zap/zerolog + OpenTelemetry; (2) Go stdlib `log/slog` with `LOG_LEVEL`/`LOG_FORMAT`, `X-Request-ID` HTTP middleware, SSE connect/close metrics, and full `agy` workspace/exec/stderr/stream/watcher/fallback tracing.
-- **Choice:** Stdlib `log/slog` across `cmd/server`, `internal/http`, and `internal/agent` (excluding secrets; only logging `gemini_api_key_set` bool).
-- **Why:** Zero external dependencies, single-ID grep across HTTP → SSE → `agy` → fallback, and immediate visibility into live Gemini vs fallback runs.
-- **Commits:** tagged `Decision: D10`
+- **When:** day 1 | **Area:** observability | **Commits:** tagged `Decision: D10`
+- **Choice & Why:** Stdlib `log/slog` (`LOG_LEVEL`/`LOG_FORMAT`), `X-Request-ID`, SSE metrics, and `agy` lifecycle tracing (excluding secrets); zero external deps and single-ID grep across HTTP → SSE → `agy` → fallback.
 
 ### D11. Google OAuth Sign-In, dual `AGY_AUTH_MODE` & diagnostic exam pipeline
-
-- **When:** day 2
-- **Area:** auth / assessment
-- **Context:** Needed developer sign-up with Google OAuth + Gemini access, flexible `agy` auth (`GEMINI_API_KEY` or Google subscription), rich onboarding (field/industry), and an AI diagnostic exam before generating learning paths.
-- **Options considered:** (1) Self-reported skills only with API key only; (2) Stdlib Google OAuth 2.0 (+ demo fallback), env-switchable `AGY_AUTH_MODE` (`api_key`|`google_subscription`|`auto`), and `DiagnosticExam` (`general`/`coding`/`algorithmic`) -> `ExamResult` feeding `gap-analyzer`.
-- **Choice:** Full Google OAuth + dual `AGY_AUTH_MODE` + diagnostic exam grading pipeline with offline fallbacks.
-- **Why:** Evidence-based gap analysis skips genuinely mastered topics, supports both API keys and Google subscriptions, and remains testable offline.
-- **Commits:** tagged `Decision: D11`
+- **When:** day 2 | **Area:** auth / assessment | **Commits:** tagged `Decision: D11`
+- **Choice & Why:** Stdlib Google OAuth 2.0 (+ demo fallback), env-switchable `AGY_AUTH_MODE` (`api_key`|`google_subscription`|`auto`), and `DiagnosticExam` -> `ExamResult` feeding `gap-analyzer` with offline fallbacks.
 
 ### D12. Official-docs Knowledge Base built on `agy` CLI + SQLite FTS5
 - **When:** day 2 | **Area:** knowledge base / agent runtime | **Commits:** tagged `Decision: D12`
@@ -197,3 +185,7 @@ The first command should list the commits for that decision. The second should s
 
 ### D20. Browser-local exam recording with isolated takes
 - **Choice & Why:** Await finalization before a retake and keep each take’s encoded audio in the browser. Grade the editable transcript independently of recording and speech recognition.
+
+### D21. Reviewer hardening: 2m default timeout, graph-grounded gaps, code-first reorder, strict output checks & real-goal eval
+- **When:** post-review | **Area:** config / domain / agent / repo / UI / eval | **Commits:** tagged `Decision: D21`
+- **Choice & Why:** Shipped `AGY_TIMEOUT=120s` default (`0` opt-in), `SkillGraph` parent-first topological fallback + alias matching + gap membership validation, code-first reorder prerequisite checks + atomic SQLite completed-step lock, strict `MentorDebateResult`/`SkillTestResult` checks, dashboard days-remaining pace, and containerized 8-goal `cmd/eval` harness.

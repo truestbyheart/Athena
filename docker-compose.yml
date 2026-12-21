@@ -9,7 +9,7 @@ services:
       - "8080:8080"
     environment:
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
-      AGY_TIMEOUT: "${AGY_TIMEOUT:-0}"
+      AGY_TIMEOUT: "${AGY_TIMEOUT:-120s}"
       AGY_MODEL: "${AGY_MODEL:-gemini-4-neon-medium}"
       AGY_EFFORT: "${AGY_EFFORT:-}"
       AGY_MODE: "${AGY_MODE:-accept-edits}"

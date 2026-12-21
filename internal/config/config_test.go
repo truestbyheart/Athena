@@ -30,8 +30,8 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.RuntimeSkillsDir != "./runtime/skills" {
 		t.Errorf("RuntimeSkillsDir = %q, want ./runtime/skills", cfg.RuntimeSkillsDir)
 	}
-	if cfg.AGYTimeout != 0 {
-		t.Errorf("AGYTimeout = %s, want 0s (indefinite)", cfg.AGYTimeout)
+	if cfg.AGYTimeout != DefaultAGYTimeout {
+		t.Errorf("AGYTimeout = %s, want %s", cfg.AGYTimeout, DefaultAGYTimeout)
 	}
 }
 
@@ -52,6 +52,18 @@ func TestLoadOverridesAndValidation(t *testing.T) {
 	}
 	if cfg.AGYTimeout != 45*time.Second {
 		t.Errorf("AGYTimeout = %s, want 45s", cfg.AGYTimeout)
+	}
+
+	// Explicit 0 / 0s opts into indefinite (no deadline).
+	for _, rawZero := range []string{"0", "0s"} {
+		t.Setenv("AGY_TIMEOUT", rawZero)
+		zeroCfg, err := Load()
+		if err != nil {
+			t.Fatalf("Load() with AGY_TIMEOUT=%q unexpected error: %v", rawZero, err)
+		}
+		if zeroCfg.AGYTimeout != 0 {
+			t.Errorf("AGY_TIMEOUT=%q -> AGYTimeout = %s, want 0s", rawZero, zeroCfg.AGYTimeout)
+		}
 	}
 
 	t.Setenv("AGY_TIMEOUT", "not-a-duration")
